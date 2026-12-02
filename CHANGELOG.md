@@ -35,9 +35,10 @@ determinant, and keeps the adjoint a tensor.
   vector returned in the basis and with the variance of `v`, and in the plane,
   a number. It is computed from the covariant components of `v` and the signed
   volume `J` of the natural basis, `(curl v)ᵖ = ε̄ₚᵢₖ ∂ᵢvₖ / J`, without
-  Christoffel symbols: on the ellipsoidal system it takes 0.6 s against 38 s for
-  `−ε ⊡ skew(grad v)`. The predefined systems carry `J` in closed form (negative
-  for the ellipsoidal one, whose frame is inverse); a system built from its
+  Christoffel symbols: on a symbolic field of the ellipsoidal system it takes
+  0.2 s against 37 s for `−ε ⊡ skew(grad v)` (spherical: 0.03 s against
+  2.9 s). The predefined systems carry `J` in closed form (negative for the
+  ellipsoidal one, whose frame is inverse); a system built from its
   position vector computes it, or takes it from the new keyword `jacobian`.
   The pointwise systems take a field as a function and return a function, with
   derivatives by ForwardDiff (nested duals included). Elsewhere `curl` refuses
