@@ -485,6 +485,51 @@ unit = ""
 
 [[symbol]]
 group = "Products and operators"
+tex = '\mathrm{curl}'
+label = "curl"
+name = "curl of a vector field, −ε : grad v"
+unit = ""
+
+[[symbol]]
+group = "Products and operators"
+tex = '\mathrm{sym}'
+label = "sym"
+name = "symmetric part of an order-2 tensor"
+unit = ""
+
+[[symbol]]
+group = "Products and operators"
+tex = '\mathrm{skw}'
+label = "skw"
+name = "skew part of an order-2 tensor"
+unit = ""
+
+[[symbol]]
+group = "Products and operators"
+tex = '\bar{\varepsilon}'
+label = "ε̄"
+name = "permutation symbol: 1, −1 or 0, whatever the basis"
+unit = "1"
+pages = ["theory/curvilinear.md", "theory/tensor_algebra.md"]
+
+[[symbol]]
+group = "Differential geometry"
+tex = 'J'
+label = "J"
+name = "signed volume of the natural basis, det[a<sub>1</sub> a<sub>2</sub> a<sub>3</sub>]"
+unit = ""
+pages = ["theory/curvilinear.md"]
+
+[[symbol]]
+group = "Differential geometry"
+tex = 'V'
+label = "V"
+name = "signed volume (volume form) of a basis, det[g<sub>1</sub> g<sub>2</sub> g<sub>3</sub>]"
+unit = ""
+pages = ["theory/tensor_algebra.md"]
+
+[[symbol]]
+group = "Products and operators"
 tex = '\mathrm{tr}'
 label = "tr"
 name = "trace"

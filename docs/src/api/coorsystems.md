@@ -14,7 +14,9 @@ default_coorsys
 unset_coorsys!
 grad
 symgrad
+skewgrad
 divergence
+curl
 laplacian
 hess
 ∂

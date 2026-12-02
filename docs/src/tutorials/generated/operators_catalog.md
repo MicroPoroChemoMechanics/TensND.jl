@@ -186,6 +186,28 @@ The six components of the strain tensor of the displacement
 simplify.(εᶜ - εᶜ_formula)
 ````
 
+The curl, the orthogonal formula of
+[Curvilinear differential calculus](@ref th-orthogonal-operators) with
+``\chi=(1,r,1)``,
+
+```math
+\underline{\mathrm{curl}}\,\underline{u}
+=\Bigl(\frac{1}{r}\,\frac{\partial u_z}{\partial\theta}-\frac{\partial u_\theta}{\partial z}\Bigr)\underline{e}_r
++\Bigl(\frac{\partial u_r}{\partial z}-\frac{\partial u_z}{\partial r}\Bigr)\underline{e}_\theta
++\frac{1}{r}\Bigl(\frac{\partial(r\,u_\theta)}{\partial r}-\frac{\partial u_r}{\partial\theta}\Bigr)\underline{e}_z :
+```
+
+````@example operators_catalog
+curlᶜ = components(curl(𝐮, Cyl), ℬᶜ)
+simplify.(
+    curlᶜ - [
+        diff(u_z, θc) / rc - diff(uθ, zc),
+        diff(uᵣ, zc) - diff(u_z, rc),
+        (diff(rc * uθ, rc) - diff(uᵣ, θc)) / rc,
+    ]
+)
+````
+
 ## Spherical coordinates
 
 The coordinates are ordered ``(\theta,\varphi,r)``, the colatitude first and
@@ -312,6 +334,33 @@ eq_r = diff(σrr, rs) + diff(σθr, θs) / rs + (2σrr - σθθ - σϕϕ + σθr
 eq_θ = diff(σθr, rs) + diff(σθθ, θs) / rs + ((σθθ - σϕϕ) * cot(θs) + 3σθr) / rs
 eq_ϕ = diff(σϕr, rs) + diff(σθϕ, θs) / rs + (3σϕr + 2σθϕ * cot(θs)) / rs
 simplify.(expand.(div𝛔 - [eq_θ, eq_ϕ, eq_r], trig = true))
+````
+
+The frame ``(\underline{e}_\theta,\underline{e}_\varphi,\underline{e}_r)`` is
+direct, a circular permutation of ``(\underline{e}_r,\underline{e}_\theta,\underline{e}_\varphi)``,
+so the curl has its usual components, here in the order
+``(\theta,\varphi,r)``:
+
+```math
+\begin{aligned}
+(\underline{\mathrm{curl}}\,\underline{w})_\theta&=\frac{1}{r\sin\theta}\,\frac{\partial w_r}{\partial\varphi}
+-\frac{1}{r}\,\frac{\partial(r\,w_\varphi)}{\partial r},\qquad
+(\underline{\mathrm{curl}}\,\underline{w})_\varphi=\frac{1}{r}\Bigl(\frac{\partial(r\,w_\theta)}{\partial r}
+-\frac{\partial w_r}{\partial\theta}\Bigr),\\
+(\underline{\mathrm{curl}}\,\underline{w})_r&=\frac{1}{r\sin\theta}\Bigl(\frac{\partial(\sin\theta\,w_\varphi)}{\partial\theta}
+-\frac{\partial w_\theta}{\partial\varphi}\Bigr) :
+\end{aligned}
+```
+
+````@example operators_catalog
+curlˢ = components(curl(𝐰, Sph), ℬˢ)
+simplify.(
+    curlˢ - [
+        diff(wᵣ, ϕs) / (rs * sin(θs)) - diff(rs * wϕ, rs) / rs,
+        (diff(rs * wθ, rs) - diff(wᵣ, θs)) / rs,
+        (diff(sin(θs) * wϕ, θs) - diff(wθ, ϕs)) / (rs * sin(θs)),
+    ]
+)
 ````
 
 ## The Hessian in polar coordinates

@@ -7,7 +7,7 @@
 
     **Tutorials**: [Differential operators, symbolically](@ref tut-symbolic-operators) · [Christoffel symbols](@ref tut-christoffel) · [Differential operators, numerically](@ref tut-numerical-operators) · [Classical identities of the differential operators](@ref tut-operator-identities) · [The operators in the classical systems](@ref tut-operators-catalog)
 
-The same five operators as in [Coordinate systems](@ref man-coorsystems), with
+The same operators as in [Coordinate systems](@ref man-coorsystems), with
 derivatives taken by automatic differentiation instead of SymPy. No symbolic
 setup, constant cost per point, and results are numbers rather than formulas.
 
@@ -61,6 +61,25 @@ laplacian(x -> x[1]^2, coorsys_polar(PointwiseGeometry))([2.0, 0.3])      # the 
 
 See [Two dimensions, and any dimension](@ref man-dimensions) for the whole of
 what is built in the plane and beyond.
+
+## The curl of a vector field
+
+A vector field is a function returning its components in the normalized basis
+at the point; [`curl`](@ref) returns a function whose value is a vector in that
+basis in dimension 3, a number in the plane. The rigid rotation of rate
+``\omega`` about ``\underline{e}_3``, ``\omega\,r\sin\theta\,\underline{e}_\varphi``, has
+the uniform curl ``2\omega\,\underline{e}_3``:
+
+```@example csn
+ω = 0.5
+v = x -> [0.0, ω * x[3] * sin(x[1]), 0.0]        # (v_θ, v_φ, v_r)
+w = curl(v, CS)(x₀)
+get_array(w), 2ω .* [-sin(x₀[1]), 0.0, cos(x₀[1])]
+```
+
+The formula on which it rests, without Christoffel symbols, is on
+[The curl](@ref th-curl); [`skewgrad`](@ref) returns the skew part of the
+gradient, in any dimension.
 
 ## A custom system needs only a position map
 
@@ -124,6 +143,11 @@ ForwardDiff.gradient(x -> laplacian(y -> y[3]^3, CS)(x), x₀)   # ∇(12r)
 
 ```@example csn2
 ForwardDiff.derivative(α -> laplacian(x -> α * x[3]^2, CS)(x₀), 3.0)   # ∇²(αr²) = 6α
+```
+
+```@example csn2
+# d/dω of the curl of the rotation ω r sinθ e_φ: the vector 2 e₃ in the spherical basis
+ForwardDiff.derivative(ω -> get_array(curl(x -> [0, ω * x[3] * sin(x[1]), 0], CS)(x₀)), 0.5)
 ```
 
 This makes a sensitivity analysis of a field problem a one-liner: wrap the

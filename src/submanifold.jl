@@ -142,7 +142,7 @@ struct Submanifold{dim, T, G <: AbstractGeometry, TENSA, TENSB} <: AbstractCoorS
         Γ₁ = cat(Γ₀, b[1:(dim - 1), 1:(dim - 1)], dims = 3)
         bc = express(b, (:cov, :cont))
         Γ = cat(Γ₁, reshape(-bc[1:(dim - 1), 1:dim], dim - 1, 1, dim), dims = 2)
-        geometry = ExactGeometry{dim, Sym, typeof(OM), typeof(normalized_basis), typeof(natural_basis)}(
+        geometry = ExactGeometry{dim, Sym, typeof(OM), typeof(normalized_basis), typeof(natural_basis), Nothing}(
             OMc,
             coords,
             normalized_basis,
@@ -157,6 +157,7 @@ struct Submanifold{dim, T, G <: AbstractGeometry, TENSA, TENSB} <: AbstractCoorS
             rules,
             tmp_var,
             to_coords,
+            nothing,
         )
         return new{dim, Sym, typeof(geometry), typeof(a), typeof(b)}(geometry, a, b)
     end

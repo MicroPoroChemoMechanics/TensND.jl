@@ -84,11 +84,14 @@ function Base.replace_in_print_matrix(
 end
 
 """
-    tens_Id2(dim = 3, T = default_number_type())
+    tens_Id2()
+    tens_Id2(dim)
+    tens_Id2(dim, T)
 
 Identity tensor of order 2, ``\\boldsymbol{1}``, of components ``\\delta_{ij}``,
-in dimension `dim` and of element type `T` (see [`default_number_type`](@ref)).
-The arguments may also be given as `Val(dim)`, `Val(T)`.
+in dimension `dim` (3 by default) and of element type `T` (by default
+[`default_number_type`](@ref)`()`), both positional. The arguments may also be
+given as `Val(dim)`, `Val(T)`; so do they for the other isotropic tensors below.
 
 # Examples
 ```jldoctest
@@ -105,7 +108,9 @@ julia> mandel(tens_Id2(3, Float64))
 tens_Id2(::Val{dim} = Val(3), ::Val{T} = Val(default_number_type())) where {dim, T} = TensISO{2, dim, T}()
 
 """
-    tens_Id4(dim = 3, T = default_number_type())
+    tens_Id4()
+    tens_Id4(dim)
+    tens_Id4(dim, T)
 
 Symmetric identity tensor of order 4, ``\\mathbb{I}``, of components
 ``(\\delta_{ik}\\delta_{jl}+\\delta_{il}\\delta_{jk})/2``.
@@ -125,7 +130,9 @@ julia> mandel(tens_Id4(3, Float64))
 tens_Id4(::Val{dim} = Val(3), ::Val{T} = Val(default_number_type())) where {dim, T} = TensISO{4, dim, T}()
 
 """
-    tens_J4(dim = 3, T = default_number_type())
+    tens_J4()
+    tens_J4(dim)
+    tens_J4(dim, T)
 
 Spherical projector of order 4, ``\\mathbb{J}=(\\boldsymbol{1}\\otimes\\boldsymbol{1})/\\mathrm{dim}``,
 of components ``\\delta_{ij}\\delta_{kl}/\\mathrm{dim}``.
@@ -143,7 +150,9 @@ tens_J4(::Val{dim} = Val(3), ::Val{T} = Val(default_number_type())) where {dim, 
     TensISO{dim}(one(T), zero(T))
 
 """
-    tens_K4(dim = 3, T = default_number_type())
+    tens_K4()
+    tens_K4(dim)
+    tens_K4(dim, T)
 
 Deviatoric projector of order 4, ``\\mathbb{K}=\\mathbb{I}-\\mathbb{J}``.
 
@@ -161,7 +170,9 @@ tens_K4(::Val{dim} = Val(3), ::Val{T} = Val(default_number_type())) where {dim, 
 
 
 """
-    iso_projectors(dim = 3, T = default_number_type())
+    iso_projectors()
+    iso_projectors(dim)
+    iso_projectors(dim, T)
 
 The three isotropic tensors of order 4, ``(\\mathbb{I},\\mathbb{J},\\mathbb{K})``: any
 isotropic tensor of order 4 is ``\\alpha\\,\\mathbb{J}+\\beta\\,\\mathbb{K}``.

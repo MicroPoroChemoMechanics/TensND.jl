@@ -37,7 +37,9 @@ table is built from its position vector, see [Custom systems](@ref) below.
     Called without coordinates (`coorsys_spherical()`), a constructor names its
     coordinates with SymPy symbols, which needs `using TensND, SymPyPythonCall`.
     With Symbolics, pass the variables, `coorsys_spherical(Tuple(@variables θ ϕ r))`,
-    or the type, `coorsys_spherical(Val(Num))`.
+    or the type, `coorsys_spherical(Val(Num))`. The coordinates may also be
+    given by keyword, `coorsys_spherical(coords = symbols("θ ϕ r", real = true))`,
+    which is the same call.
 
 !!! note "Ordering of the spherical coordinates"
     The spherical coordinates are ordered ``(\theta,\varphi,r)``, not
@@ -101,7 +103,9 @@ argument; without it, pass the system explicitly, `laplacian(f, Polar)`.
 | :--- | :--- | :--- |
 | [`grad`](@ref) | ``+1`` | gradient, derivative index appended **on the right** |
 | [`symgrad`](@ref) | ``+1`` | symmetrized gradient; for a displacement, the strain |
+| [`skewgrad`](@ref) | ``+1`` | skew part of the gradient; for a displacement, the infinitesimal rotation |
 | [`divergence`](@ref) | ``-1`` | divergence, contracting the **last** index |
+| [`curl`](@ref) | ``0`` | curl of a vector field, ``-\boldsymbol{\varepsilon}:\mathrm{grad}\,\underline{v}``; a number in the plane |
 | [`laplacian`](@ref) | ``0`` | ``\mathrm{div}\circ\mathrm{grad}`` |
 | [`hess`](@ref) | ``+2`` | ``\mathrm{grad}\circ\mathrm{grad}`` |
 
@@ -109,6 +113,34 @@ argument; without it, pass the system explicitly, `laplacian(f, Polar)`.
 n = symbols("n", integer = true)
 simplify(laplacian(r^n * cos(n * θ)))
 ```
+
+A rigid rotation of rate ``\omega`` about the origin, ``\underline{v}=\omega\,r\,\underline{e}_\theta``,
+has a gradient whose skew part is the rotation itself and a curl ``2\omega``,
+a number in the plane:
+
+```@example cs
+ω = symbols("ω", real = true)
+v = ω * r * 𝐞ᶿ
+curl(v), get_array(skewgrad(v))
+```
+
+In dimension 3 the curl is a vector, returned in the basis of the field it is
+given; [The curl](@ref th-curl) explains how it is computed on any chart. The
+same rotation, about ``\underline{e}_3``, in spherical coordinates
+(``\underline{e}_\varphi`` is the third vector of the normalized basis):
+
+```@example cs2
+using TensND, SymPyPythonCall
+Sph = coorsys_spherical()
+θ, ϕ, r = get_coords(Sph)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Sph)
+w = curl(r * sin(θ) * 𝐞ᵠ, Sph)
+get_array(w)
+```
+
+that is ``2\cos\theta\,\underline{e}_r-2\sin\theta\,\underline{e}_\theta=2\,\underline{e}_3``.
+`curl` refuses a tensor of order other than 1 and a dimension other than 2 or 3,
+where the skew part of the gradient, `skewgrad`, remains the object to use.
 
 ## Accessors
 

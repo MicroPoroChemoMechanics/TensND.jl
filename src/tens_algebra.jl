@@ -700,6 +700,43 @@ Base.transpose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
 Base.transpose(t::TensOrthonormal{order, dim, T, <:_Storage4}) where {order, dim, T} =
     Tens(_transpose_array(get_array(t)), get_basis(t))
 
+# The adjoint stays a tensor, in the basis and the variances of its argument
+# (`conj` of `structured_tens_ops.jl` keeps them): the fallback of
+# `AbstractArray` returned a `LinearAlgebra` wrapper of the components in the
+# tensor's own basis, so that `(t - t')/2` was a `Matrix`. The adjoint is that of
+# order 2; the adjoint of a vector is left to Julia's row vector, and at order 4
+# `transpose` is the minor transpose of Tensors.jl while the structured classes
+# take the major one, so no adjoint is built on it.
+Base.adjoint(t::TensArray{order, dim, T, <:_Storage2}) where {order, dim, T} = transpose(conj(t))
+
+"""
+    cross(u::AbstractTens{1,3}, v::AbstractTens{1,3}) -> AbstractTens{1,3}
+    u × v
+
+Cross product of two vectors of the space, `(u × v)ᵢ = εᵢⱼₖ uʲ vᵏ`, a tensor
+written in the basis of the operands (the best of the two when they differ).
+The Levi-Civita tensor `ε` has the components `εᵢⱼₖ = vol(ℬ) ε̄ᵢⱼₖ` in a basis
+`ℬ` of volume `vol(ℬ) = det[𝐞₁ 𝐞₂ 𝐞₃]`, `ε̄` being the permutation symbol: `±1`
+on an orthonormal basis according to its orientation, so that the product
+keeps its meaning in a left-handed basis and in a basis that is not orthonormal.
+"""
+function LinearAlgebra.cross(u::AbstractTens{1, 3}, v::AbstractTens{1, 3})
+    nu, nv = same_basis(u, v)
+    ℬ = get_basis(nu)
+    a, b = components(nu, (:cont,)), components(nv, (:cont,))
+    vol = _volume_form(ℬ)
+    # The factor inside, as in `curl`: no static vector times a `Num`.
+    c = _epsilon_contraction((i, k) -> vol * a[i] * b[k], Val(3))
+    return Tens(c, ℬ, (:cov,))
+end
+
+# `ε̄ₚᵢₖ dᵢₖ` for the two dimensions where it is a vector or a number: in 3-D
+# `(d₂₃ − d₃₂, d₃₁ − d₁₃, d₁₂ − d₂₁)`, in the plane `d₁₂ − d₂₁`. Only the
+# antisymmetric combinations of `d(i, k)` are read, so a caller passing a lazy
+# `d` computes six products (or derivatives) instead of nine.
+_epsilon_contraction(d, ::Val{3}) = Vec{3}((d(2, 3) - d(3, 2), d(3, 1) - d(1, 3), d(1, 2) - d(2, 1)))
+_epsilon_contraction(d, ::Val{2}) = d(1, 2) - d(2, 1)
+
 Tensors.majortranspose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
     Tens(
     _majortranspose_array(get_array(t)),

@@ -56,37 +56,56 @@ _toroidal_symbols() = (symbols("ϕ", real = true), symbols("α", positive = true
 _toroidal_focal() = symbols("a", positive = true)
 _toroidal_auxiliary() = (symbols("d̄", positive = true),)
 
-coorsys_cartesian() = coorsys_cartesian(_cartesian_symbols(Val(3)))
+# Each constructor takes its coordinates (and constants) positionally or as
+# keywords, `coorsys_cartesian(coords = symbols("x y z", real = true))`; called
+# with neither, the default symbols above.
+coorsys_cartesian(; coords = _cartesian_symbols(Val(3))) = coorsys_cartesian(coords)
 coorsys_cartesian(dim::Val) = coorsys_cartesian(_cartesian_symbols(dim))
-coorsys_cartesian(v::Val{<:Sym}) = coorsys_cartesian(v, _cartesian_symbols(Val(3)))
-coorsys_polar(; canonical = false) = coorsys_polar(_polar_system_symbols(); canonical)
-coorsys_polar(v::Val{<:Sym}; canonical = false) = coorsys_polar(v, _polar_system_symbols(); canonical)
-coorsys_cylindrical(; canonical = false) = coorsys_cylindrical(_cylindrical_symbols(); canonical)
-coorsys_cylindrical(v::Val{<:Sym}; canonical = false) = coorsys_cylindrical(v, _cylindrical_symbols(); canonical)
-coorsys_spherical(; canonical = false) = coorsys_spherical(_spherical_symbols(); canonical)
-coorsys_spherical(v::Val{<:Sym}; canonical = false) = coorsys_spherical(v, _spherical_symbols(); canonical)
-coorsys_spheroidal(coords::NTuple{3} = _spheroidal_symbols(), c = _spheroidal_focal()) =
-    coorsys_spheroidal(coords, c, _spheroidal_auxiliary())
-coorsys_spheroidal(v::Val{<:Sym}, coords = _spheroidal_symbols(), c = _spheroidal_focal()) =
+coorsys_cartesian(v::Val{<:Sym}; coords = _cartesian_symbols(Val(3))) = coorsys_cartesian(v, coords)
+coorsys_polar(; coords = _polar_system_symbols(), canonical = false) = coorsys_polar(coords; canonical)
+coorsys_polar(v::Val{<:Sym}; coords = _polar_system_symbols(), canonical = false) = coorsys_polar(v, coords; canonical)
+coorsys_cylindrical(; coords = _cylindrical_symbols(), canonical = false) = coorsys_cylindrical(coords; canonical)
+coorsys_cylindrical(v::Val{<:Sym}; coords = _cylindrical_symbols(), canonical = false) = coorsys_cylindrical(v, coords; canonical)
+coorsys_spherical(; coords = _spherical_symbols(), canonical = false) = coorsys_spherical(coords; canonical)
+coorsys_spherical(v::Val{<:Sym}; coords = _spherical_symbols(), canonical = false) = coorsys_spherical(v, coords; canonical)
+coorsys_spheroidal(coords::NTuple{3}, c = _spheroidal_focal()) = coorsys_spheroidal(coords, c, _spheroidal_auxiliary())
+coorsys_spheroidal(; coords = _spheroidal_symbols(), c = _spheroidal_focal(), tmp_coords = _spheroidal_auxiliary()) =
+    coorsys_spheroidal(coords, c, tmp_coords)
+coorsys_spheroidal(v::Val{<:Sym}, coords::NTuple{3}, c = _spheroidal_focal()) =
     coorsys_spheroidal(v, coords, c, _spheroidal_auxiliary())
-coorsys_spheroidal_oblate(coords::NTuple{3} = _oblate_symbols(), c = _spheroidal_focal()) =
+coorsys_spheroidal(v::Val{<:Sym}; coords = _spheroidal_symbols(), c = _spheroidal_focal(), tmp_coords = _spheroidal_auxiliary()) =
+    coorsys_spheroidal(v, coords, c, tmp_coords)
+coorsys_spheroidal_oblate(coords::NTuple{3}, c = _spheroidal_focal()) =
     coorsys_spheroidal_oblate(coords, c, _oblate_auxiliary())
-coorsys_spheroidal_oblate(v::Val{<:Sym}, coords = _oblate_symbols(), c = _spheroidal_focal()) =
+coorsys_spheroidal_oblate(; coords = _oblate_symbols(), c = _spheroidal_focal(), tmp_coords = _oblate_auxiliary()) =
+    coorsys_spheroidal_oblate(coords, c, tmp_coords)
+coorsys_spheroidal_oblate(v::Val{<:Sym}, coords::NTuple{3}, c = _spheroidal_focal()) =
     coorsys_spheroidal_oblate(v, coords, c, _oblate_auxiliary())
-coorsys_ellipsoidal(coords::NTuple{3} = _ellipsoidal_symbols(), h::NTuple{2} = _ellipsoidal_focal()) =
+coorsys_spheroidal_oblate(v::Val{<:Sym}; coords = _oblate_symbols(), c = _spheroidal_focal(), tmp_coords = _oblate_auxiliary()) =
+    coorsys_spheroidal_oblate(v, coords, c, tmp_coords)
+coorsys_ellipsoidal(coords::NTuple{3}, h::NTuple{2} = _ellipsoidal_focal()) =
     coorsys_ellipsoidal(coords, h, _ellipsoidal_auxiliary())
-coorsys_ellipsoidal(v::Val{<:Sym}, coords = _ellipsoidal_symbols(), h = _ellipsoidal_focal()) =
+coorsys_ellipsoidal(; coords = _ellipsoidal_symbols(), h = _ellipsoidal_focal(), tmp_coords = _ellipsoidal_auxiliary()) =
+    coorsys_ellipsoidal(coords, h, tmp_coords)
+coorsys_ellipsoidal(v::Val{<:Sym}, coords::NTuple{3}, h = _ellipsoidal_focal()) =
     coorsys_ellipsoidal(v, coords, h, _ellipsoidal_auxiliary())
-coorsys_toroidal(coords::NTuple{3} = _toroidal_symbols(), a = _toroidal_focal()) =
-    coorsys_toroidal(coords, a, _toroidal_auxiliary())
-coorsys_toroidal(v::Val{<:Sym}, coords = _toroidal_symbols(), a = _toroidal_focal()) =
+coorsys_ellipsoidal(v::Val{<:Sym}; coords = _ellipsoidal_symbols(), h = _ellipsoidal_focal(), tmp_coords = _ellipsoidal_auxiliary()) =
+    coorsys_ellipsoidal(v, coords, h, tmp_coords)
+coorsys_toroidal(coords::NTuple{3}, a = _toroidal_focal()) = coorsys_toroidal(coords, a, _toroidal_auxiliary())
+coorsys_toroidal(; coords = _toroidal_symbols(), a = _toroidal_focal(), tmp_coords = _toroidal_auxiliary()) =
+    coorsys_toroidal(coords, a, tmp_coords)
+coorsys_toroidal(v::Val{<:Sym}, coords::NTuple{3}, a = _toroidal_focal()) =
     coorsys_toroidal(v, coords, a, _toroidal_auxiliary())
+coorsys_toroidal(v::Val{<:Sym}; coords = _toroidal_symbols(), a = _toroidal_focal(), tmp_coords = _toroidal_auxiliary()) =
+    coorsys_toroidal(v, coords, a, tmp_coords)
 
-init_cartesian() = init_cartesian(_cartesian_symbols(Val(3)))
-init_polar(; canonical = false) = init_polar(symbols("r θ", real = true); canonical)
-init_cylindrical(; canonical = false) = init_cylindrical((symbols("r", positive = true), symbols("θ z", real = true)...); canonical)
-init_spherical(; canonical = false) = init_spherical((symbols("θ ϕ", real = true)..., symbols("r", positive = true)); canonical)
-init_rotated(; canonical = false) = init_rotated(symbols("θ ϕ ψ", real = true); canonical)
+init_cartesian(; coords = _cartesian_symbols(Val(3))) = init_cartesian(coords)
+init_polar(; coords = symbols("r θ", real = true), canonical = false) = init_polar(coords; canonical)
+init_cylindrical(; coords = (symbols("r", positive = true), symbols("θ z", real = true)...), canonical = false) =
+    init_cylindrical(coords; canonical)
+init_spherical(; coords = (symbols("θ ϕ", real = true)..., symbols("r", positive = true)), canonical = false) =
+    init_spherical(coords; canonical)
+init_rotated(; coords = symbols("θ ϕ ψ", real = true), canonical = false) = init_rotated(coords; canonical)
 
 # ── A Julia matrix of `Sym` handed to SymPy ─────────────────────────────────
 #

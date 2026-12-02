@@ -1,5 +1,69 @@
 # Changelog
 
+## v0.19.0 — the curl, and tensors that stay tensors
+
+The differential operators of TensND had no curl, and the skew part of a
+tensor could only be reached through `(g - g')/2`, which returned a `Matrix`
+read in the tensor's own basis. This release adds the curl on any chart, exact
+or pointwise, the skew parts of tensors of order 2 and 4, a cross product in any
+basis, and keeps the adjoint a tensor.
+
+### Breaking changes
+
+- `t'` of an order-2 tensor returns a tensor in the basis and the variances of
+  `t` (the transpose of its conjugate), where it returned a `LinearAlgebra`
+  wrapper of the components in the tensor's own basis. Code that indexed the
+  wrapper as a matrix should call `get_array` or `components` on the result.
+- `u × v` (`cross`) of two vectors of space returns a tensor in the basis of its
+  operands, computed with the volume form of that basis, where it returned a
+  `Vector` of components read in their own bases: the old result was wrong for
+  operands in different, non-orthonormal or inverse bases.
+- `ExactGeometry` has a sixth type parameter, the type of its new `jacobian`
+  field. Code that spells its type parameters out must add one.
+- `skew`, `majorskew`, `minorskew`, `symmetric`, `majorsymmetric`,
+  `minorsymmetric` and `curl` are exported (`skew`, `symmetric`, `curl`, … are
+  the functions of Tensors.jl, extended): a package that defines a function of
+  one of these names alongside `using TensND` must qualify it.
+
+### Added
+
+- `curl(v, CS)` of a vector field on any coordinate system of dimension 3, a
+  vector returned in the basis and with the variance of `v`, and in the plane,
+  a number. It is computed from the covariant components of `v` and the signed
+  volume `J` of the natural basis, `(curl v)ᵖ = ε̄ₚᵢₖ ∂ᵢvₖ / J`, without
+  Christoffel symbols: on the ellipsoidal system it takes 0.6 s against 38 s for
+  `−ε ⊡ skew(grad v)`. The predefined systems carry `J` in closed form (negative
+  for the ellipsoidal one, whose frame is inverse); a system built from its
+  position vector computes it, or takes it from the new keyword `jacobian`.
+  The pointwise systems take a field as a function and return a function, with
+  derivatives by ForwardDiff (nested duals included). Elsewhere `curl` refuses
+  and points to `skewgrad`.
+- `skewgrad(v, CS)`, the skew part of the gradient (the tensor of infinitesimal
+  rotation), exact and pointwise, in any dimension.
+- `skew(t)` of an order-2 tensor; `majorskew(t)`, `minorsymmetric(t, Val(p))`
+  and `minorskew(t, Val(p))` of an order-4 tensor, on one pair of indices or
+  (`minorskew(t)`) on both, so that the four parts symmetric or skew in each
+  pair sum to `t`. A structured tensor keeps its class; its minor skew parts
+  are zero.
+- The coordinates of every predefined system may be given by keyword,
+  `coorsys_cartesian(coords = symbols("x y z", real = true))`, as the
+  documentation wrote them; likewise the other `coorsys_*` and `init_*`
+  constructors.
+
+### Documentation
+
+- Theory: the curl derived from the skew part of the gradient, its
+  Christoffel-free formula on any chart, its orthogonal form and its plane
+  case; the symmetric and skew parts of tensors of order 2 and 4; the cross
+  product and the volume form of a basis.
+- Manual and tutorials: the curl in the symbolic and numerical systems, in the
+  plane and its absence in dimension 4; its identities on a non-orthogonal
+  chart; its classical cylindrical and spherical formulas; the relations
+  `curl Y⁽³⁾ = Y⁽²⁾` and the Lamé equation of the vector solid harmonics of
+  Kushch (2013) checked by the pointwise operators.
+- The signatures in the docstrings of the constructors (`coorsys_*`, `init_*`,
+  `tens_Id2`, …) are written as the methods accept them.
+
 ## v0.18.1
 
 ### Added

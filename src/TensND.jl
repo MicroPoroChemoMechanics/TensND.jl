@@ -4,9 +4,9 @@ import Base: eltype
 import LinearAlgebra: normalize, dot, tr
 
 using LinearAlgebra, Tensors, Rotations
-# `divergence` is Tensors.jl's function, extended to the coordinate systems: one
-# function, not two that the same `using` would make ambiguous.
-import Tensors: divergence
+# `divergence` and `curl` are Tensors.jl's functions, extended to the coordinate
+# systems: one function each, not two that the same `using` would make ambiguous.
+import Tensors: divergence, curl
 using ForwardDiff, StaticArrays
 using SpecialFunctions: erfc, loggamma, logfactorial
 using Random: Random, AbstractRNG

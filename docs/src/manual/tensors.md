@@ -168,6 +168,57 @@ get_array(a ⊗ˢ b)
 | `⊡` | `dcontract` | 2 |
 | `⊙` | `qcontract` | 4 |
 
+The cross product of two vectors of space is a vector in the basis of its
+operands, computed with the volume form of that basis
+([Cross product and orientation](@ref th-cross-product)), so that it holds in a
+basis that is neither orthonormal nor direct:
+
+```@example tens2
+ℬ = Basis(Sym[1 1 0; 0 1 1; 0 0 1])          # columns: the vectors of the basis
+c = express(a, ℬ) × express(b, ℬ)
+get_basis(c) == ℬ, simplify.(canonical_components(c) - cross(get_array(a), get_array(b)))
+```
+
+## Transpose, symmetric and skew parts
+
+`transpose(t)` and the adjoint `t'` of a tensor of order 2 are tensors, in its
+basis; so are its symmetric and skew parts, `symmetric(t) + skew(t) == t`
+([Symmetric and skew parts](@ref th-tensor-algebra)):
+
+```@example tens2
+g = a ⊗ b
+get_array(skew(g)), skew(g) == (g - transpose(g)) / 2
+```
+
+The adjoint conjugates the components: on a symbolic tensor whose reality
+SymPy cannot decide (the derivative of a real function, say), `transpose` and
+`skew` give the expected expression where `t'` keeps `conjugate(…)`.
+
+At order 4 the major parts exchange the pairs ``ij`` and ``kl``, the minor parts
+the two indices of one pair (`Val(1)` for ``ij``, `Val(2)` for ``kl``, both
+without it), and the four parts symmetric or skew in each pair sum to the
+tensor:
+
+```@example tens2
+using Random
+𝔸 = Tens(randn(Xoshiro(1), 3, 3, 3, 3))
+𝔸 ≈ majorsymmetric(𝔸) + majorskew(𝔸)
+```
+
+```@example tens2
+parts = (
+    minorsymmetric(𝔸),
+    minorskew(minorsymmetric(𝔸, Val(1)), Val(2)),
+    minorsymmetric(minorskew(𝔸, Val(1)), Val(2)),
+    minorskew(𝔸),
+)
+𝔸 ≈ sum(parts)
+```
+
+A structured tensor ([Structured tensors](@ref man-structured)) has the minor
+symmetries by construction: its minor skew parts are zero, and its other parts
+keep its class.
+
 ## Display
 
 [`pprint`](@ref) prints a tensor **expanded on its basis** — as a sum of

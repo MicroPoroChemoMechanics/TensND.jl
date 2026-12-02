@@ -35,13 +35,15 @@ function _build_basis_vectors(normalized_basis::AbstractBasis{dim, T}, χᵢ::NT
 end
 
 """
-    ExactGeometry{dim,T,VEC,BNORM,BNAT} <: AbstractGeometry
+    ExactGeometry{dim,T,VEC,BNORM,BNAT,JAC} <: AbstractGeometry
 
 The geometry of a chart in closed form, as expressions of its coordinate symbols
 (SymPy's `Sym` or Symbolics' `Num`): the position vector, the coordinates, the
 two bases, the natural and dual frames, the Lamé coefficients, the connection
-array, and the symbolic-simplification settings. Differential operators on it
-take and return expressions.
+array, the symbolic-simplification settings and, when it is known, the signed
+volume `J = det[𝐚₁ ⋯ 𝐚_d]` of the natural basis (`nothing` otherwise, to be
+computed when an operator needs it). Differential operators on it take and
+return expressions.
 
 Held by both a [`CoordinateSystem`](@ref) and a [`Submanifold`](@ref) — which
 differ only in what they *add* to it (a submanifold adds the two fundamental
@@ -52,7 +54,7 @@ the other.
 Reached through `core` (internal); user code should go through the accessors
 ([`get_coords`](@ref), [`lame_coefficients`](@ref), [`christoffel`](@ref), …) instead.
 """
-struct ExactGeometry{dim, T, VEC, BNORM, BNAT} <: AbstractGeometry
+struct ExactGeometry{dim, T, VEC, BNORM, BNAT, JAC} <: AbstractGeometry
     OM::VEC
     coords::NTuple
     normalized_basis::BNORM
@@ -67,6 +69,9 @@ struct ExactGeometry{dim, T, VEC, BNORM, BNAT} <: AbstractGeometry
     rules::Dict
     tmp_var::Dict
     to_coords::Dict
+    # The signed volume of the natural basis, or `nothing`; read by `curl`
+    # through `_jacobian`, which computes it in the second case.
+    jacobian::JAC
 end
 
 """
@@ -87,8 +92,9 @@ geometries:
 | [`ExactGeometry`](@ref) | expressions of the coordinate symbols (`Sym` or `Num`) | take and return expressions, closed-form results valid everywhere |
 | [`PointwiseGeometry`](@ref) | functions of the point | take a function of the point, return one, by automatic differentiation |
 
-The differential operators [`grad`](@ref), [`symgrad`](@ref), [`divergence`](@ref),
-[`laplacian`](@ref) and [`hess`](@ref) have the same names and meaning on both.
+The differential operators [`grad`](@ref), [`symgrad`](@ref), [`skewgrad`](@ref),
+[`divergence`](@ref), [`curl`](@ref), [`laplacian`](@ref) and [`hess`](@ref) have
+the same names and meaning on both.
 
 Predefined systems: [`coorsys_cartesian`](@ref), [`coorsys_polar`](@ref),
 [`coorsys_cylindrical`](@ref), [`coorsys_spherical`](@ref),
@@ -102,7 +108,7 @@ single argument.
 
     CoordinateSystem(OM, coords, tmp_coords = (), params = ();
                      rules = Dict(), tmp_var = Dict(), to_coords = Dict())
-    CoordinateSystem(OM, coords, bnorm, χᵢ, tmp_coords = (), params = (); ...)
+    CoordinateSystem(OM, coords, bnorm, χᵢ, tmp_coords = (), params = (); jacobian = nothing, ...)
     CoordinateSystem(OM_func::Function, dim::Integer, T::Type = Float64)
 
 The first two build an exact system from the position vector `OM`, an
@@ -122,6 +128,10 @@ without which a non-trivial chart produces correct but unusable nested radicals:
 | `tmp_var` | substitutions replacing expressions by those symbols |
 | `to_coords` | how to eliminate them again before differentiating |
 | `rules` | rewrite rules applied after each simplification |
+| `jacobian` | the signed volume `det[𝐚₁ ⋯ 𝐚_d]` of the natural basis, when known in closed form |
+
+`jacobian` serves [`curl`](@ref) only; left out, `curl` computes it at each
+call, as the simplified determinant of the natural basis.
 
 See [Adding a coordinate system](@ref dev-adding-coorsystem) for the procedure and
 [`coorsys_spheroidal`](@ref) for a worked example.
@@ -146,7 +156,8 @@ function CoordinateSystem(
         params::NTuple = ();
         rules::Dict = Dict(),
         tmp_var::Dict = Dict(),
-        to_coords::Dict = Dict()
+        to_coords::Dict = Dict(),
+        jacobian = nothing
     ) where {dim, T, VEC}
     simp(t) = length(rules) > 0 ? tsimplify(tsubs(tsimplify(t), rules...)) : tsimplify(t)
     eᵢ, aᵢ, aⁱ = _build_basis_vectors(normalized_basis, χᵢ)
@@ -160,9 +171,9 @@ function CoordinateSystem(
     )
     natural_basis = Basis(normalized_basis, χᵢ)
     return _exact_system(
-        ExactGeometry{dim, T, VEC, typeof(normalized_basis), typeof(natural_basis)}(
+        ExactGeometry{dim, T, VEC, typeof(normalized_basis), typeof(natural_basis), typeof(jacobian)}(
             OM, coords, normalized_basis, natural_basis, aᵢ, χᵢ, aⁱ, eᵢ, Γ,
-            tmp_coords, params, rules, tmp_var, to_coords,
+            tmp_coords, params, rules, tmp_var, to_coords, jacobian,
         )
     )
 end
@@ -205,9 +216,9 @@ function CoordinateSystem(
     )
     natural_basis = Basis(normalized_basis, χᵢ)
     return _exact_system(
-        ExactGeometry{dim, T, VEC, typeof(normalized_basis), typeof(natural_basis)}(
+        ExactGeometry{dim, T, VEC, typeof(normalized_basis), typeof(natural_basis), Nothing}(
             OMc, coords, normalized_basis, natural_basis, aᵢ, χᵢ, aⁱ, eᵢ, Γ,
-            tmp_coords, params, rules, tmp_var, to_coords,
+            tmp_coords, params, rules, tmp_var, to_coords, nothing,
         )
     )
 end
@@ -608,16 +619,114 @@ hess(t::AbstractTens{order, dim}, CS::AbstractCoorSystem{dim}) where {order, dim
     grad(grad(t, CS), CS)
 hess(t::SymType, CS::AbstractCoorSystem) = grad(grad(t, CS), CS)
 
+"""
+    skewgrad(t::AbstractTens{1,dim,T}, CS::CoordinateSystem{dim,T,<:ExactGeometry}) where {dim,T<:SymType}
+
+Skew part of the gradient of the vector field `t`,
+
+    skewgrad(t) = (∇t − ᵗ∇t)/2 ,
+
+the companion of [`symgrad`](@ref): applied to a displacement field it is the
+tensor of infinitesimal rotation, and `t`'s gradient is
+`symgrad(t) + skewgrad(t)`. In dimension 3 it acts as half the [`curl`](@ref):
+`skewgrad(t) ⋅ a == curl(t) × a / 2` for every vector `a`.
+
+If `CS` has been made the default with [`@set_coorsys`](@ref), the second
+argument may be omitted.
+
+See also [`symgrad`](@ref), [`curl`](@ref), `Tensors.skew`.
+"""
+skewgrad(t::AbstractTens{1, dim}, CS::AbstractCoorSystem{dim}) where {dim} = Tensors.skew(grad(t, CS))
+
+# The element type bounded, not left free as in `_ExactSystem{3}`: an unbounded
+# type variable makes the signature less specific than the refusal that follows, which
+# would then be called instead.
+"""
+    curl(t::AbstractTens{1,3,T}, CS::CoordinateSystem{3,T,<:ExactGeometry}) where {T<:SymType} → AbstractTens{1,3}
+    curl(t::AbstractTens{1,2,T}, CS::CoordinateSystem{2,T,<:ExactGeometry}) where {T<:SymType} → T
+
+Curl of the vector field `t`, defined intrinsically from the skew part of its
+gradient: `curl(t) = −ε : ∇t`, the vector `𝐰` such that
+`(∇t − ᵗ∇t) ⋅ 𝐚 = 𝐰 × 𝐚` for every `𝐚`, `ε` being the Levi-Civita tensor.
+
+It is computed from the covariant components `vₖ = t ⋅ 𝐚ₖ`, whose plain
+derivatives give it with no Christoffel symbol (see
+[The curl](@ref th-curl)):
+
+    curl(t) = Σₚ (1/J) ε̄ₚᵢₖ ∂ᵢvₖ 𝐚ₚ ,
+
+`J = det[𝐚₁ 𝐚₂ 𝐚₃]` the signed volume of the natural basis and `ε̄` the
+permutation symbol. The result is written in the basis and with the variance of
+`t`. In the plane the curl is the number `(∂₁v₂ − ∂₂v₁)/J`, the component
+normal to the plane.
+
+If `CS` has been made the default with [`@set_coorsys`](@ref), the second
+argument may be omitted. Other orders and dimensions are refused: the skew part
+of the gradient, [`skewgrad`](@ref), is defined in any case.
+
+# Examples
+```jldoctest
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ;
+
+julia> 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical) ;
+
+julia> get_array(curl(r * sin(θ) * 𝐞ᵠ, Spherical))   # a rigid rotation about 𝐞₃: twice the axis
+3-element Vec{3, Sym{PythonCall.Py}}:
+ -2⋅sin(θ)
+         0
+  2⋅cos(θ)
+```
+
+See also [`skewgrad`](@ref), [`grad`](@ref), [`divergence`](@ref).
+"""
+curl(t::AbstractTens{1, 3}, CS::CoordinateSystem{3, <:Number, <:ExactGeometry}) = _curl(t, CS)
+curl(t::AbstractTens{1, 2}, CS::CoordinateSystem{2, <:Number, <:ExactGeometry}) = _curl(t, CS)
+function curl(t::AbstractTens{order, dim}, CS::AbstractCoorSystem) where {order, dim}
+    throw(
+        ArgumentError(
+            "curl: a vector field of dimension 2 or 3 on a coordinate system of the whole space is needed, " *
+                "got a field of order $order and dimension $dim on a $(nameof(typeof(CS))) of dimension $(get_dim(CS)) (an exact chart takes a tensor, a pointwise one a function); " *
+                "the skew part of the gradient, `skewgrad(t, CS)` or `skew(grad(t, CS))`, is defined in any case."
+        )
+    )
+end
+
+function _curl(t::AbstractTens{1, dim}, CS::AbstractCoorSystem{dim}) where {dim}
+    t = only_coords(CS, t)
+    q = get_coords(CS)
+    # vₖ = t ⋅ 𝐚ₖ; t = Σₖ vₖ grad qᵏ and curl(φ grad ψ) = grad φ × grad ψ.
+    v = components(t, natural_basis(CS), (:cov,))
+    J = _jacobian(CS)
+    # The factor inside: a static vector of `Num` divided by a `Num` is ambiguous
+    # between Tensors.jl and Symbolics.
+    c = _epsilon_contraction((i, k) -> tdiff(v[k], q[i]) / J, Val(dim))
+    return _curl_value(simprules(c, CS), t, CS)
+end
+
+# The contravariant components in the natural basis, written in the basis and
+# with the variance of the field; in the plane, the normal component itself.
+_curl_value(c, t, CS::AbstractCoorSystem{3}) =
+    express(Tens(c, natural_basis(CS), (:cont,)), get_basis(t), get_var(t))
+_curl_value(c, t, ::AbstractCoorSystem{2}) = c
+
+_jacobian(CS::AbstractCoorSystem) = _jacobian(core(CS).jacobian, CS)
+_jacobian(J, ::AbstractCoorSystem) = J
+_jacobian(::Nothing, CS::AbstractCoorSystem) = _volume_form(natural_basis(CS))
+
 # `Tuple{T, Vararg{T, M}}`: at least one coordinate, which also binds `T` —
 # `NTuple{dim, T}` accepts the empty tuple and leaves it bound by nothing.
 """
-    coorsys_cartesian(coords = symbols("x y z", real = true))
+    coorsys_cartesian(; coords = symbols("x y z", real = true))
+    coorsys_cartesian(coords)
     coorsys_cartesian(Val(dim))
+    coorsys_cartesian(T; coords)
 
-Return the cartesian coordinate system, in which the natural and normalized
+Return the Cartesian coordinate system, in which the natural and normalized
 bases both coincide with the canonical one and all Christoffel symbols vanish.
 Its dimension is the number of coordinates, whatever it is; `Val(dim)` takes
-the default SymPy coordinates of [`init_cartesian`](@ref)`(dim)`.
+the default SymPy coordinates of [`init_cartesian`](@ref)`(dim)`. The
+coordinates are given as a keyword or positionally; the type form, `T = Sym`
+or `T = Num`, takes the default symbols of that type.
 
 # Examples
 
@@ -648,16 +757,20 @@ function coorsys_cartesian(coords::Tuple{T, Vararg{T, M}}) where {T <: SymType, 
     𝐗, 𝐄, ℬ = init_cartesian(coords)
     OM = sum([𝐗[i] * 𝐄[i] for i in 1:dim])
     χᵢ = ntuple(_ -> one(eltype(coords)), dim)
-    return CoordinateSystem(OM, coords, ℬ, χᵢ)
+    return CoordinateSystem(OM, coords, ℬ, χᵢ; jacobian = one(eltype(coords)))
 end
 coorsys_cartesian(::Val{<:Sym}, coords) = coorsys_cartesian(coords)
-coorsys_cartesian(::Val{Num}, coords = Tuple(@variables x y z)) = coorsys_cartesian(coords)
+coorsys_cartesian(::Val{Num}, coords) = coorsys_cartesian(coords)
+coorsys_cartesian(::Val{Num}; coords = Tuple(@variables x y z)) = coorsys_cartesian(coords)
 
 
 """
-    coorsys_polar(coords = (symbols("r", positive = true), symbols("θ", real = true)); canonical = false)
+    coorsys_polar(; coords = (symbols("r", positive = true), symbols("θ", real = true)), canonical = false)
+    coorsys_polar(coords; canonical = false)
+    coorsys_polar(T; coords, canonical = false)
 
-Return the polar coordinate system
+Return the polar coordinate system, of coordinates given as a keyword or
+positionally, or the default symbols of the type `T` (`Sym` or `Num`).
 
 # Examples
 ```jldoctest
@@ -672,16 +785,20 @@ julia> simplify(laplacian(f, Polar) - (diff(f, r, 2) + diff(f, r) / r + diff(f, 
 function coorsys_polar(coords::NTuple{2, T}; canonical = false) where {T <: SymType}
     (r, θ), (𝐞ʳ, 𝐞ᶿ), ℬᵖ = init_polar(coords, canonical = canonical)
     OM = r * 𝐞ʳ
-    return CoordinateSystem(OM, coords, ℬᵖ, (one(eltype(coords)), r))
+    return CoordinateSystem(OM, coords, ℬᵖ, (one(eltype(coords)), r); jacobian = r)
 end
 coorsys_polar(::Val{<:Sym}, coords; canonical = false) = coorsys_polar(coords; canonical = canonical)
-coorsys_polar(::Val{Num}, coords = Tuple(@variables r θ); canonical = false) = coorsys_polar(coords; canonical = canonical)
+coorsys_polar(::Val{Num}, coords; canonical = false) = coorsys_polar(coords; canonical = canonical)
+coorsys_polar(::Val{Num}; coords = Tuple(@variables r θ), canonical = false) = coorsys_polar(coords; canonical = canonical)
 
 
 """
-    coorsys_cylindrical(coords = (symbols("r", positive = true), symbols("θ", real = true), symbols("z", real = true)); canonical = false)
+    coorsys_cylindrical(; coords = (symbols("r", positive = true), symbols("θ", real = true), symbols("z", real = true)), canonical = false)
+    coorsys_cylindrical(coords; canonical = false)
+    coorsys_cylindrical(T; coords, canonical = false)
 
-Return the cylindrical coordinate system
+Return the cylindrical coordinate system, of coordinates given as a keyword or
+positionally, or the default symbols of the type `T` (`Sym` or `Num`).
 
 # Examples
 ```jldoctest
@@ -699,16 +816,20 @@ function coorsys_cylindrical(coords::NTuple{3, T}; canonical = false) where {T <
     (r, θ, z), (𝐞ʳ, 𝐞ᶿ, 𝐞ᶻ), ℬᶜ = init_cylindrical(coords, canonical = canonical)
     OM = r * 𝐞ʳ + z * 𝐞ᶻ
 
-    return CoordinateSystem(OM, coords, ℬᶜ, (one(eltype(coords)), r, one(eltype(coords))))
+    return CoordinateSystem(OM, coords, ℬᶜ, (one(eltype(coords)), r, one(eltype(coords))); jacobian = r)
 end
 coorsys_cylindrical(::Val{<:Sym}, coords; canonical = false) = coorsys_cylindrical(coords; canonical = canonical)
-coorsys_cylindrical(::Val{Num}, coords = Tuple(@variables r θ z); canonical = false) = coorsys_cylindrical(coords; canonical = canonical)
+coorsys_cylindrical(::Val{Num}, coords; canonical = false) = coorsys_cylindrical(coords; canonical = canonical)
+coorsys_cylindrical(::Val{Num}; coords = Tuple(@variables r θ z), canonical = false) = coorsys_cylindrical(coords; canonical = canonical)
 
 
 """
-    coorsys_spherical(coords = (symbols("θ", real = true), symbols("ϕ", real = true), symbols("r", positive = true)); canonical = false)
+    coorsys_spherical(; coords = (symbols("θ", real = true), symbols("ϕ", real = true), symbols("r", positive = true)), canonical = false)
+    coorsys_spherical(coords; canonical = false)
+    coorsys_spherical(T; coords, canonical = false)
 
-Return the spherical coordinate system
+Return the spherical coordinate system, of coordinates given as a keyword or
+positionally, or the default symbols of the type `T` (`Sym` or `Num`).
 
 # Examples
 ```jldoctest
@@ -737,13 +858,16 @@ function coorsys_spherical(coords::NTuple{3, T}; canonical = false) where {T <: 
     (θ, ϕ, r), (𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ), ℬˢ = init_spherical(coords, canonical = canonical)
     OM = r * 𝐞ʳ
     rules = Dict(abs(sin(θ)) => sin(θ), transpose(tan(θ)) => tan(θ), 1 // 1 => 1, 2 // 1 => 2)
-    return CoordinateSystem(OM, coords, ℬˢ, (r, r * sin(θ), one(eltype(coords))); rules = rules)
+    return CoordinateSystem(OM, coords, ℬˢ, (r, r * sin(θ), one(eltype(coords))); rules = rules, jacobian = r^2 * sin(θ))
 end
 coorsys_spherical(::Val{<:Sym}, coords; canonical = false) = coorsys_spherical(coords; canonical = canonical)
-coorsys_spherical(::Val{Num}, coords = Tuple(@variables θ ϕ r); canonical = false) = coorsys_spherical(coords; canonical = canonical)
+coorsys_spherical(::Val{Num}, coords; canonical = false) = coorsys_spherical(coords; canonical = canonical)
+coorsys_spherical(::Val{Num}; coords = Tuple(@variables θ ϕ r), canonical = false) = coorsys_spherical(coords; canonical = canonical)
 
 """
-    coorsys_spheroidal(coords = (ϕ, p, q), c = c, tmp_coords = (p̄, q̄))
+    coorsys_spheroidal(; coords = (ϕ, p, q), c = c, tmp_coords = (p̄, q̄))
+    coorsys_spheroidal(coords, c = c, tmp_coords = (p̄, q̄))
+    coorsys_spheroidal(T; coords, c, tmp_coords)
 
 Return the prolate spheroidal coordinate system of axis `𝐞₃` and semi-focal
 distance `c` (see [`ProlateSpheroidalChart`](@ref)), with coordinates
@@ -776,13 +900,17 @@ See also [`coorsys_spheroidal_oblate`](@ref), [`coorsys_ellipsoidal`](@ref).
 coorsys_spheroidal(coords::NTuple{3, T}, c, tmp_coords) where {T <: SymType} =
     _coorsys_spheroidal(ProlateSpheroidalChart(c), coords, tmp_coords)
 coorsys_spheroidal(::Val{<:Sym}, coords, c, tmp_coords) = coorsys_spheroidal(coords, c, tmp_coords)
+coorsys_spheroidal(::Val{Num}, coords, c = (@variables c)[1], tmp_coords = Tuple(@variables p̄ q̄)) =
+    coorsys_spheroidal(coords, c, tmp_coords)
 coorsys_spheroidal(
-    ::Val{Num}, coords = Tuple(@variables ϕ p q),
+    ::Val{Num}; coords = Tuple(@variables ϕ p q),
     c = (@variables c)[1], tmp_coords = Tuple(@variables p̄ q̄)
 ) = coorsys_spheroidal(coords, c, tmp_coords)
 
 """
-    coorsys_spheroidal_oblate(coords = (ϕ, p, τ), c = c, tmp_coords = (p̄, τ̄))
+    coorsys_spheroidal_oblate(; coords = (ϕ, p, τ), c = c, tmp_coords = (p̄, τ̄))
+    coorsys_spheroidal_oblate(coords, c = c, tmp_coords = (p̄, τ̄))
+    coorsys_spheroidal_oblate(T; coords, c, tmp_coords)
 
 Return the oblate spheroidal coordinate system of axis `𝐞₃` and semi-focal
 distance `c` (see [`OblateSpheroidalChart`](@ref)), with coordinates
@@ -800,8 +928,10 @@ See also [`coorsys_spheroidal`](@ref), [`coorsys_ellipsoidal`](@ref).
 coorsys_spheroidal_oblate(coords::NTuple{3, T}, c, tmp_coords) where {T <: SymType} =
     _coorsys_spheroidal(OblateSpheroidalChart(c), coords, tmp_coords)
 coorsys_spheroidal_oblate(::Val{<:Sym}, coords, c, tmp_coords) = coorsys_spheroidal_oblate(coords, c, tmp_coords)
+coorsys_spheroidal_oblate(::Val{Num}, coords, c = (@variables c)[1], tmp_coords = Tuple(@variables p̄ τ̄)) =
+    coorsys_spheroidal_oblate(coords, c, tmp_coords)
 coorsys_spheroidal_oblate(
-    ::Val{Num}, coords = Tuple(@variables ϕ p τ),
+    ::Val{Num}; coords = Tuple(@variables ϕ p τ),
     c = (@variables c)[1], tmp_coords = Tuple(@variables p̄ τ̄)
 ) = coorsys_spheroidal_oblate(coords, c, tmp_coords)
 
@@ -815,14 +945,18 @@ function _coorsys_spheroidal(chart::_SpheroidalChart, coords::NTuple{3, T}, tmp_
     ℬ = RotatedBasis(Matrix{T}(_frame(chart, coords)))
     tmp_var = Dict(1 - p^2 => p̄^2, q^2 - s => q̄^2)
     to_coords = Dict(p̄ => sqrt(1 - p^2), q̄ => sqrt(q^2 - s))
+    χ = _lame(chart, coords)
+    # A right-handed frame: the signed volume of the natural basis is Πχᵢ.
     return CoordinateSystem(
-        OM, coords, ℬ, _lame(chart, coords), tmp_coords, (c,);
-        tmp_var = tmp_var, to_coords = to_coords
+        OM, coords, ℬ, χ, tmp_coords, (c,);
+        tmp_var = tmp_var, to_coords = to_coords, jacobian = prod(χ)
     )
 end
 
 """
-    coorsys_ellipsoidal(coords = (ρ, μ, ν), h = (h₂, h₃), tmp_coords = (ρ̄₂, ρ̄₃, μ̄₂, μ̄₃, ν̄₂, ν̄₃))
+    coorsys_ellipsoidal(; coords = (ρ, μ, ν), h = (h₂, h₃), tmp_coords = (ρ̄₂, ρ̄₃, μ̄₂, μ̄₃, ν̄₂, ν̄₃))
+    coorsys_ellipsoidal(coords, h = (h₂, h₃), tmp_coords = (ρ̄₂, ρ̄₃, μ̄₂, μ̄₃, ν̄₂, ν̄₃))
+    coorsys_ellipsoidal(T; coords, h, tmp_coords)
 
 Return the ellipsoidal coordinate system of semi-focal distances `h₂ > h₃ > 0`
 (see [`EllipsoidalChart`](@ref)), with coordinates `(ρ, μ, ν)`,
@@ -860,19 +994,25 @@ function coorsys_ellipsoidal(coords::NTuple{3, T}, h::NTuple{2}, tmp_coords::NTu
         ρ̄₂ => sqrt(ρ^2 - h₂^2), ρ̄₃ => sqrt(ρ^2 - h₃^2), μ̄₂ => sqrt(h₂^2 - μ^2),
         μ̄₃ => sqrt(μ^2 - h₃^2), ν̄₂ => sqrt(h₂^2 - ν^2), ν̄₃ => sqrt(h₃^2 - ν^2),
     )
+    χ = _lame(chart, coords)
+    # Left-handed: the signed volume of the natural basis is −Πχᵢ.
     return CoordinateSystem(
-        OM, coords, ℬ, _lame(chart, coords), tmp_coords, (h₂, h₃);
-        tmp_var = tmp_var, to_coords = to_coords
+        OM, coords, ℬ, χ, tmp_coords, (h₂, h₃);
+        tmp_var = tmp_var, to_coords = to_coords, jacobian = -prod(χ)
     )
 end
 coorsys_ellipsoidal(::Val{<:Sym}, coords, h, tmp_coords) = coorsys_ellipsoidal(coords, h, tmp_coords)
+coorsys_ellipsoidal(::Val{Num}, coords, h = Tuple(@variables h₂ h₃), tmp_coords = Tuple(@variables ρ̄₂ ρ̄₃ μ̄₂ μ̄₃ ν̄₂ ν̄₃)) =
+    coorsys_ellipsoidal(coords, h, tmp_coords)
 coorsys_ellipsoidal(
-    ::Val{Num}, coords = Tuple(@variables ρ μ ν),
+    ::Val{Num}; coords = Tuple(@variables ρ μ ν),
     h = Tuple(@variables h₂ h₃), tmp_coords = Tuple(@variables ρ̄₂ ρ̄₃ μ̄₂ μ̄₃ ν̄₂ ν̄₃)
 ) = coorsys_ellipsoidal(coords, h, tmp_coords)
 
 """
-    coorsys_toroidal(coords = (ϕ, α, β), a = a, tmp_coords = (d̄,))
+    coorsys_toroidal(; coords = (ϕ, α, β), a = a, tmp_coords = (d̄,))
+    coorsys_toroidal(coords, a = a, tmp_coords = (d̄,))
+    coorsys_toroidal(T; coords, a, tmp_coords)
 
 Return the toroidal coordinate system of axis `𝐞₃` and focal radius `a` (see
 [`ToroidalChart`](@ref)), with coordinates `(ϕ, α, β)`, `α ≥ 0`,
@@ -898,14 +1038,18 @@ function coorsys_toroidal(coords::NTuple{3, T}, a, tmp_coords::NTuple{1}) where 
     ℬ = RotatedBasis(Matrix{T}(_frame(chart, coords)))
     tmp_var = Dict(cosh(α) - cos(β) => d̄)
     to_coords = Dict(d̄ => cosh(α) - cos(β))
+    χ = _lame(chart, coords)
+    # A right-handed frame: the signed volume of the natural basis is Πχᵢ.
     return CoordinateSystem(
-        OM, coords, ℬ, _lame(chart, coords), tmp_coords, (a,);
-        tmp_var = tmp_var, to_coords = to_coords
+        OM, coords, ℬ, χ, tmp_coords, (a,);
+        tmp_var = tmp_var, to_coords = to_coords, jacobian = prod(χ)
     )
 end
 coorsys_toroidal(::Val{<:Sym}, coords, a, tmp_coords) = coorsys_toroidal(coords, a, tmp_coords)
+coorsys_toroidal(::Val{Num}, coords, a = (@variables a)[1], tmp_coords = Tuple(@variables d̄)) =
+    coorsys_toroidal(coords, a, tmp_coords)
 coorsys_toroidal(
-    ::Val{Num}, coords = Tuple(@variables ϕ α β),
+    ::Val{Num}; coords = Tuple(@variables ϕ α β),
     a = (@variables a)[1], tmp_coords = Tuple(@variables d̄)
 ) = coorsys_toroidal(coords, a, tmp_coords)
 
@@ -938,8 +1082,8 @@ const _DEFAULT_COORSYS = Ref{Any}(nothing)      # `nothing` or `(; CS, vec, coor
     set_coorsys!(CS; vec = '𝐞', coords = nothing) → CS
 
 Make `CS` the default coordinate system, so that [`grad`](@ref),
-[`symgrad`](@ref), [`divergence`](@ref), [`laplacian`](@ref), [`hess`](@ref) and
-[`pprint`](@ref) may be called with a single argument.
+[`symgrad`](@ref), [`skewgrad`](@ref), [`divergence`](@ref), [`curl`](@ref),
+[`laplacian`](@ref), [`hess`](@ref) and [`pprint`](@ref) may be called with a single argument.
 
 `vec` and `coords` control how [`pprint`](@ref) names the basis vectors.
 The macro [`@set_coorsys`](@ref) is a thin wrapper over this function.
@@ -992,6 +1136,8 @@ for OP in (:grad, :symgrad, :laplacian, :hess)
     @eval $OP(t::T) where {T <: SymType} = $OP(t, default_coorsys())
 end
 divergence(t::AbstractTens) = divergence(t, default_coorsys())
+skewgrad(t::AbstractTens) = skewgrad(t, default_coorsys())
+curl(t::AbstractTens) = curl(t, default_coorsys())
 
 """
     @set_coorsys CS [vec] [coords]
@@ -1043,7 +1189,7 @@ function pprint(t::AbstractTens{order, dim, T}, CS::AbstractCoorSystem; vec = '�
 end
 
 export ∂, AbstractGeometry, ExactGeometry, PointwiseGeometry, CoordinateSystem, lame_coefficients, christoffel, nderiv
-export grad, symgrad, divergence, laplacian, hess
+export grad, symgrad, skewgrad, divergence, curl, laplacian, hess
 export normalized_basis, natural_basis, natvec, unitvec, get_coords, position_vector
 export coorsys_cartesian, coorsys_polar, coorsys_cylindrical, coorsys_spherical
 export coorsys_spheroidal, coorsys_spheroidal_oblate, coorsys_ellipsoidal, coorsys_toroidal

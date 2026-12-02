@@ -84,6 +84,24 @@ TensND.SymmetricFirstPair
 TensND.Tensors.symmetric(::TensND.AbstractTens{2})
 ```
 
+## Skew parts
+
+The complements of the symmetric parts, and the symmetric part on one pair of
+indices; theory: [Symmetric and skew parts](@ref th-tensor-algebra).
+
+```@docs
+TensND.Tensors.skew(::TensND.AbstractTens{2})
+majorskew
+minorskew
+TensND.Tensors.minorsymmetric(::TensND.AbstractTens{4}, ::Union{Val{1}, Val{2}})
+```
+
+## [Cross product](@id api-cross)
+
+```@docs
+TensND.LinearAlgebra.cross(::TensND.AbstractTens{1, 3}, ::TensND.AbstractTens{1, 3})
+```
+
 ## Real and imaginary parts
 
 ```@docs

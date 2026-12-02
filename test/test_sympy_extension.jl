@@ -69,3 +69,44 @@
     @test startswith(out, "false ")
     @test occursin("using SymPyPythonCall", out)
 end
+
+# The coordinates and the constants of a constructor are positional or keywords:
+# `coorsys_cartesian(coords = …)` is what the docstrings show.
+@testsection "Coordinates as keywords" begin
+    X = symbols("a b c", real = true)
+    @test get_coords(coorsys_cartesian(coords = X)) == X
+    @test get_coords(coorsys_cartesian(Sym; coords = X)) == X
+    @test get_coords(coorsys_polar(coords = X[1:2], canonical = true)) == X[1:2]
+    @test get_coords(coorsys_cylindrical(Sym; coords = X)) == X
+    @test get_coords(coorsys_spherical(coords = X)) == X
+    k = symbols("k", positive = true)
+    for f in (coorsys_spheroidal, coorsys_spheroidal_oblate)
+        @test get_coords(f(coords = X)) == X
+        @test TensND.core(f(c = k)).params == (k,)
+        @test TensND.core(f(Sym; c = k)).params == (k,)
+        @test get_coords(f(Val(Sym), X)) == X
+    end
+    @test TensND.core(coorsys_ellipsoidal(h = (k, 2k))).params == (k, 2k)
+    @test get_coords(coorsys_ellipsoidal(Sym; coords = X)) == X
+    @test get_coords(coorsys_ellipsoidal(Val(Sym), X)) == X
+    @test TensND.core(coorsys_toroidal(a = k)).params == (k,)
+    @test TensND.core(coorsys_toroidal(Sym; a = k)).params == (k,)
+    @test get_coords(coorsys_toroidal(Val(Sym), X)) == X
+    @test init_cartesian(coords = X)[1] == X
+    @test init_polar(coords = X[1:2])[1] == X[1:2]
+    @test init_cylindrical(coords = X)[1] == X
+    @test init_spherical(coords = X)[1] == X
+    @test init_rotated(coords = X)[1] == X
+    Num = TensND.Symbolics.Num
+    Y = Tuple(TensND.Symbolics.@variables p q s)
+    for f in (coorsys_cartesian, coorsys_cylindrical, coorsys_spherical)
+        @test isequal(get_coords(f(Num; coords = Y)), Y)
+        @test isequal(get_coords(f(Num, Y)), Y)
+    end
+    @test isequal(get_coords(coorsys_polar(Num; coords = Y[1:2])), Y[1:2])
+    @test isequal(get_coords(coorsys_polar(Num, Y[1:2])), Y[1:2])
+    for f in (coorsys_spheroidal, coorsys_spheroidal_oblate, coorsys_ellipsoidal, coorsys_toroidal)
+        @test isequal(get_coords(f(Num; coords = Y)), Y)
+        @test isequal(get_coords(f(Num, Y)), Y)
+    end
+end

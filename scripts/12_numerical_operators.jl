@@ -7,7 +7,7 @@
 #
 #     **Tutorials**: [Differential operators, symbolically](@ref tut-symbolic-operators) · [Christoffel symbols](@ref tut-christoffel) · [Classical identities of the differential operators](@ref tut-operator-identities) · [The operators in the classical systems](@ref tut-operators-catalog)
 #
-# The same five operators as in
+# The same operators as in
 # [Differential operators, symbolically](@ref tut-symbolic-operators), evaluated **pointwise** by
 # automatic differentiation instead of SymPy. No symbolic setup, constant cost
 # per point, and `ForwardDiff.Dual` numbers flow through — so a field computed
@@ -186,6 +186,24 @@ end
 
 dε_ad = ForwardDiff.derivative(εθθ_of_p, p_i)
 @printf "dε_θθ/dp : AD = %+.12f   exact = %+.12f\n" dε_ad (εθθ_of_p(p_i) / p_i)
+
+# ## The curl of a rigid rotation
+#
+# A rotation of rate ``\omega`` about ``\underline{e}_3`` moves the point at
+# distance ``r\sin\theta`` from the axis with the velocity
+# ``\omega\,r\sin\theta\,\underline{e}_\varphi``; its curl is the uniform vector
+# ``2\omega\,\underline{e}_3=2\omega(\cos\theta\,\underline{e}_r-\sin\theta\,\underline{e}_\theta)``,
+# returned in the normalized basis at the point
+# ([The curl](@ref th-curl)):
+
+rotation(ω) = x -> [zero(ω), ω * x[3] * sin(x[1]), zero(ω)]       # (v_θ, v_φ, v_r)
+ω₀ = 0.5
+(get_array(curl(rotation(ω₀), CS_sph)(x₀)), 2ω₀ .* [-sin(x₀[1]), 0.0, cos(x₀[1])])
+
+# Its derivative with respect to ``\omega``, through the same operator, is
+# ``2\,\underline{e}_3``:
+
+ForwardDiff.derivative(ω -> get_array(curl(rotation(ω), CS_sph)(x₀)), ω₀)
 
 # ## A custom system from an `OM` function
 #

@@ -187,6 +187,66 @@ for (name, CS) in charts
         divergence(𝛔 ⋅ 𝐯, CS) - (divergence(𝛔, CS) ⋅ 𝐯 + 𝛔 ⊡ grad(𝐯, CS)))
 end
 
+# ## The curl
+#
+# The curl is defined in dimension 3 (and in the plane), so its identities are
+# checked on three charts of space: two orthogonal ones and a non-orthogonal
+# one, built like the plane chart above from its position vector.
+#
+# ```math
+# \underline{\mathrm{curl}}\,\underline{\mathrm{grad}}\,f=\underline{0},
+# \qquad
+# \mathrm{div}\,\underline{\mathrm{curl}}\,\underline{v}=0,
+# \qquad
+# \underline{\mathrm{curl}}(f\,\underline{v})
+# =\underline{\mathrm{grad}}\,f\times\underline{v}+f\,\underline{\mathrm{curl}}\,\underline{v},
+# \qquad
+# \underline{\mathrm{curl}}\,\underline{v}
+# =-\boldsymbol{\varepsilon}:\mathrm{skw}\,\mathrm{grad}\,\underline{v}
+# ```
+#
+# The last one compares the formula `curl` uses, free of Christoffel symbols
+# ([The curl](@ref th-curl)), with its definition from the skew part of the
+# gradient, which goes through the connection.
+
+charts3 = [
+    "cylindrical" => coorsys_cylindrical(),
+    "spherical" => coorsys_spherical(),
+    "non-orthogonal" => CoordinateSystem(Tens([u + v^2, v, w + u]), (u, v, w)),
+]
+
+# On the skew chart the normalized basis carries ``\sqrt{(4v^2+1)^2}``, which
+# SymPy reduces only once the expression is factored:
+
+factored(t::AbstractTens) = factor.(get_array(t))
+
+println("\n── the curl ──")
+for (name, CS) in charts3
+    q = get_coords(CS)
+    f = SymFunction("f", real = true)(q...)
+    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
+    ε = Tens(levi_civita(Sym))
+
+    check("curl(grad f) = 0", name, curl(grad(f, CS), CS))
+    check("divergence(curl 𝐯) = 0", name, divergence(curl(𝐯, CS), CS))
+    check("curl(f𝐯) = grad f × 𝐯 + f curl 𝐯", name,
+        curl(f * 𝐯, CS) - (grad(f, CS) × 𝐯 + f * curl(𝐯, CS)))
+    check("curl 𝐯 = −ε : skewgrad 𝐯", name, factored(curl(𝐯, CS) + ε ⊡ skewgrad(𝐯, CS)))
+end
+
+# The double curl brings in the vector Laplacian, here in spherical coordinates:
+#
+# ```math
+# \underline{\mathrm{curl}}\,\underline{\mathrm{curl}}\,\underline{v}
+# =\underline{\mathrm{grad}}\,\mathrm{div}\underline{v}-\nabla^2\underline{v}
+# ```
+
+let CS = charts3[2][2], q = get_coords(CS)
+    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
+    check("curl curl 𝐯 = grad div 𝐯 − ∇²𝐯", "spherical",
+        curl(curl(𝐯, CS), CS) - (grad(divergence(𝐯, CS), CS) - laplacian(𝐯, CS)))
+end
+
 # ## Why the skew chart matters
 #
 # Every identity above holds in Cartesian coordinates for trivial reasons. On an
@@ -235,6 +295,7 @@ end
 # | vector identities | the connection terms, `tr(grad 𝐯) = divergence 𝐯` |
 # | Leibniz for `∂` | that the covariant derivative really is a derivation |
 # | order-2 fields | metric compatibility `∂𝟏 = 0`, the equilibrium identity |
+# | the curl | its Christoffel-free formula against its definition, the double curl |
 # | skew chart | covariant vs contravariant bookkeeping — invisible otherwise |
 #
 # The same identities are asserted as tests in `test/test_conventions.jl`, so a

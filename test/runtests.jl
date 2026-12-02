@@ -157,6 +157,7 @@ include("test_any_dimension_algebra.jl")
 include("test_special_tens.jl")
 include("test_coorsystems.jl")
 include("test_coorsystems_num.jl")
+include("test_curl.jl")
 # Charts as maps, the confocal systems built on them, and the spheroidal harmonics.
 include("test_charts.jl")
 include("test_chart_fields.jl")

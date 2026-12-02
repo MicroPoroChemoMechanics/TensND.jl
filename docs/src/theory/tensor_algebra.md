@@ -119,6 +119,92 @@ and the distinction decides how many coefficients a symmetry class needs — fiv
 against six for transverse isotropy ([Walpole basis](@ref th-walpole)), nine
 against twelve for orthotropy ([Orthotropy](@ref th-orthotropy)).
 
+## Symmetric and skew parts
+
+An order-2 tensor splits into a symmetric part and a skew part,
+
+```math
+\boldsymbol{a}=\underbrace{\tfrac12\bigl(\boldsymbol{a}+{}^{t}\boldsymbol{a}\bigr)}_{\mathrm{sym}\,\boldsymbol{a}}
++\underbrace{\tfrac12\bigl(\boldsymbol{a}-{}^{t}\boldsymbol{a}\bigr)}_{\mathrm{skw}\,\boldsymbol{a}},
+\qquad
+({}^{t}\boldsymbol{a})_{ij}=a_{ji} ,
+```
+
+the two parts being orthogonal for the scalar product
+``\boldsymbol{a}:\boldsymbol{b}``. With complex components the **adjoint**
+``\boldsymbol{a}^{*}={}^{t}\bar{\boldsymbol{a}}`` conjugates them as well; it
+reduces to the transpose for real ones.
+
+An order-4 tensor has two transpositions of the same kind: the exchange of the
+two pairs, ``\mathbb{T}_{klij}``, and the exchange inside one pair,
+``\mathbb{T}_{jikl}`` (first pair) or ``\mathbb{T}_{ijlk}`` (second pair). Each is
+an involution, hence splits ``\mathbb{T}`` into a symmetric and a skew part:
+
+```math
+\mathbb{T}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{klij}\bigr)
++\tfrac12\bigl(\mathbb{T}_{ijkl}-\mathbb{T}_{klij}\bigr)
+\quad\text{(major parts)},
+```
+
+```math
+\mathbb{T}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{jikl}\bigr)
++\tfrac12\bigl(\mathbb{T}_{ijkl}-\mathbb{T}_{jikl}\bigr)
+\quad\text{(first pair)},
+```
+
+and likewise on the second pair. The two minor exchanges commute, so applying
+both splits gives four parts, symmetric or skew in each pair, which sum to
+``\mathbb{T}``. The part that is symmetric in both pairs is the one
+[`minorsymmetric`](@ref) returns, the part skew in both pairs is
+[`minorskew`](@ref); the structured classes, minor-symmetric by construction,
+have a zero skew part in each pair.
+
+## [Cross product and orientation](@id th-cross-product)
+
+The Levi-Civita tensor ``\boldsymbol{\varepsilon}`` is the order-3 tensor whose
+components in an orthonormal **direct** frame are the permutation symbol: ``1``
+on an even permutation of ``(1,2,3)``, ``-1`` on an odd one, ``0`` otherwise.
+It gives the cross product and the mixed product,
+
+```math
+\underline{u}\times\underline{v}=\boldsymbol{\varepsilon}:(\underline{u}\otimes\underline{v}),
+\quad
+(\underline{u}\times\underline{v})_i=\varepsilon_{ijk}\,u_j\,v_k,
+\qquad
+\det\bigl[\underline{u}\ \underline{v}\ \underline{w}\bigr]
+=\varepsilon_{ijk}\,u_i\,v_j\,w_k ,
+```
+
+and satisfies ``\varepsilon_{ijk}\,\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}``,
+hence ``\varepsilon_{ijk}\,\varepsilon_{ljk}=2\,\delta_{il}``.
+
+In a general basis ``(\underline{g}_i)``, with dual basis ``(\underline{g}^i)``,
+the components of ``\boldsymbol{\varepsilon}`` are
+``\varepsilon_{ijk}=\det\bigl[\underline{g}_i\ \underline{g}_j\ \underline{g}_k\bigr]=V\,\bar{\varepsilon}_{ijk}``,
+where ``\bar{\varepsilon}`` is the permutation symbol and
+
+```math
+V=\det\bigl[\underline{g}_1\ \underline{g}_2\ \underline{g}_3\bigr]
+```
+
+the signed volume of the basis (its **volume form**), positive for a direct
+basis and negative for an inverse one. The cross product of two vectors given
+by their contravariant components ``u^j``, ``v^k`` therefore has the covariant
+components
+
+```math
+(\underline{u}\times\underline{v})_i=V\,\bar{\varepsilon}_{ijk}\,u^j\,v^k ,
+```
+
+which is how [`cross`](@ref api-cross) computes it, in the
+basis of its operands; the contravariant components
+``\varepsilon^{ijk}=\bar{\varepsilon}_{ijk}/V`` are those that appear in the curl
+([The curl](@ref th-curl)). In the plane, ``\boldsymbol{\varepsilon}`` is of
+order 2, ``\varepsilon_{ij}=V\,\bar{\varepsilon}_{ij}`` with
+``\bar{\varepsilon}_{12}=-\bar{\varepsilon}_{21}=1`` and
+``V=\det\bigl[\underline{g}_1\ \underline{g}_2\bigr]``; it is the one the
+curl of a plane field contracts with.
+
 ## Identities
 
 The following hold for order-2 ``\boldsymbol{a},\boldsymbol{b},\boldsymbol{c},\boldsymbol{d}``
