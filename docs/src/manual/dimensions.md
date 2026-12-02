@@ -29,6 +29,7 @@ The table is the summary; each line is detailed below with its call.
 | orthotropic class | yes, 4 or 5 constants | yes, 9 or 12 constants | no |
 | projection onto a class | frame in closed form | frame searched | isotropic class only |
 | coordinate systems | Cartesian, polar | all | Cartesian |
+| curl of a vector field | a number | a vector | no: the skew part of the gradient, `skewgrad` |
 
 ## Dimension 2
 
@@ -242,6 +243,16 @@ Planeₚ = coorsys_cartesian(PointwiseGeometry, Val(2))
 laplacian(X -> X[1]^3 * X[2], Planeₚ)([1.0, 2.0])
 ```
 
+The curl of a vector field of the plane is a number,
+``(\partial_1v_2-\partial_2v_1)/J`` ([In the plane](@ref th-curl)); in polar
+coordinates, that of the field ``r^2\,\underline{e}_\vartheta`` is ``3r``, and
+in Cartesian ones that of ``(-y^2, x^2)`` is ``2x+2y``:
+
+```@example dims
+𝐞ʳ, 𝐞ᶿ = unitvec(Polar)
+curl(r^2 * 𝐞ᶿ, Polar), curl(X -> [-X[2]^2, X[1]^2], Planeₚ)([1.0, 2.0])   # 3r, and 2x + 2y = 6
+```
+
 ## Any dimension
 
 ### Tensors and bases
@@ -304,6 +315,15 @@ simplify.(young_poisson(iso_stiffness(Val(4), k, μ)))
 Cart₄ = coorsys_cartesian(Val(4))
 x₄ = get_coords(Cart₄)
 laplacian(x₄[1]^2 * x₄[4] + x₄[2] * x₄[3]^3, Cart₄)
+```
+
+A skew tensor of dimension 4 has six components, which no vector of dimension
+4 holds: the curl does not exist there, and the skew part of the gradient takes
+its place,
+
+```@example dims
+𝐯₄ = Tens([x₄[2], -x₄[1], x₄[4], -x₄[3]])
+get_array(skewgrad(𝐯₄, Cart₄))
 ```
 
 ## What exists in dimension 3 only

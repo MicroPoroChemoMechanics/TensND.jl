@@ -700,6 +700,15 @@ Base.transpose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
 Base.transpose(t::TensOrthonormal{order, dim, T, <:_Storage4}) where {order, dim, T} =
     Tens(_transpose_array(get_array(t)), get_basis(t))
 
+# The adjoint stays a tensor, in the basis and the variances of its argument
+# (`conj` of `structured_tens_ops.jl` keeps them): the fallback of
+# `AbstractArray` returned a `LinearAlgebra` wrapper of the components in the
+# tensor's own basis, so that `(t - t')/2` was a `Matrix`. The adjoint is that of
+# order 2; the adjoint of a vector is left to Julia's row vector, and at order 4
+# `transpose` is the minor transpose of Tensors.jl while the structured classes
+# take the major one, so no adjoint is built on it.
+Base.adjoint(t::TensArray{order, dim, T, <:_Storage2}) where {order, dim, T} = transpose(conj(t))
+
 Tensors.majortranspose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
     Tens(
     _majortranspose_array(get_array(t)),

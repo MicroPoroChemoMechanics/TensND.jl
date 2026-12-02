@@ -567,3 +567,39 @@ end
     Tens(T4)
     @test @allocated(Tens(T4)) == 0
 end
+
+# The adjoint and the cross product stay tensors, in the basis of their operands, and agree with the canonical arrays whatever the bases.
+@testsection "Adjoint and cross product" begin
+    rng = Xoshiro(20261202)
+    rot() = (Q = Matrix(qr(randn(rng, 3, 3)).Q); det(Q) < 0 && (Q[:, 1] .*= -1); RotatedBasis(Q))
+    ℬg = Basis([1.0 0.3 0.1; 0.0 1.2 0.2; 0.1 0.0 0.9])          # neither orthogonal nor normed
+    L = RotatedBasis(vecbasis(rot(), :cov) * Diagonal([1.0, 1.0, -1.0]))   # left-handed
+    B = randn(rng, 3, 3) + im * randn(rng, 3, 3)
+    for t in (Tens(B), express(Tens(B), rot()), express(Tens(B), ℬg, (:cov, :cont)))
+        @test conj(t) isa AbstractTens{2, 3}
+        @test t' isa AbstractTens{2, 3}
+        @test Array(canonical_components(t')) ≈ adjoint(B)
+        @test Array(canonical_components(conj(t))) ≈ conj(B)
+    end
+    G = randn(rng, 3, 3)
+    g = express(Tens(G), rot())
+    @test g' ≈ transpose(g)
+    @test (g - g') / 2 isa AbstractTens{2, 3}
+    @test (g - g') / 2 ≈ skew(g)
+
+    a, b = randn(rng, 3), randn(rng, 3)
+    ref = cross(a, b)
+    for (ℬa, ℬb) in ((rot(), rot()), (ℬg, rot()), (L, L), (ℬg, ℬg))
+        u, v = express(Tens(Vec{3}(Tuple(a))), ℬa), express(Tens(Vec{3}(Tuple(b))), ℬb)
+        c = u × v
+        @test c isa AbstractTens{1, 3}
+        @test canonical_components(c) ≈ ref
+    end
+    @test TensND._volume_form(L) ≈ -1                               # a left-handed frame
+    # Duals and symbols.
+    @test ForwardDiff.derivative(x -> canonical_components(express(Tens(Vec{3}((x, 1.0, 0.0))), ℬg) × Tens(Vec{3}((0.0, x^2, 1.0))))[3], 0.5) ≈ 3 * 0.5^2
+    θ = TensND.Symbolics.@variables(θ)[1]
+    ℬs = RotatedBasis([cos(θ) -sin(θ) 0; sin(θ) cos(θ) 0; 0 0 1])
+    cs = Tens(Vec{3}((1, 0, 0)), ℬs) × Tens(Vec{3}((0, 1, 0)), ℬs)
+    @test all(isequal.(TensND.Symbolics.simplify.(get_array(cs)), [0, 0, 1]))
+end

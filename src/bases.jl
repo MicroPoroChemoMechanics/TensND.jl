@@ -749,3 +749,14 @@ end
 
 export Basis, CanonicalBasis, RotatedBasis, CylindricalBasis, SphericalBasis, OrthogonalBasis, AllOrthogonalBasis
 export get_dim, vecbasis, metric, angles, direction_from_angles, isorthogonal, isorthonormal, permute_basis, euler_basis, canonical_eltype
+
+# The volume of a basis, `det[𝐞₁ ⋯ 𝐞_d]` from the canonical components of its
+# vectors: the factor between the components of the Levi-Civita tensor in that
+# basis and the permutation symbol. `±1` on an orthonormal basis, the sign of
+# its orientation. The determinant is taken without pivoting for symbols
+# (`_det`), in any dimension; a symbolic volume is simplified once here.
+_volume_form(::CanonicalBasis{dim, T}) where {dim, T} = one(T)
+function _volume_form(ℬ::AbstractBasis{dim}) where {dim}
+    E = vecbasis(ℬ, Val(:cov))
+    return _simplified(_det(SMatrix{dim, dim}(E)))
+end

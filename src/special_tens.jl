@@ -1,7 +1,9 @@
 """
-    levi_civita(T::Type{<:Number} = default_number_type())
+    levi_civita()
+    levi_civita(T::Type{<:Number})
 
-Builds an Array{T,3} of Levi-Civita Symbol `ϵᵢⱼₖ = (i-j) (j-k) (k-i) / 2`
+Builds an Array{T,3} of Levi-Civita Symbol `ϵᵢⱼₖ = (i-j) (j-k) (k-i) / 2`, of
+element type `T`, by default [`default_number_type`](@ref)`()`.
 
 # Examples
 ```jldoctest
@@ -48,7 +50,8 @@ TensND.TensCanonical{1, 3, Sym{PythonCall.Py}, Vec{3, Sym{PythonCall.Py}}}
     Tens(_vector_storage(j -> j == i ? one(T) : zero(T), Val(dim), T))
 
 """
-    init_cartesian(coords = symbols("x y z", real = true))
+    init_cartesian(; coords = symbols("x y z", real = true))
+    init_cartesian(coords)
     init_cartesian(dim)
 
 Returns the coordinates, unit vectors and basis of the cartesian basis, in the
@@ -104,9 +107,10 @@ TensND.TensRotated{1, 2, Sym{PythonCall.Py}, Vec{2, Sym{PythonCall.Py}}, Rotated
     Tens(Vec{2}([zero(T), one(T)]), Basis(θ))
 
 """
-    init_polar(coords = (symbols("r θ", real = true)); canonical = false)
+    init_polar(; coords = symbols("r θ", real = true), canonical = false)
+    init_polar(coords; canonical = false)
 
-Returns the coordinates, base vectors and basis of the polar basis
+Returns the coordinates, base vectors and basis of the polar basis.
 
 # Examples
 ```jldoctest
@@ -149,9 +153,10 @@ TensND.TensRotated{1, 3, Sym{PythonCall.Py}, Vec{3, Sym{PythonCall.Py}}, Rotated
     Tens(Vec{3}([zero(T), zero(T), one(T)]), CylindricalBasis(θ))
 
 """
-    init_cylindrical(coords = (symbols("r", positive = true), symbols("θ z", real = true)...); canonical = false)
+    init_cylindrical(; coords = (symbols("r", positive = true), symbols("θ z", real = true)...), canonical = false)
+    init_cylindrical(coords; canonical = false)
 
-Returns the coordinates, base vectors and basis of the cylindrical basis
+Returns the coordinates, base vectors and basis of the cylindrical basis.
 
 # Examples
 ```jldoctest
@@ -250,7 +255,8 @@ end
 𝐞(i::Integer, dim::Integer, ::Type{T} = default_number_type()) where {T <: Number} = 𝐞(Val(i), Val(dim), Val(T))
 
 """
-    init_spherical(coords = (symbols("θ ϕ", real = true)..., symbols("r", positive = true)); canonical = false)
+    init_spherical(; coords = (symbols("θ ϕ", real = true)..., symbols("r", positive = true)), canonical = false)
+    init_spherical(coords; canonical = false)
 
 Return the coordinates, base vectors and basis of the spherical basis.
 Take care that the order of the 3 vectors is `𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ` so that
@@ -267,7 +273,8 @@ init_spherical(coords; canonical = false) = Tuple(coords),
     SphericalBasis(coords[1:2]...)
 
 """
-    init_rotated(coords = symbols("θ ϕ ψ", real = true); canonical = false)
+    init_rotated(; coords = symbols("θ ϕ ψ", real = true), canonical = false)
+    init_rotated(angles; canonical = false)
 
 Return the angles, base vectors and basis of the rotated basis.
 Here the coordinates are angles and do not represent a valid parametrization of `ℝ³`

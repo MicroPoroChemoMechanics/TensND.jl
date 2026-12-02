@@ -1,7 +1,11 @@
 # =============================================================================
-#  symmetric_parts.jl — `Tensors.majorsymmetric` (order 4) and
-#  `Tensors.symmetric` (order 2) on TensND tensors, the symmetry class kept
-#  where the class allows it.
+#  symmetric_parts.jl — the symmetric and skew parts of TensND tensors:
+#  `Tensors.symmetric` and `Tensors.skew` at order 2, the major parts
+#  (`majorsymmetric`, `majorskew`) and the minor parts of each pair of indices
+#  or of both (`minorsymmetric`, `minorskew`) at order 4, the symmetry class
+#  kept where the class allows it. A general tensor stays in its basis, the
+#  exchanged indices written first with the same variance, since a transpose
+#  pairs components of the same variance only.
 # =============================================================================
 
 Tensors.majorsymmetric(t::Union{TensISO{4}, TensCubic, TensOrtho{4, 3, <:Any, 9}, TensOrtho{4, 2, <:Any, 4}}) = t
@@ -104,3 +108,118 @@ function Tensors.symmetric(t::AbstractTens{2})
     A = components(t, w)
     return Tens((A + transpose(A)) / 2, get_basis(t), w)
 end
+
+# The skew part of a structured order-2 tensor is the remainder of its symmetric
+# part, so that the class is kept: zero for an isotropic, orthotropic or
+# two-parameter transversely isotropic tensor, `c·w` for the three-parameter one.
+Tensors.skew(t::Union{TensISO{2}, TensOrtho{2}, TensTI{2}}) = t - Tensors.symmetric(t)
+
+"""
+    Tensors.skew(t::AbstractTens{2}) -> AbstractTens{2}
+
+Skew (antisymmetric) part ``\\tfrac12(t_{ij} - t_{ji})`` of a second-order
+tensor, a method of the `Tensors.jl` function, so that
+`t == symmetric(t) + skew(t)`. A structured tensor keeps its class; a general
+one stays in its basis, its components written with one variance before
+transposing. Applied to the gradient of a displacement it is the tensor of
+infinitesimal rotation, see [`skewgrad`](@ref).
+"""
+function Tensors.skew(t::AbstractTens{2})
+    v = get_var(t)
+    w = (v[1], v[1])
+    A = components(t, w)
+    return Tens((A - transpose(A)) / 2, get_basis(t), w)
+end
+
+# Every structured fourth-order tensor has the minor symmetries, and the
+# isotropic, cubic and nine-constant orthotropic ones the major symmetry too.
+const _MinorSymmetricStructured = Union{TensISO{4}, TensTI{4}, TensOrtho{4}, TensCubic}
+
+majorskew(t::Union{TensISO{4}, TensCubic, TensOrtho{4, 3, <:Any, 9}, TensOrtho{4, 2, <:Any, 4}}) = zero(t)
+# The other structured forms: the remainder of the major-symmetric part, in the
+# class of the tensor (the twelve-constant orthotropic form, the six- or
+# eight-parameter Walpole form).
+majorskew(t::Union{TensOrtho{4}, TensTI{4}}) = t - Tensors.majorsymmetric(t)
+
+"""
+    majorskew(t::AbstractTens{4}) -> AbstractTens{4}
+
+Major-skew part ``\\tfrac12(t_{ijkl} - t_{klij})`` of a fourth-order tensor,
+so that `t == majorsymmetric(t) + majorskew(t)`. A structured tensor keeps its
+class (zero for an isotropic, cubic or nine-constant orthotropic one); a general
+one stays in its basis, the components of the second pair first written with
+the variances of the first.
+
+See also `Tensors.majorsymmetric`, [`minorskew`](@ref).
+"""
+function majorskew(t::AbstractTens{4})
+    v = get_var(t)
+    w = (v[1], v[2], v[1], v[2])
+    A = components(t, w)
+    return Tens((A - permutedims(A, (3, 4, 1, 2))) / 2, get_basis(t), w)
+end
+
+# The pair `p` (1 for `ij`, 2 for `kl`) of a fourth-order tensor: its two
+# variances made equal, and the permutation that exchanges its two indices.
+_pair_var(v, ::Val{1}) = (v[1], v[1], v[3], v[4])
+_pair_var(v, ::Val{2}) = (v[1], v[2], v[3], v[3])
+_pair_perm(::Val{1}) = (2, 1, 3, 4)
+_pair_perm(::Val{2}) = (1, 2, 4, 3)
+
+# `½(t ± t transposed on the pair p)`: `s = +1` for the symmetric part, `-1` for
+# the skew one.
+function _pair_part(t::AbstractTens{4}, p::Val, s)
+    w = _pair_var(get_var(t), p)
+    A = components(t, w)
+    return Tens((A + s * permutedims(A, _pair_perm(p))) / 2, get_basis(t), w)
+end
+
+# One pair or the other, a single signature for both, so that the structured
+# methods are more specific than the general ones on the first argument alone.
+const _Pair = Union{Val{1}, Val{2}}
+
+Tensors.minorsymmetric(t::_MinorSymmetricStructured, ::_Pair) = t
+minorskew(t::_MinorSymmetricStructured) = zero(t)
+minorskew(t::_MinorSymmetricStructured, ::_Pair) = zero(t)
+
+"""
+    minorskew(t::AbstractTens{4}, Val(p)) -> AbstractTens{4}
+    minorskew(t::AbstractTens{4}) -> AbstractTens{4}
+    Tensors.minorsymmetric(t::AbstractTens{4}, Val(p)) -> AbstractTens{4}
+
+Symmetric and skew parts of a fourth-order tensor on one pair of its indices,
+`p = 1` for ``ij`` and `p = 2` for ``kl``:
+
+    minorsymmetric(t, Val(1)) = ½(tᵢⱼₖₗ + tⱼᵢₖₗ),   minorskew(t, Val(1)) = ½(tᵢⱼₖₗ − tⱼᵢₖₗ),
+
+and likewise on ``kl``. Without a pair, `minorskew(t)` is skew on both,
+``\\tfrac14(t_{ijkl} - t_{jikl} - t_{ijlk} + t_{jilk})``, as
+`Tensors.minorsymmetric(t)` is symmetric on both. The four parts
+
+    minorsymmetric(t),
+    minorskew(minorsymmetric(t, Val(1)), Val(2)),
+    minorsymmetric(minorskew(t, Val(1)), Val(2)),
+    minorskew(t)
+
+sum to `t`. A structured tensor (isotropic, transversely isotropic,
+orthotropic, cubic) has the minor symmetries: it is its own symmetric part and
+its skew parts vanish.
+
+See also `Tensors.majorsymmetric`, [`majorskew`](@ref).
+"""
+minorskew(t::AbstractTens{4}, p::_Pair) = _pair_part(t, p, -1)
+minorskew(t::AbstractTens{4}) = minorskew(minorskew(t, Val(1)), Val(2))
+
+"""
+    Tensors.minorsymmetric(t::AbstractTens{4}, Val(p)) -> AbstractTens{4}
+
+Symmetric part ``\\tfrac12(t_{ijkl} + t_{jikl})`` (`p = 1`) or
+``\\tfrac12(t_{ijkl} + t_{ijlk})`` (`p = 2`) of a fourth-order tensor on one
+pair of its indices; see [`minorskew`](@ref) for the decomposition into four
+parts.
+"""
+Tensors.minorsymmetric(t::AbstractTens{4}, p::_Pair) = _pair_part(t, p, 1)
+
+# The parts that are methods of Tensors.jl's functions are exported with the
+# others, so that `using TensND` alone reaches all of them.
+export symmetric, skew, majorsymmetric, majorskew, minorsymmetric, minorskew

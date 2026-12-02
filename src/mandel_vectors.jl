@@ -30,9 +30,11 @@ See also [`identity_mandel`](@ref), [`trace_mandel`](@ref), [`deviator`](@ref),
 const Mandel{T} = SVector{6, T}
 
 """
-    identity_mandel(T = Float64) -> Mandel{T}
+    identity_mandel() -> Mandel{Float64}
+    identity_mandel(T) -> Mandel{T}
 
-The second-order identity ``\\boldsymbol{1}``, in Kelvin–Mandel components.
+The second-order identity ``\\boldsymbol{1}``, in Kelvin–Mandel components, of
+element type `T` (`Float64` by default).
 """
 identity_mandel(::Type{T} = Float64) where {T} = Mandel{T}(one(T), one(T), one(T), zero(T), zero(T), zero(T))
 

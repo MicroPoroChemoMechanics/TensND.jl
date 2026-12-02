@@ -84,6 +84,31 @@ TensND.SymmetricFirstPair
 TensND.Tensors.symmetric(::TensND.AbstractTens{2})
 ```
 
+## Skew parts
+
+The complements of the symmetric parts, and the symmetric part on one pair of
+indices; theory: [Symmetric and skew parts](@ref th-tensor-algebra).
+
+```@docs
+TensND.Tensors.skew(::TensND.AbstractTens{2})
+majorskew
+minorskew
+TensND.Tensors.minorsymmetric(::TensND.AbstractTens{4}, ::Union{Val{1}, Val{2}})
+```
+
+## [Cross product, mixed product, Gram determinant](@id api-cross)
+
+Products of vectors through the volume form of their basis; theory:
+[Cross product and orientation](@ref th-cross-product).
+
+```@docs
+TensND.LinearAlgebra.cross(::TensND.AbstractTens{1, dim}, ::Vararg{TensND.AbstractTens{1, dim}, N}) where {dim, N}
+TensND.:∧(::TensND.AbstractTens{1, 3}, ::TensND.AbstractTens{1, 3})
+mixed_product
+gram_matrix
+gram_determinant
+```
+
 ## Real and imaginary parts
 
 ```@docs

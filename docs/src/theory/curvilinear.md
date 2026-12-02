@@ -90,7 +90,7 @@ Cartesian system vanish, which is the definition of a Cartesian chart.
     same convention is used by the `Γ_func` closure of
     the pointwise [`CoordinateSystem`](@ref).
 
-## The five operators
+## The operators
 
 `TensND` defines the differential operators intrinsically, as sums over the
 chart directions:
@@ -99,7 +99,9 @@ chart directions:
 | :------- | :--------- | :---- |
 | [`grad`](@ref) | ``\displaystyle\sum_i\partial_i t\otimes\underline{a}^i`` | ``+1`` |
 | [`symgrad`](@ref) | ``\displaystyle\sum_i\partial_i t\stackrel{s}{\otimes}\underline{a}^i`` | ``+1`` |
+| [`skewgrad`](@ref) | ``\tfrac12\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr)`` | ``+1`` |
 | [`divergence`](@ref) | ``\displaystyle\sum_i\partial_i t\cdot\underline{a}^i`` | ``-1`` |
+| [`curl`](@ref) | ``-\boldsymbol{\varepsilon}:\mathrm{grad}\,\underline{v}`` | ``0`` (``-1`` in the plane) |
 | [`laplacian`](@ref) | ``\mathrm{div}\circ\mathrm{grad}`` | ``0`` |
 | [`hess`](@ref) | ``\mathrm{grad}\circ\mathrm{grad}`` | ``+2`` |
 
@@ -126,7 +128,127 @@ included — which is where the Christoffel symbols enter.
     ([Testing and conventions](@ref dev-testing)).
 
 Note also that `symgrad` is a primitive, not `(grad + transpose)/2` — applied to
-a displacement field it is directly the linearized strain tensor.
+a displacement field it is directly the linearized strain tensor. Its
+complement `skewgrad`, the skew part of the gradient, is the tensor of
+infinitesimal rotation, and the curl, defined from it below, is the vector of
+that rotation.
+
+## [The curl](@id th-curl)
+
+The curl is defined from the skew part of the gradient of a vector field
+``\underline{v}``,
+
+```math
+\boldsymbol{w}=\tfrac12\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr),
+\qquad
+w_{ij}=\tfrac12\bigl(\partial_jv_i-\partial_iv_j\bigr)
+\quad\text{(orthonormal basis)} .
+```
+
+In dimension 3, a skew tensor has three independent components and acts as a
+cross product: there is a single vector ``\underline{\omega}`` such that
+``\boldsymbol{w}\cdot\underline{a}=\underline{\omega}\times\underline{a}``
+for every ``\underline{a}``. With the Levi-Civita tensor
+``\boldsymbol{\varepsilon}`` (see [Cross product and orientation](@ref th-cross-product)),
+``(\underline{\omega}\times\underline{a})_i=\varepsilon_{ijk}\,\omega_j\,a_k``
+gives ``w_{ik}=\varepsilon_{ijk}\,\omega_j``, and the contraction identity
+``\varepsilon_{pik}\,\varepsilon_{ijk}=-2\,\delta_{pj}`` inverts it into
+``\underline{\omega}=-\tfrac12\,\boldsymbol{\varepsilon}:\boldsymbol{w}``, where
+``(\boldsymbol{\varepsilon}:\boldsymbol{w})_p=\varepsilon_{pik}\,w_{ik}``. The curl is
+twice this vector; since ``\boldsymbol{\varepsilon}`` contracts to zero with a
+symmetric tensor, the symmetric part of the gradient may be kept:
+
+```math
+\underline{\mathrm{curl}}\,\underline{v}
+=2\,\underline{\omega}
+=-\boldsymbol{\varepsilon}:\mathrm{grad}\,\underline{v},
+\qquad
+\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr)\cdot\underline{a}
+=\underline{\mathrm{curl}}\,\underline{v}\times\underline{a} .
+```
+
+In an orthonormal direct basis it reads
+``(\underline{\mathrm{curl}}\,\underline{v})_p=\varepsilon_{pki}\,\partial_kv_i``,
+that is ``(\partial_2v_3-\partial_3v_2,\ \partial_3v_1-\partial_1v_3,\ \partial_1v_2-\partial_2v_1)``.
+
+### Two identities
+
+For a scalar field ``\psi``, ``\mathrm{grad}\,\underline{\mathrm{grad}}\,\psi`` is the
+Hessian, which is symmetric, so ``\underline{\mathrm{curl}}\,\underline{\mathrm{grad}}\,\psi=\underline{0}``.
+For a scalar ``\varphi`` and a vector ``\underline{u}``,
+``\mathrm{grad}(\varphi\,\underline{u})=\underline{u}\otimes\underline{\mathrm{grad}}\,\varphi+\varphi\,\mathrm{grad}\,\underline{u}``
+and ``-\varepsilon_{pik}\,u_i\,(\mathrm{grad}\varphi)_k=(\underline{\mathrm{grad}}\,\varphi\times\underline{u})_p``,
+hence
+
+```math
+\underline{\mathrm{curl}}(\varphi\,\underline{u})
+=\underline{\mathrm{grad}}\,\varphi\times\underline{u}
++\varphi\,\underline{\mathrm{curl}}\,\underline{u},
+\qquad
+\underline{\mathrm{curl}}(\varphi\,\underline{\mathrm{grad}}\,\psi)
+=\underline{\mathrm{grad}}\,\varphi\times\underline{\mathrm{grad}}\,\psi .
+```
+
+### On a chart, without the Christoffel symbols
+
+The dual vectors are the gradients of the coordinates,
+``\underline{a}^k=\underline{\mathrm{grad}}\,q^k``, since
+``\underline{a}_i\cdot\underline{\mathrm{grad}}\,q^k=\partial q^k/\partial q^i=\delta_i^k``.
+Written with its covariant components ``v_k=\underline{v}\cdot\underline{a}_k``,
+``\underline{v}=v_k\,\underline{\mathrm{grad}}\,q^k`` is a sum of fields of the
+second form above, so
+
+```math
+\underline{\mathrm{curl}}\,\underline{v}
+=\underline{\mathrm{grad}}\,v_k\times\underline{a}^k
+=\partial_iv_k\;\underline{a}^i\times\underline{a}^k .
+```
+
+In the natural basis the Levi-Civita tensor has the contravariant components
+``\varepsilon^{ikp}=\bar{\varepsilon}_{ikp}/J``, where ``\bar{\varepsilon}`` is the
+permutation symbol and
+
+```math
+J=\det\bigl[\underline{a}_1\ \underline{a}_2\ \underline{a}_3\bigr]
+```
+
+the signed volume of the natural basis, so that
+``\underline{a}^i\times\underline{a}^k=\varepsilon^{ikp}\,\underline{a}_p`` and
+
+```math
+(\underline{\mathrm{curl}}\,\underline{v})^p
+=\frac{1}{J}\,\bar{\varepsilon}_{pik}\,\partial_iv_k .
+```
+
+Only plain derivatives of the covariant components enter: no Christoffel
+symbol, whatever the chart, orthogonal or not. This is how [`curl`](@ref)
+computes it, then writes the result in the basis and with the variance of the
+field it was given. ``J`` is positive for a direct frame and negative for an
+inverse one: the predefined systems carry it in closed form
+(``J=\chi_1\chi_2\chi_3`` for all but the ellipsoidal system, whose frame
+``(\underline{e}_\rho,\underline{e}_\mu,\underline{e}_\nu)`` is inverse, so that
+``J=-\chi_1\chi_2\chi_3``); for a system built from its position vector it is the
+determinant of the natural basis. The pointwise systems take
+``J=\det\boldsymbol{R}\,\chi_1\chi_2\chi_3``, ``\boldsymbol{R}`` the matrix of the
+normalized basis at the point.
+
+### In the plane
+
+In dimension 2, ``\boldsymbol{\varepsilon}`` has two indices,
+``\bar{\varepsilon}_{12}=-\bar{\varepsilon}_{21}=1``, and the same definition gives a
+number, the component normal to the plane of the curl of the field extended
+independently of ``x_3``:
+
+```math
+\mathrm{curl}\underline{v}=-\boldsymbol{\varepsilon}:\mathrm{grad}\,\underline{v}
+=\frac{1}{J}\bigl(\partial_1v_2-\partial_2v_1\bigr),
+\qquad
+J=\det\bigl[\underline{a}_1\ \underline{a}_2\bigr] .
+```
+
+Beyond dimension 3 a skew tensor has more components than a vector, and the
+curl is not a vector: `curl` refuses, while [`skewgrad`](@ref) holds in any
+dimension.
 
 ## [Orthogonal systems](@id th-orthogonal-operators)
 
@@ -150,6 +272,18 @@ of the cell ``\mathrm{d}q^1\cdots\mathrm{d}q^d`` is its divergence times the
 volume of the cell: the face normal to ``\underline{e}_i`` has the area
 ``(J/\chi_i)\prod_{j\ne i}\mathrm{d}q^j``. The pages on the predefined systems
 write these three formulas out.
+
+In dimension 3, with ``v_k=\chi_kv_{\langle k\rangle}`` and ``J=s\,\chi_1\chi_2\chi_3``
+(``s=\pm1`` the orientation of the frame), the curl of
+[The curl](@ref th-curl) has the physical components
+
+```math
+(\underline{\mathrm{curl}}\,\underline{v})_{\langle 1\rangle}
+=\frac{s}{\chi_2\chi_3}\Bigl(\frac{\partial(\chi_3v_{\langle 3\rangle})}{\partial q^2}
+-\frac{\partial(\chi_2v_{\langle 2\rangle})}{\partial q^3}\Bigr)
+```
+
+and the two others by circular permutation of ``(1,2,3)``.
 
 ## Building a coordinate system
 

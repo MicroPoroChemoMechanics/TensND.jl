@@ -119,6 +119,148 @@ and the distinction decides how many coefficients a symmetry class needs — fiv
 against six for transverse isotropy ([Walpole basis](@ref th-walpole)), nine
 against twelve for orthotropy ([Orthotropy](@ref th-orthotropy)).
 
+## Symmetric and skew parts
+
+An order-2 tensor splits into a symmetric part and a skew part,
+
+```math
+\boldsymbol{a}=\underbrace{\tfrac12\bigl(\boldsymbol{a}+{}^{t}\boldsymbol{a}\bigr)}_{\mathrm{sym}\,\boldsymbol{a}}
++\underbrace{\tfrac12\bigl(\boldsymbol{a}-{}^{t}\boldsymbol{a}\bigr)}_{\mathrm{skw}\,\boldsymbol{a}},
+\qquad
+({}^{t}\boldsymbol{a})_{ij}=a_{ji} ,
+```
+
+the two parts being orthogonal for the scalar product
+``\boldsymbol{a}:\boldsymbol{b}``. With complex components the **adjoint**
+``\boldsymbol{a}^{*}={}^{t}\bar{\boldsymbol{a}}`` conjugates them as well; it
+reduces to the transpose for real ones.
+
+An order-4 tensor has two transpositions of the same kind: the exchange of the
+two pairs, ``\mathbb{T}_{klij}``, and the exchange inside one pair,
+``\mathbb{T}_{jikl}`` (first pair) or ``\mathbb{T}_{ijlk}`` (second pair). Each is
+an involution, hence splits ``\mathbb{T}`` into a symmetric and a skew part:
+
+```math
+\mathbb{T}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{klij}\bigr)
++\tfrac12\bigl(\mathbb{T}_{ijkl}-\mathbb{T}_{klij}\bigr)
+\quad\text{(major parts)},
+```
+
+```math
+\mathbb{T}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{jikl}\bigr)
++\tfrac12\bigl(\mathbb{T}_{ijkl}-\mathbb{T}_{jikl}\bigr)
+\quad\text{(first pair)},
+```
+
+and likewise on the second pair. The two minor exchanges commute, so applying
+both splits gives four parts, symmetric or skew in each pair, which sum to
+``\mathbb{T}``. The part that is symmetric in both pairs is the one
+[`minorsymmetric`](@ref) returns, the part skew in both pairs is
+[`minorskew`](@ref); the structured classes, minor-symmetric by construction,
+have a zero skew part in each pair.
+
+## [Cross product and orientation](@id th-cross-product)
+
+In dimension ``d``, the Levi-Civita tensor ``\boldsymbol{\varepsilon}`` is the
+order-``d`` tensor whose components in an orthonormal **direct** frame are the
+permutation symbol ``\bar{\varepsilon}_{i_1\ldots i_d}``: ``1`` on an even
+permutation of ``(1,\ldots,d)``, ``-1`` on an odd one, ``0`` otherwise. Applied to
+``d`` vectors it gives their **mixed product**, the signed volume of the
+parallelotope they span,
+
+```math
+[\underline{u}_1,\ldots,\underline{u}_d]
+=\varepsilon_{i_1\ldots i_d}\,u_1^{i_1}\cdots u_d^{i_d}
+=\det\bigl[\underline{u}_1\ \cdots\ \underline{u}_d\bigr]
+\quad\text{(orthonormal direct frame)} .
+```
+
+### In any basis
+
+In a basis ``(\underline{g}_i)`` the components of ``\boldsymbol{\varepsilon}`` are
+the mixed products of the basis vectors,
+``\varepsilon_{i_1\ldots i_d}=[\underline{g}_{i_1},\ldots,\underline{g}_{i_d}]=V\,\bar{\varepsilon}_{i_1\ldots i_d}``,
+where
+
+```math
+V=\det\bigl[\underline{g}_1\ \cdots\ \underline{g}_d\bigr]
+```
+
+is the signed volume of the basis (its **volume form**), computed from the
+canonical components of its vectors: positive for a direct basis, negative for
+an inverse one, ``\pm1`` for an orthonormal one. The mixed product of vectors
+given by their contravariant components is therefore
+``[\underline{u}_1,\ldots,\underline{u}_d]=V\det\bigl[u_k^{\,i}\bigr]``, which is
+how [`mixed_product`](@ref api-cross) computes it.
+
+### The cross product of ``d-1`` vectors
+
+For ``d-1`` vectors, ``\underline{x}\mapsto[\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{x}]``
+is a linear form, represented through the scalar product by a single vector,
+their cross product ``\underline{c}=\times(\underline{u}_1,\ldots,\underline{u}_{d-1})``:
+
+```math
+[\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{x}]
+=\underline{c}\cdot\underline{x}
+\quad\forall\,\underline{x},
+\qquad
+c_i=V\,\bar{\varepsilon}_{j_1\ldots j_{d-1}i}\,u_1^{j_1}\cdots u_{d-1}^{j_{d-1}} .
+```
+
+Its covariant components are ``V`` times the cofactors of the last column of
+``[u_1^{\,\cdot}\ \cdots\ u_{d-1}^{\,\cdot}\ \underline{x}]``. A mixed product with a
+repeated vector vanishes, so ``\underline{c}`` is orthogonal to every
+``\underline{u}_k``; ``[\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{c}]=\underline{c}\cdot\underline{c}\ge0``,
+so the family completed by ``\underline{c}`` is direct.
+
+In dimension 3 it is the usual product of two vectors, written
+``\underline{u}\times\underline{v}`` or ``\underline{u}\wedge\underline{v}``,
+
+```math
+(\underline{u}\times\underline{v})_i=V\,\bar{\varepsilon}_{ijk}\,u^j\,v^k ,
+\qquad
+[\underline{u},\underline{v},\underline{w}]=(\underline{u}\times\underline{v})\cdot\underline{w} ,
+```
+
+and in an orthonormal frame
+``\varepsilon_{ijk}\,\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}``,
+hence ``\varepsilon_{ijk}\,\varepsilon_{ljk}=2\,\delta_{il}``. In the plane it takes
+a single vector, ``c_1=-V\,u^2``, ``c_2=V\,u^1``: in an orthonormal direct frame,
+``\underline{u}`` turned by ``\pi/2``.
+
+The contravariant components ``\varepsilon^{ijk}=\bar{\varepsilon}_{ijk}/V`` are
+those that appear in the curl ([The curl](@ref th-curl)); in the plane,
+``\boldsymbol{\varepsilon}`` is of order 2, ``\varepsilon_{ij}=V\,\bar{\varepsilon}_{ij}``,
+and it is the one the curl of a plane field contracts with.
+
+### The Gram determinant
+
+The Gram matrix of ``k`` vectors is that of their scalar products,
+``G_{ij}=\underline{u}_i\cdot\underline{u}_j``, and its determinant is the square
+of the ``k``-dimensional volume they span. For ``k=d``, with ``U=[u_k^{\,i}]`` the
+matrix of the contravariant components and ``\boldsymbol{g}`` the metric of the
+basis, ``G={}^{t}U\,\boldsymbol{g}\,U``; the metric is ``{}^{t}E\,E``, ``E`` the
+matrix of the canonical components of the basis vectors, of determinant ``V``, so
+
+```math
+\det G=V^2\,(\det U)^2=[\underline{u}_1,\ldots,\underline{u}_d]^2 .
+```
+
+For ``k=d-1``, the family ``(\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{c})``
+has the Gram matrix of the ``\underline{u}_k`` bordered by ``\underline{c}\cdot\underline{c}``,
+``\underline{c}`` being orthogonal to them, and the mixed product
+``\underline{c}\cdot\underline{c}``; the case ``k=d`` gives
+``\det G\;(\underline{c}\cdot\underline{c})=(\underline{c}\cdot\underline{c})^2``, hence
+
+```math
+\|\times(\underline{u}_1,\ldots,\underline{u}_{d-1})\|^2=\det\bigl[\underline{u}_i\cdot\underline{u}_j\bigr]_{i,j<d}
+```
+
+when ``\underline{c}\ne\underline{0}``, both sides vanishing otherwise (the
+``\underline{u}_k`` are then dependent). In dimension 3 it is Lagrange's identity,
+``\|\underline{u}\times\underline{v}\|^2=\|\underline{u}\|^2\|\underline{v}\|^2-(\underline{u}\cdot\underline{v})^2``.
+[`gram_determinant`](@ref api-cross) computes ``\det G`` for any ``k``.
+
 ## Identities
 
 The following hold for order-2 ``\boldsymbol{a},\boldsymbol{b},\boldsymbol{c},\boldsymbol{d}``

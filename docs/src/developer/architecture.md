@@ -63,11 +63,13 @@ Newton's method on the angles from the best ones — and `symmetry_search.jl`
 tries the classes in turn.
 
 **Differential calculus.** The symbolic side is written **once**. `∂` and the
-five operators are defined in `coorsystems.jl` over `AbstractCoorSystem`, and
+operators are defined in `coorsystems.jl` over `AbstractCoorSystem`, and
 the only thing a submanifold changes is how many directions it differentiates
 along — the [`nderiv`](@ref) trait, `dim` for a chart and `dim-1` for a surface.
-`submanifold.jl` therefore contains geometry only, and no copy of the six
-definitions that would have to be corrected twice.
+`submanifold.jl` therefore contains geometry only, and no copy of the
+definitions that would have to be corrected twice. The curl is the exception: it
+reads the signed volume of the natural basis (the `jacobian` field of
+`ExactGeometry`), so it is defined on charts of dimension 2 and 3 only.
 
 Both types hold the same internal `ExactGeometry` — position vector, coordinates, the
 two bases, the natural and dual frames, Lamé coefficients, connection array and

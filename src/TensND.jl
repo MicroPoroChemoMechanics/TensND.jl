@@ -4,9 +4,9 @@ import Base: eltype
 import LinearAlgebra: normalize, dot, tr
 
 using LinearAlgebra, Tensors, Rotations
-# `divergence` is Tensors.jl's function, extended to the coordinate systems: one
-# function, not two that the same `using` would make ambiguous.
-import Tensors: divergence
+# `divergence` and `curl` are Tensors.jl's functions, extended to the coordinate
+# systems: one function each, not two that the same `using` would make ambiguous.
+import Tensors: divergence, curl
 using ForwardDiff, StaticArrays
 using SpecialFunctions: erfc, loggamma, logfactorial
 using Random: Random, AbstractRNG
@@ -25,6 +25,7 @@ include("kelvin_mandel.jl")
 include("mandel_vectors.jl")
 include("voigt_matrix.jl")
 include("tens_algebra.jl")
+include("cross_products.jl")
 include("tens_isotropic.jl")
 include("iso_moduli.jl")
 include("tens_anisotropic.jl")

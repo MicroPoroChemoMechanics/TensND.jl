@@ -23,8 +23,7 @@ end
 # The unit normal: the generalized cross product of the normalized tangent
 # vectors, `nᵢ = det(𝐞₁, …, 𝐞_{dim-1}, 𝐞ᵢ)`, normalized, as in the exact case.
 function _unit_normal(E::AbstractMatrix)
-    dim = size(E, 1)
-    n = [det(hcat(E, [j == i ? one(eltype(E)) : zero(eltype(E)) for j in 1:dim])) for i in 1:dim]
+    n = _cofactors(E)
     return n / norm(n)
 end
 

@@ -334,6 +334,10 @@
 
             @test zero_sc(laplacian(f, CS) - divergence(grad(f, CS), CS))
             @test zero_sc(laplacian(f, CS) - tr(hess(f, CS)))
+            # the Hessian is symmetric: read in the canonical basis, since its
+            # mixed components in a skew basis are not
+            H = canonical_components(hess(f, CS))
+            @test all(iszero, tsimplify.(H - transpose(H)))
             @test zero_res(grad(f * g, CS) - (f * grad(g, CS) + g * grad(f, CS)))
             @test zero_sc(
                 laplacian(f * g, CS) -

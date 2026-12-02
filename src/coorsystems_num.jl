@@ -412,6 +412,53 @@ function hess(f::Function, CS::_PointwiseSystem{dim}) where {dim}
     end
 end
 
+"""
+    skewgrad(f::Function, CS::_PointwiseSystem) -> Function
+
+Return a function `x₀ -> skew part of the gradient` as an `AbstractTens{2}` in
+the normalized basis at `x₀`, for a vector field `f`: the tensor of
+infinitesimal rotation when `f` is a displacement.
+"""
+skewgrad(f::Function, CS::_PointwiseSystem) = x₀ -> Tensors.skew(grad(f, CS)(x₀))
+
+# The element type bounded, so that these are more specific than the refusal that follows.
+"""
+    curl(f::Function, CS::CoordinateSystem{3,T,<:PointwiseGeometry}) -> Function
+    curl(f::Function, CS::CoordinateSystem{2,T,<:PointwiseGeometry}) -> Function
+
+Return a function `x₀ -> curl` of the vector field `f`, whose values are its
+components in the normalized basis: an `AbstractTens{1,3}` in that basis at
+`x₀` in dimension 3, the number normal to the plane in dimension 2. The same
+formula as on an exact chart, from the covariant components `vₖ = χₖ fₖ` of the
+field and the signed volume `J = det(R) Πχᵢ` of the natural basis, by automatic
+differentiation; a parameter carried by the field as a `Dual` goes through.
+"""
+curl(f::Function, CS::CoordinateSystem{3, <:Real, <:PointwiseGeometry}) = x₀ -> _curl_at(f, CS, x₀)
+curl(f::Function, CS::CoordinateSystem{2, <:Real, <:PointwiseGeometry}) = x₀ -> _curl_at(f, CS, x₀)
+curl(::Function, CS::_PointwiseSystem) = throw(
+    ArgumentError(
+        "curl: a vector field on a pointwise coordinate system of dimension 2 or 3 is needed, " *
+            "got a $(nameof(typeof(CS))) of dimension $(get_dim(CS)); " *
+            "`skewgrad(f, CS)`, the skew part of the gradient, is defined in any case."
+    )
+)
+
+function _curl_at(f, CS::_PointwiseSystem{dim}, x₀::AbstractVector) where {dim}
+    f_arr = _plain_field(f)
+    χ = _χ_func(CS)
+    # M[k, i] = ∂ᵢvₖ, the covariant components vₖ = χₖ fₖ. At a static point,
+    # so that the chunk is the dimension and the Jacobian a static matrix of
+    # an inferred type.
+    M = ForwardDiff.jacobian(x -> SVector{dim}(χ(x) .* f_arr(x)), SVector{dim}(x₀))
+    χ₀ = χ(x₀)
+    J = det(SMatrix{dim, dim}(_R_func(CS)(x₀))) * prod(χ₀)
+    return _curl_tens(_epsilon_contraction((i, k) -> M[k, i] / J, Val(dim)), χ₀, CS, x₀)
+end
+
+# Contravariant components cᵖ in the natural basis, χₚcᵖ in the normalized one.
+_curl_tens(c::Vec{3}, χ₀, CS, x₀) = Tens(Vec{3}(ntuple(p -> χ₀[p] * c[p], Val(3))), normalized_basis(CS, x₀), (:cont,))
+_curl_tens(c::Number, χ₀, CS, x₀) = c
+
 # ─────────────────────────────────────────────────────────────────
 # Predefined factory functions
 # ─────────────────────────────────────────────────────────────────
