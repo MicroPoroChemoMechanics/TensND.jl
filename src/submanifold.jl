@@ -120,7 +120,8 @@ struct Submanifold{dim, T, G <: AbstractGeometry, TENSA, TENSB} <: AbstractCoorS
         χᵢ = (ntuple(i -> simp(chvar(χᵢ[i], to_coords)), dimm1)..., one(Sym))
         eᵢ = ntuple(i -> simp(chvar(eᵢ[i], to_coords)), dimm1)
         A₀ = tsimplify(hcat(canonical_components.(eᵢ)...))
-        n = [tsimplify(det(hcat(A₀, [j == i ? one(Sym) : zero(Sym) for j in 1:dim]))) for i in 1:dim]
+        # the normal: the cross product of the tangent vectors, `nᵢ = det[𝐞₁ ⋯ 𝐞_{dim-1} 𝐞ᵢ]`
+        n = tsimplify.(_cofactors(A₀))
         n = n / tsimplify(norm(n))
         A = hcat(A₀, n)
         normalized_basis = Basis(A)

@@ -168,8 +168,8 @@ get_array(a ⊗ˢ b)
 | `⊡` | `dcontract` | 2 |
 | `⊙` | `qcontract` | 4 |
 
-The cross product of two vectors of space is a vector in the basis of its
-operands, computed with the volume form of that basis
+The cross product of two vectors of space, `u × v` or `u ∧ v`, is a vector in
+the basis of its operands, computed with the volume form of that basis
 ([Cross product and orientation](@ref th-cross-product)), so that it holds in a
 basis that is neither orthonormal nor direct:
 
@@ -177,6 +177,24 @@ basis that is neither orthonormal nor direct:
 ℬ = Basis(Sym[1 1 0; 0 1 1; 0 0 1])          # columns: the vectors of the basis
 c = express(a, ℬ) × express(b, ℬ)
 get_basis(c) == ℬ, simplify.(canonical_components(c) - cross(get_array(a), get_array(b)))
+```
+
+In dimension ``d`` the cross product takes ``d-1`` vectors, `cross(u₁, …, u_{d-1})`,
+the vector ``\underline{c}`` such that
+``[\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{x}]=\underline{c}\cdot\underline{x}``
+for every ``\underline{x}``, where [`mixed_product`](@ref) is the bracket; in the
+plane, `cross(u)` is ``\underline{u}`` turned by ``\pi/2``. Its squared norm is the
+[`gram_determinant`](@ref) of its factors:
+
+```@example tens2
+e = ntuple(i -> Tens(Sym[j == i ? 1 : 0 for j in 1:4]), 4)
+x = Tens([symbols("x$i", real = true) for i in 1:4])
+c = cross(e[1] + e[2], e[2] - e[3], e[4])
+simplify(c ⋅ x - mixed_product(e[1] + e[2], e[2] - e[3], e[4], x)), c ⋅ c, gram_determinant(e[1] + e[2], e[2] - e[3], e[4])
+```
+
+```@example tens2
+cross(Tens([1, 2]))                                   # turned by π/2
 ```
 
 ## Transpose, symmetric and skew parts

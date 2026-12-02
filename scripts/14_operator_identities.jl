@@ -92,7 +92,8 @@ for (name, CS) in charts
 
     check("∇²f = divergence(grad f)", name, laplacian(f, CS) - divergence(grad(f, CS), CS))
     check("∇²f = tr(hess f)", name, laplacian(f, CS) - tr(hess(f, CS)))
-    check("hess f symmetric", name, get_array(hess(f, CS)) - transpose(get_array(hess(f, CS))))
+    H = canonical_components(hess(f, CS))       # not `get_array`: mixed variances in a skew basis
+    check("hess f symmetric", name, H - transpose(H))
     check("grad(fg) = f grad g + g grad f", name, grad(f * g, CS) - (f * grad(g, CS) + g * grad(f, CS)))
     check("∇²(fg) = f∇²g + 2∇f·∇g + g∇²f", name,
         laplacian(f * g, CS) - (f * laplacian(g, CS) + 2 * (grad(f, CS) ⋅ grad(g, CS)) + g * laplacian(f, CS)))
@@ -234,17 +235,47 @@ for (name, CS) in charts3
     check("curl 𝐯 = −ε : skewgrad 𝐯", name, factored(curl(𝐯, CS) + ε ⊡ skewgrad(𝐯, CS)))
 end
 
-# The double curl brings in the vector Laplacian, here in spherical coordinates:
+# ## Products of two fields
+#
+# The classical identities of vector analysis that mix the curl with the cross
+# and the scalar products of two fields ``\underline{u}`` and ``\underline{v}``,
+# and the double curl, which brings in the vector Laplacian:
 #
 # ```math
+# \begin{aligned}
+# \mathrm{div}(\underline{u}\times\underline{v})
+# &=\underline{v}\cdot\underline{\mathrm{curl}}\,\underline{u}-\underline{u}\cdot\underline{\mathrm{curl}}\,\underline{v},\\
+# \underline{\mathrm{curl}}(\underline{u}\times\underline{v})
+# &=\underline{u}\,\mathrm{div}\,\underline{v}-\underline{v}\,\mathrm{div}\,\underline{u}
+# +\mathrm{grad}\,\underline{u}\cdot\underline{v}-\mathrm{grad}\,\underline{v}\cdot\underline{u},\\
+# \underline{\mathrm{grad}}(\underline{u}\cdot\underline{v})
+# &={}^{t}\mathrm{grad}\,\underline{u}\cdot\underline{v}+{}^{t}\mathrm{grad}\,\underline{v}\cdot\underline{u},\\
 # \underline{\mathrm{curl}}\,\underline{\mathrm{curl}}\,\underline{v}
-# =\underline{\mathrm{grad}}\,\mathrm{div}\underline{v}-\nabla^2\underline{v}
+# &=\underline{\mathrm{grad}}\,\mathrm{div}\,\underline{v}-\nabla^{2}\underline{v} .
+# \end{aligned}
 # ```
+#
+# With the convention of `grad` (derivative index on the right),
+# ``\mathrm{grad}\,\underline{u}\cdot\underline{v}`` is the derivative of
+# ``\underline{u}`` in the direction ``\underline{v}``. `factored` extends to the
+# scalar residuals:
 
-let CS = charts3[2][2], q = get_coords(CS)
+factored(x::Number) = factor(x)
+
+println("\n── products of two fields ──")
+for (name, CS) in charts3
+    q = get_coords(CS)
+    𝐮 = sum(SymFunction("u$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
     𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
-    check("curl curl 𝐯 = grad div 𝐯 − ∇²𝐯", "spherical",
-        curl(curl(𝐯, CS), CS) - (grad(divergence(𝐯, CS), CS) - laplacian(𝐯, CS)))
+
+    check("div(𝐮×𝐯) = 𝐯⋅curl 𝐮 − 𝐮⋅curl 𝐯", name,
+        factored(divergence(𝐮 × 𝐯, CS) - (𝐯 ⋅ curl(𝐮, CS) - 𝐮 ⋅ curl(𝐯, CS))))
+    check("curl(𝐮×𝐯) = 𝐮 div 𝐯 − 𝐯 div 𝐮 + …", name,
+        factored(curl(𝐮 × 𝐯, CS) - (𝐮 * divergence(𝐯, CS) - 𝐯 * divergence(𝐮, CS) + grad(𝐮, CS) ⋅ 𝐯 - grad(𝐯, CS) ⋅ 𝐮)))
+    check("grad(𝐮⋅𝐯) = ᵗgrad 𝐮⋅𝐯 + ᵗgrad 𝐯⋅𝐮", name,
+        factored(grad(𝐮 ⋅ 𝐯, CS) - (transpose(grad(𝐮, CS)) ⋅ 𝐯 + transpose(grad(𝐯, CS)) ⋅ 𝐮)))
+    check("curl curl 𝐯 = grad div 𝐯 − ∇²𝐯", name,
+        factored(curl(curl(𝐯, CS), CS) - (grad(divergence(𝐯, CS), CS) - laplacian(𝐯, CS))))
 end
 
 # ## Why the skew chart matters
@@ -295,7 +326,8 @@ end
 # | vector identities | the connection terms, `tr(grad 𝐯) = divergence 𝐯` |
 # | Leibniz for `∂` | that the covariant derivative really is a derivation |
 # | order-2 fields | metric compatibility `∂𝟏 = 0`, the equilibrium identity |
-# | the curl | its Christoffel-free formula against its definition, the double curl |
+# | the curl | its Christoffel-free formula against its definition |
+# | products of two fields | the curl and the divergence of a cross product, the gradient of a scalar product, the double curl |
 # | skew chart | covariant vs contravariant bookkeeping — invisible otherwise |
 #
 # The same identities are asserted as tests in `test/test_conventions.jl`, so a

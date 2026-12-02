@@ -125,6 +125,15 @@
         c = curl(Tens(Vec{2}((X[1] * X[2]^2, X[1]^3))), Skew)
         @test iszero(tsimplify(c - (3X[1]^2 - 2X[1] * X[2])))
         @test iszero(tsimplify(curl(grad(SymFunction("f", real = true)(u, v), Skew), Skew)))
+        # The definition, −ε : skew(grad 𝐯), with the Levi-Civita tensor of the plane
+        # in the canonical basis (ε₁₂ = −ε₂₁ = 1).
+        ε₂ = Tens(Sym[0 1; -1 0])
+        for (CS, 𝐯) in (
+                (Polar, vʳ * unitvec(Polar, 1) + vᶿ * unitvec(Polar, 2)),
+                (Skew, Tens(Vec{2}((X[1] * X[2]^2, X[1]^3)))),
+            )
+            @test iszero(tsimplify(curl(𝐯, CS) + ε₂ ⊡ skewgrad(𝐯, CS)))
+        end
     end
 
     @testsection "Symbolics" begin

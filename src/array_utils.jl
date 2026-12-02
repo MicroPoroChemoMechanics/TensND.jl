@@ -743,3 +743,37 @@ export is_hard_numeric, carries_partials, primal, isparallel, primal_type, dual_
 # `dotdot` belongs here too: its docstring offers `dotdot(n, ℂ, n)` as the
 # acoustic tensor, which a `using TensND` alone could not reach.
 export ⋅, ⊡, ⊗, dotdot
+
+# ── Determinants and cofactors without pivoting ──────────────────────────────
+#
+# `det` pivots beyond the closed forms of StaticArrays (dimension 3), and a
+# pivot is chosen by comparing magnitudes: on a `Num` the comparison throws,
+# on a `Sym` an undecidable one is silently `false`; on integers it returns a
+# float. Floating-point numbers and their duals keep `det`, whose pivoting
+# serves their accuracy; exact numbers and symbols are expanded along the first
+# column (Laplace), exactly and with no comparison, at a cost in d! that the
+# small dimensions of tensors afford.
+
+_det(M::AbstractMatrix) = _det(M, Val(eltype(M) <: ApproxType))
+_det(M::AbstractMatrix, ::Val{true}) = det(M)
+_det(M::AbstractMatrix, ::Val{false}) = _laplace_det(M)
+
+# Down to the 1 × 1 block, rather than through the closed forms of StaticArrays
+# in dimensions 2 and 3, which turn the integer zeros of a `Num` into `-0.0`.
+_laplace_det(M::StaticMatrix{1, 1}) = M[1, 1]
+_laplace_det(M::StaticMatrix{N, N}) where {N} =
+    sum((-1)^(i + 1) * M[i, 1] * _laplace_det(_delete_row(M, i)[:, SVector{N - 1}(ntuple(k -> k + 1, Val(N - 1)))]) for i in 1:N)
+_laplace_det(M::AbstractMatrix) = size(M, 1) == 1 ? M[1, 1] :
+    sum((-1)^(i + 1) * M[i, 1] * _laplace_det(_delete_row(M, i)[:, 2:end]) for i in axes(M, 1))
+
+# `M` without its row `i`.
+_delete_row(M::StaticMatrix{d, n}, i) where {d, n} =
+    M[SVector{d - 1}(ntuple(k -> k < i ? k : k + 1, Val(d - 1))), SOneTo(n)]
+_delete_row(M::AbstractMatrix, i) = M[[k for k in axes(M, 1) if k != i], :]
+
+# The cofactors of the last column of the square matrix `[M 𝐞ᵢ]`, `M` of size
+# d × (d − 1): `cᵢ = det[M 𝐞ᵢ] = (−1)^(i+d) det(M without row i)`, so that
+# `c ⋅ x = det[M x]` for every `x`. The components of the cross product of the
+# columns of `M` in an orthonormal direct basis.
+_cofactors(M::StaticMatrix{d}) where {d} = SVector{d}(ntuple(i -> (-1)^(i + d) * _det(_delete_row(M, i)), Val(d)))
+_cofactors(M::AbstractMatrix) = [(-1)^(i + size(M, 1)) * _det(_delete_row(M, i)) for i in axes(M, 1)]

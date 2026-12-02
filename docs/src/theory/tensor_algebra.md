@@ -161,49 +161,105 @@ have a zero skew part in each pair.
 
 ## [Cross product and orientation](@id th-cross-product)
 
-The Levi-Civita tensor ``\boldsymbol{\varepsilon}`` is the order-3 tensor whose
-components in an orthonormal **direct** frame are the permutation symbol: ``1``
-on an even permutation of ``(1,2,3)``, ``-1`` on an odd one, ``0`` otherwise.
-It gives the cross product and the mixed product,
+In dimension ``d``, the Levi-Civita tensor ``\boldsymbol{\varepsilon}`` is the
+order-``d`` tensor whose components in an orthonormal **direct** frame are the
+permutation symbol ``\bar{\varepsilon}_{i_1\ldots i_d}``: ``1`` on an even
+permutation of ``(1,\ldots,d)``, ``-1`` on an odd one, ``0`` otherwise. Applied to
+``d`` vectors it gives their **mixed product**, the signed volume of the
+parallelotope they span,
 
 ```math
-\underline{u}\times\underline{v}=\boldsymbol{\varepsilon}:(\underline{u}\otimes\underline{v}),
-\quad
-(\underline{u}\times\underline{v})_i=\varepsilon_{ijk}\,u_j\,v_k,
+[\underline{u}_1,\ldots,\underline{u}_d]
+=\varepsilon_{i_1\ldots i_d}\,u_1^{i_1}\cdots u_d^{i_d}
+=\det\bigl[\underline{u}_1\ \cdots\ \underline{u}_d\bigr]
+\quad\text{(orthonormal direct frame)} .
+```
+
+### In any basis
+
+In a basis ``(\underline{g}_i)`` the components of ``\boldsymbol{\varepsilon}`` are
+the mixed products of the basis vectors,
+``\varepsilon_{i_1\ldots i_d}=[\underline{g}_{i_1},\ldots,\underline{g}_{i_d}]=V\,\bar{\varepsilon}_{i_1\ldots i_d}``,
+where
+
+```math
+V=\det\bigl[\underline{g}_1\ \cdots\ \underline{g}_d\bigr]
+```
+
+is the signed volume of the basis (its **volume form**), computed from the
+canonical components of its vectors: positive for a direct basis, negative for
+an inverse one, ``\pm1`` for an orthonormal one. The mixed product of vectors
+given by their contravariant components is therefore
+``[\underline{u}_1,\ldots,\underline{u}_d]=V\det\bigl[u_k^{\,i}\bigr]``, which is
+how [`mixed_product`](@ref api-cross) computes it.
+
+### The cross product of ``d-1`` vectors
+
+For ``d-1`` vectors, ``\underline{x}\mapsto[\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{x}]``
+is a linear form, represented through the scalar product by a single vector,
+their cross product ``\underline{c}=\times(\underline{u}_1,\ldots,\underline{u}_{d-1})``:
+
+```math
+[\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{x}]
+=\underline{c}\cdot\underline{x}
+\quad\forall\,\underline{x},
 \qquad
-\det\bigl[\underline{u}\ \underline{v}\ \underline{w}\bigr]
-=\varepsilon_{ijk}\,u_i\,v_j\,w_k ,
+c_i=V\,\bar{\varepsilon}_{j_1\ldots j_{d-1}i}\,u_1^{j_1}\cdots u_{d-1}^{j_{d-1}} .
 ```
 
-and satisfies ``\varepsilon_{ijk}\,\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}``,
-hence ``\varepsilon_{ijk}\,\varepsilon_{ljk}=2\,\delta_{il}``.
+Its covariant components are ``V`` times the cofactors of the last column of
+``[u_1^{\,\cdot}\ \cdots\ u_{d-1}^{\,\cdot}\ \underline{x}]``. A mixed product with a
+repeated vector vanishes, so ``\underline{c}`` is orthogonal to every
+``\underline{u}_k``; ``[\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{c}]=\underline{c}\cdot\underline{c}\ge0``,
+so the family completed by ``\underline{c}`` is direct.
 
-In a general basis ``(\underline{g}_i)``, with dual basis ``(\underline{g}^i)``,
-the components of ``\boldsymbol{\varepsilon}`` are
-``\varepsilon_{ijk}=\det\bigl[\underline{g}_i\ \underline{g}_j\ \underline{g}_k\bigr]=V\,\bar{\varepsilon}_{ijk}``,
-where ``\bar{\varepsilon}`` is the permutation symbol and
-
-```math
-V=\det\bigl[\underline{g}_1\ \underline{g}_2\ \underline{g}_3\bigr]
-```
-
-the signed volume of the basis (its **volume form**), positive for a direct
-basis and negative for an inverse one. The cross product of two vectors given
-by their contravariant components ``u^j``, ``v^k`` therefore has the covariant
-components
+In dimension 3 it is the usual product of two vectors, written
+``\underline{u}\times\underline{v}`` or ``\underline{u}\wedge\underline{v}``,
 
 ```math
 (\underline{u}\times\underline{v})_i=V\,\bar{\varepsilon}_{ijk}\,u^j\,v^k ,
+\qquad
+[\underline{u},\underline{v},\underline{w}]=(\underline{u}\times\underline{v})\cdot\underline{w} ,
 ```
 
-which is how [`cross`](@ref api-cross) computes it, in the
-basis of its operands; the contravariant components
-``\varepsilon^{ijk}=\bar{\varepsilon}_{ijk}/V`` are those that appear in the curl
-([The curl](@ref th-curl)). In the plane, ``\boldsymbol{\varepsilon}`` is of
-order 2, ``\varepsilon_{ij}=V\,\bar{\varepsilon}_{ij}`` with
-``\bar{\varepsilon}_{12}=-\bar{\varepsilon}_{21}=1`` and
-``V=\det\bigl[\underline{g}_1\ \underline{g}_2\bigr]``; it is the one the
-curl of a plane field contracts with.
+and in an orthonormal frame
+``\varepsilon_{ijk}\,\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}``,
+hence ``\varepsilon_{ijk}\,\varepsilon_{ljk}=2\,\delta_{il}``. In the plane it takes
+a single vector, ``c_1=-V\,u^2``, ``c_2=V\,u^1``: in an orthonormal direct frame,
+``\underline{u}`` turned by ``\pi/2``.
+
+The contravariant components ``\varepsilon^{ijk}=\bar{\varepsilon}_{ijk}/V`` are
+those that appear in the curl ([The curl](@ref th-curl)); in the plane,
+``\boldsymbol{\varepsilon}`` is of order 2, ``\varepsilon_{ij}=V\,\bar{\varepsilon}_{ij}``,
+and it is the one the curl of a plane field contracts with.
+
+### The Gram determinant
+
+The Gram matrix of ``k`` vectors is that of their scalar products,
+``G_{ij}=\underline{u}_i\cdot\underline{u}_j``, and its determinant is the square
+of the ``k``-dimensional volume they span. For ``k=d``, with ``U=[u_k^{\,i}]`` the
+matrix of the contravariant components and ``\boldsymbol{g}`` the metric of the
+basis, ``G={}^{t}U\,\boldsymbol{g}\,U``; the metric is ``{}^{t}E\,E``, ``E`` the
+matrix of the canonical components of the basis vectors, of determinant ``V``, so
+
+```math
+\det G=V^2\,(\det U)^2=[\underline{u}_1,\ldots,\underline{u}_d]^2 .
+```
+
+For ``k=d-1``, the family ``(\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{c})``
+has the Gram matrix of the ``\underline{u}_k`` bordered by ``\underline{c}\cdot\underline{c}``,
+``\underline{c}`` being orthogonal to them, and the mixed product
+``\underline{c}\cdot\underline{c}``; the case ``k=d`` gives
+``\det G\;(\underline{c}\cdot\underline{c})=(\underline{c}\cdot\underline{c})^2``, hence
+
+```math
+\|\times(\underline{u}_1,\ldots,\underline{u}_{d-1})\|^2=\det\bigl[\underline{u}_i\cdot\underline{u}_j\bigr]_{i,j<d}
+```
+
+when ``\underline{c}\ne\underline{0}``, both sides vanishing otherwise (the
+``\underline{u}_k`` are then dependent). In dimension 3 it is Lagrange's identity,
+``\|\underline{u}\times\underline{v}\|^2=\|\underline{u}\|^2\|\underline{v}\|^2-(\underline{u}\cdot\underline{v})^2``.
+[`gram_determinant`](@ref api-cross) computes ``\det G`` for any ``k``.
 
 ## Identities
 

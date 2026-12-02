@@ -5,8 +5,9 @@
 The differential operators of TensND had no curl, and the skew part of a
 tensor could only be reached through `(g - g')/2`, which returned a `Matrix`
 read in the tensor's own basis. This release adds the curl on any chart, exact
-or pointwise, the skew parts of tensors of order 2 and 4, a cross product in any
-basis, and keeps the adjoint a tensor.
+or pointwise, the skew parts of tensors of order 2 and 4, the cross product of
+d − 1 vectors of dimension d in any basis with the mixed product and the Gram
+determinant, and keeps the adjoint a tensor.
 
 ### Breaking changes
 
@@ -17,13 +18,16 @@ basis, and keeps the adjoint a tensor.
 - `u × v` (`cross`) of two vectors of space returns a tensor in the basis of its
   operands, computed with the volume form of that basis, where it returned a
   `Vector` of components read in their own bases: the old result was wrong for
-  operands in different, non-orthonormal or inverse bases.
+  operands in different, non-orthonormal or inverse bases. `cross` of vectors
+  of another dimension takes d − 1 of them instead of throwing.
 - `ExactGeometry` has a sixth type parameter, the type of its new `jacobian`
   field. Code that spells its type parameters out must add one.
 - `skew`, `majorskew`, `minorskew`, `symmetric`, `majorsymmetric`,
-  `minorsymmetric` and `curl` are exported (`skew`, `symmetric`, `curl`, … are
-  the functions of Tensors.jl, extended): a package that defines a function of
-  one of these names alongside `using TensND` must qualify it.
+  `minorsymmetric`, `curl`, `cross`, `×`, `∧`, `mixed_product`, `gram_matrix`
+  and `gram_determinant` are exported (`skew`, `symmetric`, `curl`, … are the
+  functions of Tensors.jl, `cross` and `×` that of LinearAlgebra, `∧` that of
+  SymPyCore, each extended): a package that defines a function of one of these
+  names alongside `using TensND` must qualify it.
 
 ### Added
 
@@ -38,6 +42,12 @@ basis, and keeps the adjoint a tensor.
   The pointwise systems take a field as a function and return a function, with
   derivatives by ForwardDiff (nested duals included). Elsewhere `curl` refuses
   and points to `skewgrad`.
+- `cross(u₁, …, u_{d-1})`, the cross product of d − 1 vectors of dimension d,
+  defined by `[u₁, …, u_{d-1}, x] = cross(u₁, …, u_{d-1}) ⋅ x` for every `x`:
+  `u × v`, also written `u ∧ v`, in dimension 3, `u` turned by π/2 in the
+  plane. `mixed_product(u₁, …, u_d)`, the bracket, and `gram_matrix`,
+  `gram_determinant` of k vectors, the squared volume they span (`‖u × v‖²`,
+  `[u, v, w]²`), with the metric of their bases.
 - `skewgrad(v, CS)`, the skew part of the gradient (the tensor of infinitesimal
   rotation), exact and pointwise, in any dimension.
 - `skew(t)` of an order-2 tensor; `majorskew(t)`, `minorsymmetric(t, Val(p))`
@@ -50,17 +60,33 @@ basis, and keeps the adjoint a tensor.
   documentation wrote them; likewise the other `coorsys_*` and `init_*`
   constructors.
 
+### Fixed
+
+- The volume of a basis of symbols of dimension 4 or more, and the normal of a
+  submanifold of such a dimension, were computed by a determinant with
+  pivoting, which compares magnitudes: an error on `Num`, a silently arbitrary
+  choice on `Sym`. Exact numbers and symbols now go through a cofactor
+  expansion, which compares nothing; floating-point numbers and duals keep the
+  pivoted determinant.
+
 ### Documentation
 
 - Theory: the curl derived from the skew part of the gradient, its
   Christoffel-free formula on any chart, its orthogonal form and its plane
   case; the symmetric and skew parts of tensors of order 2 and 4; the cross
-  product and the volume form of a basis.
+  product in dimension d, the mixed product, the volume form of a basis and
+  the Gram determinant, with the proofs of its two identities.
 - Manual and tutorials: the curl in the symbolic and numerical systems, in the
   plane and its absence in dimension 4; its identities on a non-orthogonal
-  chart; its classical cylindrical and spherical formulas; the relations
+  chart, with those of the products of two fields (`div(u × v)`,
+  `curl(u × v)`, `grad(u ⋅ v)`, `curl curl v = grad div v − Δv`) checked
+  symbolically on three charts; its classical cylindrical and spherical formulas; the relations
   `curl Y⁽³⁾ = Y⁽²⁾` and the Lamé equation of the vector solid harmonics of
   Kushch (2013) checked by the pointwise operators.
+- The tutorial of the identities reported the Hessian of a field on a
+  non-orthogonal chart as not symmetric: it compared the array of its mixed
+  components, which is not symmetric in a skew basis. It compares the
+  canonical components now; `hess` was right.
 - The signatures in the docstrings of the constructors (`coorsys_*`, `init_*`,
   `tens_Id2`, …) are written as the methods accept them.
 

@@ -96,10 +96,17 @@ minorskew
 TensND.Tensors.minorsymmetric(::TensND.AbstractTens{4}, ::Union{Val{1}, Val{2}})
 ```
 
-## [Cross product](@id api-cross)
+## [Cross product, mixed product, Gram determinant](@id api-cross)
+
+Products of vectors through the volume form of their basis; theory:
+[Cross product and orientation](@ref th-cross-product).
 
 ```@docs
-TensND.LinearAlgebra.cross(::TensND.AbstractTens{1, 3}, ::TensND.AbstractTens{1, 3})
+TensND.LinearAlgebra.cross(::TensND.AbstractTens{1, dim}, ::Vararg{TensND.AbstractTens{1, dim}, N}) where {dim, N}
+TensND.:∧(::TensND.AbstractTens{1, 3}, ::TensND.AbstractTens{1, 3})
+mixed_product
+gram_matrix
+gram_determinant
 ```
 
 ## Real and imaginary parts
