@@ -45,7 +45,7 @@ Simplest first within each group.
 
 | Page | What it shows |
 | :--- | :--- |
-| [Differential operators, symbolically](generated/symbolic_operators.md) | the five operators in polar, cylindrical and spherical coordinates; the hoop strain that comes from the connection alone; the index-placement convention |
+| [Differential operators, symbolically](generated/symbolic_operators.md) | the operators in polar, cylindrical and spherical coordinates; the hoop strain that comes from the connection alone; the curl of a rigid rotation and of a vortex; the index-placement convention |
 | [Christoffel symbols](generated/christoffel.md) | the definition checked term by term, every predefined system tabulated, symbolic and numerical routes compared, spheroidal harmonics |
 | [Differential operators, numerically](generated/numerical_operators.md) | pointwise evaluation by AD, the Lamé hollow-sphere problem with its equilibrium residual, the curl of a rigid rotation, and sensitivities through the operators |
 | [Classical identities of the differential operators](generated/operator_identities.md) | every identity **checked**, not quoted, on four charts — including a deliberately non-orthogonal one, the only case that tests the covariant/contravariant bookkeeping — and those of the curl and of the products of two fields (`div(u × v)`, `curl(u × v)`, `curl curl`) on three charts of space |

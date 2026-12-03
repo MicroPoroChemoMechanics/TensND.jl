@@ -5,7 +5,7 @@ authors:
     given-names: "Jean-François"
     orcid: "0000-0002-1968-8939"
 title: "TensND.jl: Package allowing tensor calculations in arbitrary coordinate systems"
-abstract: "This Julia package provides tools to perform tensor calculations of any order and any dimension in arbitrary coordinate systems (cartesian, polar, cylindrical, spherical, spheroidal or any user defined coordinate systems...). In particular differential operators are available: gradient, symmetrized gradient, divergence, Laplace, Hessian."
+abstract: "This Julia package provides tools to perform tensor calculations of any order and any dimension in arbitrary coordinate systems (cartesian, polar, cylindrical, spherical, spheroidal or any user defined coordinate systems...). In particular differential operators are available: gradient, symmetrized and skew gradients, divergence, curl, Laplacian, Hessian."
 keywords:
   - "tensor"
   - "differential calculation"

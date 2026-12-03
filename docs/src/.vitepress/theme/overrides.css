@@ -350,6 +350,22 @@ details.source-file[open] > summary {
   margin-bottom: 0.6rem;
 }
 
+/* A proof, folded under the statement it proves, so that the page reads
+   with or without it. */
+details.proof {
+  margin: 0.6rem 0 1.2rem;
+  padding: 0.3rem 0.9rem;
+  border-left: 3px solid var(--vp-c-divider);
+}
+details.proof > summary {
+  cursor: pointer;
+  font-style: italic;
+  color: var(--vp-c-text-2);
+}
+details.proof[open] > summary {
+  margin-bottom: 0.4rem;
+}
+
 /* The data a page reads, folded under the block that reads them
    (`show_literature`, docs/data_panels.jl): a card for the
    source, then tables. Green-tinted, so that data and code read apart. */

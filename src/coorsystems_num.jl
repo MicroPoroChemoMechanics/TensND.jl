@@ -173,7 +173,7 @@ Covariant derivative of `f` with respect to the `i`-th coordinate, evaluated at 
 plain `Array` of **physical (normalized-frame) components** of the tensor field.
 Returns a plain scalar or plain `Array` (suitable for further `ForwardDiff` differentiation).
 
-See also `grad`, `divergence`, `laplacian`, `hess`, `symgrad` for high-level operators that wrap
+See also `grad`, `divergence`, `curl`, `laplacian`, `hess`, `symgrad` for high-level operators that wrap
 results in `AbstractTens`.
 """
 function ∂(f::Function, i::Integer, CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where {dim, T}

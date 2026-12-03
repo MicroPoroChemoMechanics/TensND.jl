@@ -197,6 +197,33 @@ simplify(c ⋅ x - mixed_product(e[1] + e[2], e[2] - e[3], e[4], x)), c ⋅ c, g
 cross(Tens([1, 2]))                                   # turned by π/2
 ```
 
+[`levi_civita`](@ref) returns the permutation symbol ``\bar{\varepsilon}_{ijk}``,
+an array of numbers. Taken as the components of a tensor in the canonical
+basis, orthonormal and direct, it gives the Levi-Civita tensor
+``\boldsymbol{\varepsilon}``
+([The permutation symbol and the Levi-Civita tensor](@ref th-levi-civita)); in a
+basis of volume ``V``, here an inverse one with ``V=-2``, its components are
+``V\bar{\varepsilon}_{ijk}`` and ``\bar{\varepsilon}_{ijk}/V``:
+
+```@example tens2
+ε = Tens(levi_civita(Sym))
+ℬ′ = Basis(Sym[1 1 0; 0 1 1; 0 0 -2])
+V = det(vecbasis(ℬ′, :cov))
+εℬ = express(ε, ℬ′)
+V, components(εℬ, ℬ′, (:cov, :cov, :cov)) == V * levi_civita(Sym),
+components(εℬ, ℬ′, (:cont, :cont, :cont)) == levi_civita(Sym) / V
+```
+
+The products of two Levi-Civita tensors
+([Products of two Levi-Civita tensors](@ref th-levi-civita-products)) and the
+cross product as ``\boldsymbol{\varepsilon}:(\underline{a}\otimes\underline{b})``
+hold in this basis as in the canonical one:
+
+```@example tens2
+εℬ ⋅ εℬ == 2 * (𝟏 ⊠ 𝟏 - 𝕀), εℬ ⊡ εℬ == 2𝟏,
+simplify.(canonical_components(εℬ ⊡ (express(a, ℬ′) ⊗ express(b, ℬ′)) - a × b))
+```
+
 ## Transpose, symmetric and skew parts
 
 `transpose(t)` and the adjoint `t'` of a tensor of order 2 are tensors, in its

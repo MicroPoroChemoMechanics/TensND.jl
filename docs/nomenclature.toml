@@ -123,8 +123,16 @@ unit = "1"
 group = "Identities and projectors"
 tex = '\varepsilon_{ijk}'
 label = "ε<sub>ijk</sub>"
-name = "permutation (Levi-Civita) symbol"
+name = "covariant components of the Levi-Civita tensor, V ε̄<sub>ijk</sub> in a basis of volume V"
 unit = "1"
+
+[[symbol]]
+group = "Identities and projectors"
+tex = '\boldsymbol{\varepsilon}'
+label = "<b>ε</b>"
+name = "Levi-Civita tensor: the mixed product of d vectors"
+unit = "1"
+pages = ["theory/tensor_algebra.md", "theory/curvilinear.md", "manual/coorsystems.md", "tutorials/generated/symbolic_operators.md"]
 
 [[symbol]]
 group = "Bases and coordinates"
@@ -510,7 +518,7 @@ tex = '\bar{\varepsilon}'
 label = "ε̄"
 name = "permutation symbol: 1, −1 or 0, whatever the basis"
 unit = "1"
-pages = ["theory/curvilinear.md", "theory/tensor_algebra.md"]
+pages = ["theory/curvilinear.md", "theory/tensor_algebra.md", "theory/notation.md", "manual/tensors.md"]
 
 [[symbol]]
 group = "Differential geometry"
