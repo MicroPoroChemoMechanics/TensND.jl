@@ -219,8 +219,8 @@ Return the normalized (orthonormal) basis at point `x₀` as a `RotatedBasis` or
 """
 function normalized_basis(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where {dim, T}
     R = _R_func(CS)(x₀)
-    ET = eltype(R)
-    return RotatedBasis(Matrix{ET}(R))
+    # The dimension is that of the system: no dispatch on the size of `R`.
+    return RotatedBasis(Matrix{eltype(R)}(R), Val(dim))
 end
 
 """

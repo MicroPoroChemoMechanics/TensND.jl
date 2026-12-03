@@ -12,9 +12,12 @@
 # =============================================================================
 
 # The tangent vectors `𝐚_α = ∂_α OM` (columns) and the second derivatives
-# `∂_α ∂_β OM` (`H[:, α, β]`) at `u`.
-_tangents(OM_func, u) = ForwardDiff.jacobian(OM_func, u)
-function _second_derivatives(OM_func, u)
+# `∂_α ∂_β OM` (`H[:, α, β]`) at `u`. Every function of this file that receives
+# the parametrization is specialized on it (`OM_func::F`): Julia does not
+# specialize on a function that a method only passes on, and the types of the
+# Jacobians would not be inferred.
+_tangents(OM_func::F, u) where {F} = ForwardDiff.jacobian(OM_func, u)
+function _second_derivatives(OM_func::F, u) where {F}
     n = length(u)
     dJ = ForwardDiff.jacobian(v -> vec(ForwardDiff.jacobian(OM_func, v)), u)
     return reshape(dJ, :, n, n)                 # H[i, α, β] = ∂_β ∂_α OMᵢ
@@ -27,23 +30,22 @@ function _unit_normal(E::AbstractMatrix)
     return n / norm(n)
 end
 
-# Lamé coefficients of the surface, completed by 1 for the normal.
-function _surface_lame(OM_func, u)
-    J = _tangents(OM_func, u)
-    return [[norm(view(J, :, α)) for α in axes(J, 2)]; one(eltype(J))]
-end
+# Lamé coefficients of the surface, completed by 1 for the normal, from the
+# tangent vectors `J`.
+_lame_of_tangents(J) = [[norm(view(J, :, α)) for α in axes(J, 2)]; one(eltype(J))]
+_surface_lame(OM_func::F, u) where {F} = _lame_of_tangents(_tangents(OM_func, u))
 
 # The orthonormal frame `(𝐞_α, 𝐧)` as columns, in Cartesian components.
-function _surface_frame(OM_func, u)
-    J = _tangents(OM_func, u)
+function _frame_of_tangents(J)
     E = reduce(hcat, [view(J, :, α) / norm(view(J, :, α)) for α in axes(J, 2)])
     return hcat(E, _unit_normal(E))
 end
+_surface_frame(OM_func::F, u) where {F} = _frame_of_tangents(_tangents(OM_func, u))
 
 # The second fundamental form in natural covariant components,
-# `b_αβ = 𝐧 ⋅ ∂_α ∂_β OM`.
-function _second_form(OM_func, u)
-    n = _surface_frame(OM_func, u)[:, end]
+# `b_αβ = 𝐧 ⋅ ∂_α ∂_β OM`, with the tangent vectors `J` at `u`.
+function _second_form(OM_func::F, u, J = _tangents(OM_func, u)) where {F}
+    n = _frame_of_tangents(J)[:, end]
     H = _second_derivatives(OM_func, u)
     return [transpose(n) * view(H, :, α, β) for α in axes(H, 2), β in axes(H, 3)]
 end
@@ -53,12 +55,13 @@ end
 # symbols `Γᵞ_αβ` of the induced metric, `Γ[α, β, dim] = b_αβ` (Gauss) and
 # `Γ[α, dim, γ] = -b_α^γ = -b_αγ / χ_γ²` (Weingarten, the metric being
 # diagonal).
-function _gauss_weingarten(OM_func, u)
+function _gauss_weingarten(OM_func::F, u) where {F}
     m = length(u)
     dim = m + 1
-    χ = _surface_lame(OM_func, u)
+    J = _tangents(OM_func, u)
+    χ = _lame_of_tangents(J)
     ∂χ = ForwardDiff.jacobian(v -> _surface_lame(OM_func, v)[1:m], u)
-    b = _second_form(OM_func, u)
+    b = _second_form(OM_func, u, J)
     T = promote_type(eltype(∂χ), eltype(b))
     Γ = zeros(T, m, dim, dim)
     Γ[:, 1:m, 1:m] .= _christoffel_orthogonal(χ[1:m], ∂χ)
