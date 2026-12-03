@@ -173,3 +173,10 @@ end
         @test maximum(abs, (s - Diagonal(diag(s))) .- (1 .- I(6)) / 2) < tol
     end
 end
+
+@testset "a class without a random law is refused" begin
+    # These looped without end between `rand` and the sampler of the type.
+    @test_throws ArgumentError rand(_rt_rng, Tens{3, 3})
+    @test_throws ArgumentError rand(_rt_rng, TensOrtho)
+    @test_throws ArgumentError rand(Tens{1, 3})
+end

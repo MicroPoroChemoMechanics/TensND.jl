@@ -219,3 +219,19 @@
     end
 
 end
+
+@testset "Christoffel symbols: a parameter of the position vector carries the derivative" begin
+    # Coordinates (θ, ϕ, ρ) with the radius r = ρᵖ: the metric is
+    # diag(ρ²ᵖ, ρ²ᵖ sin²θ, p² ρ²ᵖ⁻²), whence Γ^ρ_ρρ = (p − 1)/ρ, Γ^ρ_θθ = −ρ/p,
+    # Γ^θ_θρ = p/ρ, differentiated in p.
+    position(x, p) = x[3]^p * [sin(x[1]) * cos(x[2]), sin(x[1]) * sin(x[2]), cos(x[1])]
+    x₀, p₀ = [0.7, 0.4, 1.6], 1.3
+    Γ(p) = christoffel(CoordinateSystem(x -> position(x, p), 3), x₀)
+    ρ = x₀[3]
+    @test Γ(p₀)[3, 3, 3] ≈ (p₀ - 1) / ρ && Γ(p₀)[1, 1, 3] ≈ -ρ / p₀ && Γ(p₀)[1, 3, 1] ≈ p₀ / ρ
+    dΓ = ForwardDiff.derivative(Γ, p₀)
+    @test dΓ[3, 3, 3] ≈ 1 / ρ rtol = 1.0e-12
+    @test dΓ[1, 1, 3] ≈ ρ / p₀^2 rtol = 1.0e-12
+    @test dΓ[1, 3, 1] ≈ 1 / ρ rtol = 1.0e-12
+    @test dΓ[2, 2, 1] ≈ 0 atol = 1.0e-12       # Γ^θ_ϕϕ = −sin θ cos θ, independent of p
+end

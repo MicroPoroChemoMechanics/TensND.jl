@@ -125,3 +125,15 @@ end
     @test frame_from_axis((0.0, 0.0, 2.0); T = typeof(θ)) isa CanonicalBasis{3, typeof(θ)}
     @test frame_from_axis((0.0, 1.0, 1.0); T = typeof(θ)) isa RotatedBasis
 end
+
+import Symbolics
+
+@testset "canonical basis of a symbolic real type" begin
+    # `Symbolics.Num <: Real`: it is its exact 0 and 1 that the canonical basis
+    # carries, as for any symbolic type.
+    Symbolics.@variables ϑ
+    @test canonical_eltype(typeof(ϑ)) === typeof(ϑ)
+    @test euler_basis((0 * ϑ, 0 * ϑ, 0 * ϑ)) isa CanonicalBasis{3, typeof(ϑ)}
+    @test canonical_eltype(Rational{Int}) === Float64 && canonical_eltype(BigFloat) === Float64
+    @test canonical_eltype(typeof(ForwardDiff.Dual(1.0, 1.0))) === Float64
+end

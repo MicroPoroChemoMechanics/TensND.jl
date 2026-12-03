@@ -128,22 +128,30 @@ tensor_function(f::F, t::TensISO{order, dim}) where {F, order, dim} = TensISO{di
 tensor_function(f::F, t::TensCubic) where {F} = TensCubic(map(f, get_data(t))..., frame(t))
 
 # A major-symmetric TI tensor: the projectors of ℓ₅ and ℓ₆ are orthogonal to the
-# others, and (ℓ₁, ℓ₂, ℓ₃) is the symmetric 2×2 matrix [ℓ₁ ℓ₃; ℓ₃ ℓ₂] on the two
-# coupled ones. With its eigenvalues λ±, f of that matrix is
-#   (f(λ₊) + f(λ₋))/2 𝟏 + (f(λ₊) − f(λ₋))/(λ₊ − λ₋) (M − tr(M)/2 𝟏),
-# whose second term has the limit f′ when the eigenvalues meet: a comparison,
-# made on numbers; a symbolic matrix is taken with distinct eigenvalues.
+# others, and (ℓ₁, ℓ₂, ℓ₃) is the symmetric 2×2 matrix M = [ℓ₁ ℓ₃; ℓ₃ ℓ₂] on the
+# two coupled ones. With m = tr(M)/2 and its eigenvalues m ± r,
+#   f(M) = μ 𝟏 + s (M − m 𝟏),   μ = (f(m + r) + f(m − r))/2,   s = (f(m + r) − f(m − r))/(2r).
 function tensor_function(f::F, t::TensTI{4, T, 5}) where {F, T}
     ℓ₁, ℓ₂, ℓ₃, _, ℓ₅, ℓ₆ = walpole_coeffs(t)
     m, δ = (ℓ₁ + ℓ₂) / 2, (ℓ₁ - ℓ₂) / 2
-    r = sqrt(δ^2 + ℓ₃^2)
-    f₊, f₋ = f(m + r), f(m - r)
-    slope = _block_slope(Val(is_hard_numeric(typeof(r))), f, f₊, f₋, m, r)
-    return TensTI{4}((f₊ + f₋) / 2 + slope * δ, (f₊ + f₋) / 2 - slope * δ, slope * ℓ₃, f(ℓ₅), f(ℓ₆), axis(t))
+    r² = δ^2 + ℓ₃^2
+    μ, s = _block_function(Val(is_hard_numeric(typeof(r²))), f, m, r²)
+    return TensTI{4}(μ + s * δ, μ - s * δ, s * ℓ₃, f(ℓ₅), f(ℓ₆), axis(t))
 end
-_block_slope(::Val{false}, f, f₊, f₋, m, r) = (f₊ - f₋) / (2 * r)
-_block_slope(::Val{true}, f::F, f₊, f₋, m, r) where {F} =
-    abs(r) ≤ _DIVDIFF_RTOL * abs(m) ? ForwardDiff.derivative(f, m) : (f₊ - f₋) / (2 * r)
+_block_function(::Val{false}, f::F, m, r²) where {F} = _block_function_distinct(f, m, sqrt(r²))
+_block_function_distinct(f::F, m, r) where {F} = (f₊ = f(m + r); f₋ = f(m - r); ((f₊ + f₋) / 2, (f₊ - f₋) / (2 * r)))
+# μ and s are even in r, hence functions of r² = δ² + ℓ₃², regular where the
+# eigenvalues meet:  μ = f(m) + f″(m) r²/2 + O(r⁴),  s = f′(m) + f‴(m) r²/6 + O(r⁴).
+# Near r = 0 the divided difference loses its digits and √r² has no derivative:
+# the expansion is taken there, a comparison made on numbers (a symbolic block
+# is taken with distinct eigenvalues).
+function _block_function(::Val{true}, f::F, m, r²) where {F}
+    abs(r²) ≤ _DIVDIFF_RTOL^2 * abs2(m) || return _block_function_distinct(f, m, sqrt(r²))
+    f′ = x -> ForwardDiff.derivative(f, x)
+    f″ = x -> ForwardDiff.derivative(f′, x)
+    f‴ = x -> ForwardDiff.derivative(f″, x)
+    return (f(m) + f″(m) * r² / 2, f′(m) + f‴(m) * r² / 6)
+end
 
 # ── The distances ─────────────────────────────────────────────────────────────
 

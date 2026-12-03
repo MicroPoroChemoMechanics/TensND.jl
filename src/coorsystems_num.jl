@@ -96,11 +96,14 @@ function _christoffel_from_OM(OM_func::Function, x::AbstractVector{T}) where {T}
     # Metric and its inverse at x
     g = J' * J
     ginv = inv(g)
-    Γ = zeros(T, dim, dim, dim)
+    # The position vector may capture a parameter that carries a derivative:
+    # the element type is that of the metric, not that of the point.
+    Tg = promote_type(eltype(ginv), eltype(dg))
+    Γ = zeros(Tg, dim, dim, dim)
     for i in 1:dim, j in 1:dim, k in 1:dim
         # Γᵏᵢⱼ = ½ gᵏˡ (∂ᵢgⱼₗ + ∂ⱼgᵢₗ - ∂ₗgᵢⱼ)
         #       = ½ gᵏˡ (dg[l,j,i] + dg[l,i,j] - dg[j,i,l])
-        val = zero(T)
+        val = zero(Tg)
         for l in 1:dim
             val += ginv[k, l] * (dg[l, j, i] + dg[l, i, j] - dg[j, i, l])
         end

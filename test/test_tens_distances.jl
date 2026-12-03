@@ -252,3 +252,29 @@ end
     Ki, _ = closest_tensor(Tens(a), :ISO; distance = LogEuclideanDistance())
     @test only(get_data(Ki)) ≈ sqrt(det(a))                              # the geometric mean of the eigenvalues
 end
+
+@testset "function of a TI tensor whose coupled block is spherical" begin
+    axis = (0.0, 0.0, 1.0)
+    coeffs(t) = collect(TensND.walpole_coeffs(t))[[1, 2, 3]]
+    # M = [4 + x  y; y  4] at x = y = 0, where its two eigenvalues meet:
+    # log M = log(4) 𝟏 + (M − 4 𝟏)/4 − (M − 4 𝟏)²/32 + …
+    along_δ(x) = coeffs(tensor_function(log, TensTI{4}(4 + x, 4.0, 0.0, 3.0, 5.0, axis)))
+    along_ℓ₃(y) = coeffs(tensor_function(log, TensTI{4}(4.0, 4.0, y, 3.0, 5.0, axis)))
+    @test along_δ(0.0) ≈ [log(4), log(4), 0]
+    @test ForwardDiff.derivative(along_δ, 0.0) ≈ [1 / 4, 0, 0] atol = 1.0e-14
+    @test ForwardDiff.derivative(along_ℓ₃, 0.0) ≈ [0, 0, 1 / 4] atol = 1.0e-14
+    second(g) = ForwardDiff.derivative(x -> ForwardDiff.derivative(g, x), 0.0)
+    @test second(along_δ) ≈ [-1 / 16, 0, 0] atol = 1.0e-14
+    @test second(along_ℓ₃) ≈ [-1 / 16, -1 / 16, 0] atol = 1.0e-14
+    # The same derivatives by the general path, on the tensor as an array.
+    generic(x) = get_array(tensor_function(log, Tens(get_array(TensTI{4}(4 + x, 4.0, 2x, 3.0, 5.0, axis)))))
+    structured(x) = get_array(tensor_function(log, TensTI{4}(4 + x, 4.0, 2x, 3.0, 5.0, axis)))
+    @test ForwardDiff.derivative(structured, 0.0) ≈ ForwardDiff.derivative(generic, 0.0) atol = 1.0e-13
+    # Continuity across the switch between the expansion and the divided difference.
+    for r in (0.5e-6, 2.0e-6) .* 4
+        μ = (log(4 + r) + log(4 - r)) / 2
+        s = (log1p(r / 4) - log1p(-r / 4)) / (2r)
+        @test along_ℓ₃(r) ≈ [μ, μ, s * r] rtol = 1.0e-14
+    end
+    @test @inferred(tensor_function(log, TensTI{4}(4.0, 4.0, 0.0, 3.0, 5.0, axis))) isa TensTI{4, Float64, 5}
+end

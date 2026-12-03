@@ -718,8 +718,9 @@ julia> canonical_eltype(Int)
 Float64
 ```
 """
-canonical_eltype(::Type{T}) where {T <: Real} = Float64
-canonical_eltype(::Type{T}) where {T <: Number} = T
+canonical_eltype(::Type{T}) where {T <: Number} = _canonical_eltype(Val(is_hard_numeric(T)), T)
+_canonical_eltype(::Val{true}, ::Type) = Float64
+_canonical_eltype(::Val{false}, ::Type{T}) where {T} = T
 
 """
     permute_basis(ℬ, σ; negate = dim) -> RotatedBasis
