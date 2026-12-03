@@ -79,7 +79,7 @@ function components(
         ℬ = get_basis(t)
         g_or_G = ntuple(i -> isequal(get_var(t, i), var[i]) ? I : metric(ℬ, var[i]), order)
         for ind in CartesianIndices(m)
-            m[ind] *= prod([g_or_G[i][ind[i], ind[i]] for i in 1:order])
+            m[ind] *= prod(ntuple(i -> g_or_G[i][ind[i], ind[i]], Val(order)))
         end
         return m
     end
