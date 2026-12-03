@@ -185,10 +185,7 @@ function ∂(f::Function, i::Integer, CS::_PointwiseSystem{dim, T}, x₀::Abstra
 end
 
 # A scalar field: the plain partial derivative, no Christoffel correction.
-function _∂(::Number, f_arr, i, CS, x₀)
-    Jac = ForwardDiff.jacobian(x -> [f_arr(x)], collect(x₀))
-    return Jac[1, i]
-end
+_∂(::Number, f_arr::F, i, CS, x₀) where {F} = ForwardDiff.gradient(f_arr, collect(x₀))[i]
 
 _∂(val::AbstractArray, f_arr, i, CS, x₀) = _covariant_derivative(_covariant_data(val, f_arr, CS, x₀), i, size(val))
 
@@ -302,9 +299,9 @@ end
 
 # The components along the directions of differentiation; on a submanifold the
 # normal one vanishes.
-function _grad_at(::Number, f_arr, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {dim}
-    Jac = ForwardDiff.jacobian(x -> [f_arr(x)], collect(x₀))
-    return [i ≤ nderiv(CS) ? Jac[1, i] / χ[i] : zero(ET) for i in 1:dim]
+function _grad_at(::Number, f_arr::F, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {F, dim}
+    ∇f = ForwardDiff.gradient(f_arr, collect(x₀))
+    return [i ≤ nderiv(CS) ? ∇f[i] / χ[i] : zero(ET) for i in 1:dim]
 end
 
 function _grad_at(val::AbstractArray, f_arr, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {dim}
