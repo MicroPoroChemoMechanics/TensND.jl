@@ -52,7 +52,7 @@ function main(argv)
     runs = [one_process() for _ in 1:o["runs"]]
     medians = Dict(k => median(r[k] for r in runs) for k in keys(first(runs)))
     for k in sort!(collect(keys(medians)); by = k -> (k != "load", k))
-        println(rpad(k, 26), round(medians[k]; digits = 2), " s")
+        println(rpad(k, 26), round(medians[k]; digits = 3), " s")
     end
     isempty(o["out"]) || write(o["out"], JSON.json(Dict("runs" => o["runs"], "seconds" => medians)))
     return 0
