@@ -96,7 +96,8 @@ for (name, CS) in charts
 
     check("∇²f = divergence(grad f)", name, laplacian(f, CS) - divergence(grad(f, CS), CS))
     check("∇²f = tr(hess f)", name, laplacian(f, CS) - tr(hess(f, CS)))
-    check("hess f symmetric", name, get_array(hess(f, CS)) - transpose(get_array(hess(f, CS))))
+    H = canonical_components(hess(f, CS))       # not `get_array`: mixed variances in a skew basis
+    check("hess f symmetric", name, H - transpose(H))
     check("grad(fg) = f grad g + g grad f", name, grad(f * g, CS) - (f * grad(g, CS) + g * grad(f, CS)))
     check("∇²(fg) = f∇²g + 2∇f·∇g + g∇²f", name,
         laplacian(f * g, CS) - (f * laplacian(g, CS) + 2 * (grad(f, CS) ⋅ grad(g, CS)) + g * laplacian(f, CS)))

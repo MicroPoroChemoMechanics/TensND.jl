@@ -11,8 +11,8 @@ EditURL = "../../../../scripts/10_symbolic_operators.jl"
 
     **Tutorials**: [Christoffel symbols](@ref tut-christoffel) · [Differential operators, numerically](@ref tut-numerical-operators) · [Classical identities of the differential operators](@ref tut-operator-identities) · [The operators in the classical systems](@ref tut-operators-catalog) · [Differentiation and interoperability](@ref tut-ad-interop) · [Performance of the structured types](@ref tut-performance) · [The elastic sphere, solved symbolically](@ref tut-sphere-problems)
 
-The five operators of [Curvilinear differential calculus](@ref th-curvilinear)
-— `grad`, `symgrad`, `divergence`, `laplacian`, `hess` — applied in polar, cylindrical
+The operators of [Curvilinear differential calculus](@ref th-curvilinear)
+— `grad`, `symgrad`, `divergence`, `curl`, `laplacian`, `hess` — applied in polar, cylindrical
 and spherical coordinates, with exact SymPy derivatives. The results are
 closed-form expressions, valid everywhere, not values at a point.
 
@@ -22,7 +22,8 @@ The definitions, once:
 \begin{aligned}
 \mathrm{grad}(t)&=\sum_i\partial_i t\otimes\underline{a}^i,\\
 \mathrm{grad}^{\mathrm{s}}(t)&=\sum_i\partial_i t\stackrel{s}{\otimes}\underline{a}^i,\\
-\mathrm{div}(t)&=\sum_i\partial_i t\cdot\underline{a}^i .
+\mathrm{div}(t)&=\sum_i\partial_i t\cdot\underline{a}^i,\\
+\underline{\mathrm{curl}}\,\underline{v}&=-\boldsymbol{\varepsilon}:\mathrm{grad}\,\underline{v} .
 \end{aligned}
 ```
 
@@ -108,6 +109,26 @@ Read off the hoop component:
 
 ````@example symbolic_operators
 get_array(𝛆)[2, 2]
+````
+
+## Cylindrical coordinates: the curl of two swirling flows
+
+The curl is twice the local rotation of a field
+([The curl](@ref th-curl)). A rigid rotation of angular velocity ``\omega``
+about ``\underline{e}_z``, ``\underline{v}=\omega\,r\,\underline{e}_\theta``,
+has the curl ``2\omega\,\underline{e}_z`` everywhere:
+
+````@example symbolic_operators
+ω = symbols("ω", real = true)
+tsimplify(curl(ω * rc * 𝐞ᶿᶜ))
+````
+
+The vortex ``\underline{v}=\underline{e}_\theta/r`` also turns about the axis,
+yet its curl vanishes off the axis: each element of fluid travels round the
+circle without rotating on itself.
+
+````@example symbolic_operators
+tsimplify(curl(𝐞ᶿᶜ / rc))
 ````
 
 ## Spherical coordinates
