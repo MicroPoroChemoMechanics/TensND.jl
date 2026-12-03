@@ -81,7 +81,7 @@ end
 Compute Christoffel symbols from position vector function `OM` via nested AD.
 `OM_func(x)` returns a vector of Cartesian coordinates.
 """
-function _christoffel_from_OM(OM_func::Function, x::AbstractVector{T}) where {T}
+function _christoffel_from_OM(OM_func::F, x::AbstractVector) where {F}
     dim = length(x)
     # Jacobian J[α,i] = ∂OM[α]/∂x[i]
     J = ForwardDiff.jacobian(OM_func, x)
@@ -93,16 +93,17 @@ function _christoffel_from_OM(OM_func::Function, x::AbstractVector{T}) where {T}
     #   dg[a,b,c] = ∂g[a,b]/∂x[c]
     # (column-major: vec(g)[(b-1)*dim+a] = g[a,b], so dg_flat[(b-1)*dim+a, c] = ∂g[a,b]/∂x[c])
     dg = reshape(ForwardDiff.jacobian(y -> vec(g_func(y)), x), dim, dim, dim)
-    # Metric and its inverse at x
-    g = J' * J
-    ginv = inv(g)
-    # The position vector may capture a parameter that carries a derivative:
-    # the element type is that of the metric, not that of the point.
+    return _christoffel_from_metric(inv(J' * J), dg)
+end
+
+# Γᵏᵢⱼ = ½ gᵏˡ (∂ᵢgⱼₗ + ∂ⱼgᵢₗ − ∂ₗgᵢⱼ), from the inverse metric and
+# dg[a, b, c] = ∂g[a, b]/∂x[c]. The position vector may capture a parameter that carries a derivative: the
+# element type is that of the metric, not that of the point.
+function _christoffel_from_metric(ginv::AbstractMatrix, dg::AbstractArray{<:Any, 3})
+    dim = size(ginv, 1)
     Tg = promote_type(eltype(ginv), eltype(dg))
     Γ = zeros(Tg, dim, dim, dim)
     for i in 1:dim, j in 1:dim, k in 1:dim
-        # Γᵏᵢⱼ = ½ gᵏˡ (∂ᵢgⱼₗ + ∂ⱼgᵢₗ - ∂ₗgᵢⱼ)
-        #       = ½ gᵏˡ (dg[l,j,i] + dg[l,i,j] - dg[j,i,l])
         val = zero(Tg)
         for l in 1:dim
             val += ginv[k, l] * (dg[l, j, i] + dg[l, i, j] - dg[j, i, l])
