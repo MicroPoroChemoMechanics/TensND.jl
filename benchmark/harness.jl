@@ -199,6 +199,28 @@ function run_suite(cases; shuffle::Bool = false, kw...)
 end
 
 """
+    prime_suite()
+
+Run every case of the registry once, whatever the selection, before anything is
+timed. The cost of a dynamic dispatch depends on what the process has compiled
+so far: timed in the middle of the compilation of the suite, a case would not
+have the same time alone, in a group, or in the second pass of a full run.
+"""
+function prime_suite()
+    work = WORK[]
+    t₀ = time()
+    for c in REGISTRY
+        c.skip_if() && continue
+        ctx = c.setup()
+        c.checksum(c.body(ctx))
+        work.counting(() -> c.body(ctx))
+    end
+    work.reset()
+    @printf("every case run once in %.0f s\n", time() - t₀)
+    return nothing
+end
+
+"""
     verify_suite(cases) -> Dict{String, Any}
 
 The checksums alone, one call per case and no timing.

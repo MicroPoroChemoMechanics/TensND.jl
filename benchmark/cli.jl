@@ -16,6 +16,10 @@
 #    (default)       every selected case on the full budget; with
 #                    --repeat-suite=2 the noise of the run is measured too.
 #
+#  Before any timing, every case of the suite is run once, whatever the
+#  selection (`prime_suite`): a case then has the same time alone or in a full
+#  run.
+#
 #  The reference is the latest entry of the history recorded on this machine
 #  (history/<machine>/<version>-<commit>.json), unless --baseline names a file.
 #  --record adds the run to the history; it runs the suite twice and refuses a
@@ -182,6 +186,7 @@ function bench_main(argv; package::Module, root::AbstractString, tracked = Strin
         (warmups = o["warmups"], samples = o["samples"], seconds = o["seconds"])
     repeats = o["record"] ? max(o["repeat-suite"], 2) : o["repeat-suite"]
 
+    prime_suite()
     results = run_suite(cases; shuffle = o["shuffle"], settings...)
     noise = comparable ? Float64(ref["noise"]) : 0.0
     if repeats > 1
