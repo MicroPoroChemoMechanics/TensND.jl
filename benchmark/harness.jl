@@ -413,7 +413,8 @@ function compare(results, ref; gate::Symbol = :bitwise, noise::Float64 = 0.0, to
         dt = _percent(n["time_ns_min"], r["time_ns_min"])
         da = _percent(n["alloc_bytes_min"], r["alloc_bytes_min"])
         threshold = max(base, 3 * get(n, "spread", 0.0), 3 * get(r, "spread", 0.0))
-        is_moved = comparable && abs(dt) / 100 > threshold
+        # Under a nanosecond of difference the timer decides, not the code.
+        is_moved = comparable && abs(dt) / 100 > threshold && abs(n["time_ns_min"] - r["time_ns_min"]) > 1
         moved += is_moved
         ctrlfail += is_moved && n["control"]
         note = !is_moved ? "" : @sprintf("  %s (threshold %.0f %%)", n["control"] ? "CONTROL MOVED" : dt < 0 ? "faster" : "SLOWER", 100 * threshold)
