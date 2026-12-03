@@ -311,7 +311,7 @@ dimension 3,
 \delta_j^l & \delta_j^m & \delta_j^n\\
 \delta_k^l & \delta_k^m & \delta_k^n
 \end{bmatrix} .
-\tag{ε1}
+\tag{$\varepsilon$1}
 ```
 
 Summing over one, two and three pairs of indices then gives
@@ -322,7 +322,7 @@ Summing over one, two and three pairs of indices then gives
 \varepsilon_{ijk}\,\varepsilon^{ijn}=2\,\delta_k^n ,
 \qquad
 \varepsilon_{ijk}\,\varepsilon^{ijk}=6 .
-\tag{ε2}
+\tag{$\varepsilon$2}
 ```
 
 ``V`` cancels in the product, so these hold in any basis, and the permutation
