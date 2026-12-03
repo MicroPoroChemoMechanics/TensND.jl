@@ -190,20 +190,24 @@ function _∂(::Number, f_arr, i, CS, x₀)
     return Jac[1, i]
 end
 
-function _∂(val::AbstractArray, f_arr, i, CS, x₀)
-    χ₀ = _χ_func(CS)(x₀)
+_∂(val::AbstractArray, f_arr, i, CS, x₀) = _covariant_derivative(_covariant_data(val, f_arr, CS, x₀), i, size(val))
+
+# What the covariant derivatives of an array field share at a point, whatever
+# the direction: the Jacobian of its natural contravariant components
+# t_nat = t_phys / (χᵢ₁ ⋯ χᵢₙ), one column per direction, these components, the
+# Christoffel symbols and the products χᵢ₁ ⋯ χᵢₙ. `grad` and `divergence` take
+# every direction from one of these.
+function _covariant_data(val::AbstractArray, f_arr::F, CS, x₀) where {F}
+    χ = _χ_func(CS)
     order = ndims(val)
-    # Convert to natural contravariant components: t_nat = t_phys / (χᵢ₁ ⋯ χᵢₙ)
-    f_nat = x -> f_arr(x) ./ _χ_outer(_χ_func(CS)(x), order)
-    Jac_nat = ForwardDiff.jacobian(x -> vec(f_nat(x)), collect(x₀))
-    ∂_nat = reshape(Jac_nat[:, i], size(val))
-    # Christoffel correction in natural contravariant frame
-    val_nat = val ./ _χ_outer(χ₀, order)
-    Γᵢ = _Γ_func(CS)(x₀)[i, :, :]
-    correction_nat = _apply_christoffel(Array(val_nat), Γᵢ)
-    # Convert back to physical (normalized) components
-    return (∂_nat .+ correction_nat) .* _χ_outer(χ₀, order)
+    scale = _χ_outer(χ(x₀), order)
+    Jac = ForwardDiff.jacobian(x -> vec(f_arr(x) ./ _χ_outer(χ(x), order)), collect(x₀))
+    return (; Jac, val_nat = Array(val ./ scale), Γ = _Γ_func(CS)(x₀), scale)
 end
+
+# ∇ᵢt in physical components: the partial derivative and the Christoffel
+# correction in the natural frame, brought back to the normalized one.
+_covariant_derivative(d, i, sz) = (reshape(d.Jac[:, i], sz) .+ _apply_christoffel(d.val_nat, d.Γ[i, :, :])) .* d.scale
 
 # ─────────────────────────────────────────────────────────────────
 # Point-wise basis accessors (the exact geometry stores them as fields)
@@ -306,8 +310,9 @@ end
 function _grad_at(val::AbstractArray, f_arr, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {dim}
     order = ndims(val)
     result = zeros(ET, size(val)..., dim)
+    d = _covariant_data(val, f_arr, CS, x₀)
     for i in 1:nderiv(CS)
-        result[fill(:, order)..., i] = ∂(f_arr, i, CS, x₀) ./ χ[i]
+        result[fill(:, order)..., i] = _covariant_derivative(d, i, size(val)) ./ χ[i]
     end
     return result
 end
@@ -322,8 +327,9 @@ function _div_raw(f::Function, CS::_PointwiseSystem{dim}) where {dim}
         # Same promotion as in `_grad_raw`: the buffer holds geometry *and*
         # field, so a field carrying `Dual` numbers stays differentiable.
         result = zeros(promote_type(eltype(χ), eltype(val)), result_size...)
+        d = _covariant_data(val, f_arr, CS, x₀)
         for i in 1:nderiv(CS)
-            cov_∂ = ∂(f_arr, i, CS, x₀)
+            cov_∂ = _covariant_derivative(d, i, size(val))
             sl = selectdim(cov_∂, order, i)
             result .+= sl ./ χ[i]
         end
