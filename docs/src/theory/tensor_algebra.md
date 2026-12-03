@@ -15,8 +15,10 @@ algebraic identities follow the
 algebra.
 
 Components below are written in an orthonormal frame ``(\underline{e}_i)`` so
-that index position carries no extra information; the general, variance-aware
-statement is on [Bases and variance](@ref th-bases-variance).
+that index position carries no extra information, except in
+[Cross product and orientation](@ref th-cross-product), written in any basis;
+the general, variance-aware statement is on
+[Bases and variance](@ref th-bases-variance).
 
 ## Tensor products
 
@@ -161,37 +163,99 @@ have a zero skew part in each pair.
 
 ## [Cross product and orientation](@id th-cross-product)
 
-In dimension ``d``, the Levi-Civita tensor ``\boldsymbol{\varepsilon}`` is the
-order-``d`` tensor whose components in an orthonormal **direct** frame are the
-permutation symbol ``\bar{\varepsilon}_{i_1\ldots i_d}``: ``1`` on an even
-permutation of ``(1,\ldots,d)``, ``-1`` on an odd one, ``0`` otherwise. Applied to
-``d`` vectors it gives their **mixed product**, the signed volume of the
-parallelotope they span,
+Mixed products, cross products and the curl measure oriented volumes. They all
+rest on one tensor, the Levi-Civita tensor, whose components in a direct
+orthonormal frame form the permutation symbol. The symbol and the tensor are
+two different objects, and this section keeps them apart.
+
+### [The permutation symbol and the Levi-Civita tensor](@id th-levi-civita)
+
+The **permutation symbol** ``\bar{\varepsilon}_{i_1\ldots i_d}`` is ``1`` when
+``(i_1,\ldots,i_d)`` is an even permutation of ``(1,\ldots,d)``, ``-1`` when it is
+an odd one, ``0`` when two indices coincide. Writing ``\underline{\delta}_i`` for
+the column of ``\mathbb{R}^d`` with a ``1`` in row ``i``, it is a determinant:
 
 ```math
-[\underline{u}_1,\ldots,\underline{u}_d]
-=\varepsilon_{i_1\ldots i_d}\,u_1^{i_1}\cdots u_d^{i_d}
-=\det\bigl[\underline{u}_1\ \cdots\ \underline{u}_d\bigr]
-\quad\text{(orthonormal direct frame)} .
+\bar{\varepsilon}_{i_1\ldots i_d}
+=\det\bigl[\underline{\delta}_{i_1}\ \cdots\ \underline{\delta}_{i_d}\bigr] ,
 ```
 
-### In any basis
+since permuting the columns of the identity matrix multiplies its determinant
+by the sign of the permutation, and a repeated column makes it vanish. The
+symbol is a table of numbers, the same in every basis. It is **not a tensor**:
+the components of a tensor change with the basis they are read in, and the
+symbol does not.
 
-In a basis ``(\underline{g}_i)`` the components of ``\boldsymbol{\varepsilon}`` are
-the mixed products of the basis vectors,
-``\varepsilon_{i_1\ldots i_d}=[\underline{g}_{i_1},\ldots,\underline{g}_{i_d}]=V\,\bar{\varepsilon}_{i_1\ldots i_d}``,
-where
+The tensor is defined once an orientation of space is chosen; `TensND` takes
+the canonical frame ``(\underline{e}_i)`` as direct. The **Levi-Civita tensor**
+``\boldsymbol{\varepsilon}`` is the order-``d`` tensor that maps ``d`` vectors to
+the determinant of their canonical components, their **mixed product**:
 
 ```math
-V=\det\bigl[\underline{g}_1\ \cdots\ \underline{g}_d\bigr]
+\boldsymbol{\varepsilon}(\underline{u}_1,\ldots,\underline{u}_d)
+=[\underline{u}_1,\ldots,\underline{u}_d]
+=\det\bigl[\underline{u}_1\ \cdots\ \underline{u}_d\bigr] ,
 ```
 
-is the signed volume of the basis (its **volume form**), computed from the
-canonical components of its vectors: positive for a direct basis, negative for
-an inverse one, ``\pm1`` for an orthonormal one. The mixed product of vectors
-given by their contravariant components is therefore
-``[\underline{u}_1,\ldots,\underline{u}_d]=V\det\bigl[u_k^{\,i}\bigr]``, which is
-how [`mixed_product`](@ref api-cross) computes it.
+the signed volume of the parallelotope the vectors span. It is linear in each
+vector, hence a tensor. Any direct orthonormal frame gives the same map, since
+two such frames differ by a rotation, of determinant ``1``. The tensor is also
+called the alternating or permutation tensor, or the volume form.
+
+In a basis ``(\underline{g}_i)`` of dual basis ``(\underline{g}^i)``, the
+components of ``\boldsymbol{\varepsilon}`` are its values on the basis vectors:
+
+```math
+\varepsilon_{i_1\ldots i_d}=V\,\bar{\varepsilon}_{i_1\ldots i_d},
+\qquad
+\varepsilon^{i_1\ldots i_d}=\frac{\bar{\varepsilon}_{i_1\ldots i_d}}{V},
+\qquad
+V=\det\bigl[\underline{g}_1\ \cdots\ \underline{g}_d\bigr] .
+```
+
+``V``, the determinant of the canonical components of the basis vectors, is the
+signed volume of the basis: positive for a direct basis, negative for an
+inverse one, ``\pm1`` for an orthonormal one.
+
+```@raw html
+<details class="proof"><summary>Proof</summary>
+```
+
+Let ``\boldsymbol{E}`` be the matrix whose columns are the canonical components
+of ``\underline{g}_1,\ldots,\underline{g}_d``, so that ``V=\det\boldsymbol{E}``.
+The column of ``\underline{g}_i`` is ``\boldsymbol{E}\,\underline{\delta}_i``, hence
+
+```math
+\varepsilon_{i_1\ldots i_d}
+=\det\bigl[\boldsymbol{E}\underline{\delta}_{i_1}\ \cdots\ \boldsymbol{E}\underline{\delta}_{i_d}\bigr]
+=\det\boldsymbol{E}\,\det\bigl[\underline{\delta}_{i_1}\ \cdots\ \underline{\delta}_{i_d}\bigr]
+=V\,\bar{\varepsilon}_{i_1\ldots i_d} .
+```
+
+The dual vectors satisfy ``\underline{g}^i\cdot\underline{g}_j=\delta^i_j``, so
+their columns form ``{}^{t}\boldsymbol{E}^{-1}``, of determinant ``1/V``, and the
+same computation gives ``\varepsilon^{i_1\ldots i_d}=\bar{\varepsilon}_{i_1\ldots i_d}/V``.
+
+```@raw html
+</details>
+```
+
+The components equal the symbol only in the bases of volume ``1``, the direct
+orthonormal frames among them; in an inverse orthonormal frame
+``\varepsilon_{123}=-1``. Under a change of basis of matrix ``\boldsymbol{P}``,
+``V`` becomes ``V\det\boldsymbol{P}``: this factor is what makes the components
+transform as those of a tensor, and the symbol alone, which ignores it, does not.
+
+The tensor depends on the orientation chosen: reversing it changes
+``\boldsymbol{\varepsilon}`` into ``-\boldsymbol{\varepsilon}`` and every cross
+product into its opposite. This is the sense in which physics texts call
+``\boldsymbol{\varepsilon}`` a pseudotensor and the cross product an axial vector;
+once the orientation is fixed, as here, they are an ordinary tensor and an
+ordinary vector, and every formula below holds in any basis.
+
+The mixed product of vectors given by their contravariant components is
+``[\underline{u}_1,\ldots,\underline{u}_d]=\varepsilon_{i_1\ldots i_d}\,u_1^{i_1}\cdots u_d^{i_d}=V\det\bigl[u_k^{\,i}\bigr]``,
+which is how [`mixed_product`](@ref api-cross) computes it.
 
 ### The cross product of ``d-1`` vectors
 
@@ -203,8 +267,11 @@ their cross product ``\underline{c}=\times(\underline{u}_1,\ldots,\underline{u}_
 [\underline{u}_1,\ldots,\underline{u}_{d-1},\underline{x}]
 =\underline{c}\cdot\underline{x}
 \quad\forall\,\underline{x},
-\qquad
-c_i=V\,\bar{\varepsilon}_{j_1\ldots j_{d-1}i}\,u_1^{j_1}\cdots u_{d-1}^{j_{d-1}} .
+```
+
+```math
+c_i=\varepsilon_{j_1\ldots j_{d-1}i}\,u_1^{j_1}\cdots u_{d-1}^{j_{d-1}}
+=V\,\bar{\varepsilon}_{j_1\ldots j_{d-1}i}\,u_1^{j_1}\cdots u_{d-1}^{j_{d-1}} .
 ```
 
 Its covariant components are ``V`` times the cofactors of the last column of
@@ -217,21 +284,167 @@ In dimension 3 it is the usual product of two vectors, written
 ``\underline{u}\times\underline{v}`` or ``\underline{u}\wedge\underline{v}``,
 
 ```math
-(\underline{u}\times\underline{v})_i=V\,\bar{\varepsilon}_{ijk}\,u^j\,v^k ,
+(\underline{u}\times\underline{v})_i=\varepsilon_{ijk}\,u^j\,v^k ,
 \qquad
-[\underline{u},\underline{v},\underline{w}]=(\underline{u}\times\underline{v})\cdot\underline{w} ,
+\underline{u}\times\underline{v}=\boldsymbol{\varepsilon}:(\underline{u}\otimes\underline{v}),
+\qquad
+[\underline{u},\underline{v},\underline{w}]=(\underline{u}\times\underline{v})\cdot\underline{w} .
 ```
 
-and in an orthonormal frame
-``\varepsilon_{ijk}\,\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}``,
-hence ``\varepsilon_{ijk}\,\varepsilon_{ljk}=2\,\delta_{il}``. In the plane it takes
-a single vector, ``c_1=-V\,u^2``, ``c_2=V\,u^1``: in an orthonormal direct frame,
-``\underline{u}`` turned by ``\pi/2``.
-
-The contravariant components ``\varepsilon^{ijk}=\bar{\varepsilon}_{ijk}/V`` are
-those that appear in the curl ([The curl](@ref th-curl)); in the plane,
+In the plane it takes a single vector, ``c_1=-V\,u^2``, ``c_2=V\,u^1``: in an
+orthonormal direct frame, ``\underline{u}`` turned by ``\pi/2``. There
 ``\boldsymbol{\varepsilon}`` is of order 2, ``\varepsilon_{ij}=V\,\bar{\varepsilon}_{ij}``,
-and it is the one the curl of a plane field contracts with.
+and it is the one the curl of a plane field contracts with
+([The curl](@ref th-curl)).
+
+### [Products of two Levi-Civita tensors](@id th-levi-civita-products)
+
+Every identity on cross products follows from one formula, which gives the
+product of the covariant and the contravariant components of
+``\boldsymbol{\varepsilon}`` as a determinant of Kronecker symbols. In
+dimension 3,
+
+```math
+\varepsilon_{ijk}\,\varepsilon^{lmn}
+=\det\begin{bmatrix}
+\delta_i^l & \delta_i^m & \delta_i^n\\
+\delta_j^l & \delta_j^m & \delta_j^n\\
+\delta_k^l & \delta_k^m & \delta_k^n
+\end{bmatrix} .
+\tag{$\varepsilon$1}
+```
+
+Summing over one, two and three pairs of indices then gives
+
+```math
+\varepsilon_{ijk}\,\varepsilon^{imn}=\delta_j^m\,\delta_k^n-\delta_j^n\,\delta_k^m ,
+\qquad
+\varepsilon_{ijk}\,\varepsilon^{ijn}=2\,\delta_k^n ,
+\qquad
+\varepsilon_{ijk}\,\varepsilon^{ijk}=6 .
+\tag{$\varepsilon$2}
+```
+
+``V`` cancels in the product, so these hold in any basis, and the permutation
+symbol satisfies them too:
+``\bar{\varepsilon}_{ijk}\,\bar{\varepsilon}_{lmn}=\varepsilon_{ijk}\,\varepsilon^{lmn}``.
+In tensor form, the first two of (ε2) read
+``\boldsymbol{\varepsilon}\cdot\boldsymbol{\varepsilon}=2\,(\boldsymbol{1}\boxtimes\boldsymbol{1}-\mathbb{I})``
+and ``\boldsymbol{\varepsilon}:\boldsymbol{\varepsilon}=2\,\boldsymbol{1}``, with
+``\mathbb{I}=\boldsymbol{1}\stackrel{s}{\boxtimes}\boldsymbol{1}``.
+
+```@raw html
+<details class="proof"><summary>Proof</summary>
+```
+
+With ``\boldsymbol{E}`` the matrix of the canonical components of the basis, as
+above, the columns of ``\boldsymbol{A}=[\underline{g}_i\ \underline{g}_j\ \underline{g}_k]``
+and ``\boldsymbol{B}=[\underline{g}^l\ \underline{g}^m\ \underline{g}^n]`` are
+canonical components, and by definition of ``\boldsymbol{\varepsilon}``,
+``\varepsilon_{ijk}=\det\boldsymbol{A}`` and ``\varepsilon^{lmn}=\det\boldsymbol{B}``.
+A matrix and its transpose have the same determinant, and the determinant of a
+product is the product of the determinants:
+
+```math
+\varepsilon_{ijk}\,\varepsilon^{lmn}
+=\det{}^{t}\!\boldsymbol{A}\,\det\boldsymbol{B}
+=\det\bigl({}^{t}\!\boldsymbol{A}\,\boldsymbol{B}\bigr) .
+```
+
+The entries of ``{}^{t}\!\boldsymbol{A}\,\boldsymbol{B}`` are scalar products of
+a basis vector and a dual vector, such as
+``\underline{g}_i\cdot\underline{g}^l=\delta_i^l``: this is (ε1).
+
+For (ε2), set ``l=i`` and expand the determinant along its first row, with
+``\delta_i^i=3`` and ``\delta_i^m\,\delta_j^i=\delta_j^m``:
+
+```math
+\begin{aligned}
+\varepsilon_{ijk}\,\varepsilon^{imn}
+&=\delta_i^i\bigl(\delta_j^m\delta_k^n-\delta_j^n\delta_k^m\bigr)
+-\delta_i^m\bigl(\delta_j^i\delta_k^n-\delta_j^n\delta_k^i\bigr)
++\delta_i^n\bigl(\delta_j^i\delta_k^m-\delta_j^m\delta_k^i\bigr)\\
+&=3\bigl(\delta_j^m\delta_k^n-\delta_j^n\delta_k^m\bigr)
+-\bigl(\delta_j^m\delta_k^n-\delta_j^n\delta_k^m\bigr)
+-\bigl(\delta_j^m\delta_k^n-\delta_j^n\delta_k^m\bigr)
+=\delta_j^m\delta_k^n-\delta_j^n\delta_k^m .
+\end{aligned}
+```
+
+Setting then ``m=j`` gives ``3\,\delta_k^n-\delta_k^n=2\,\delta_k^n``, and
+``n=k`` gives ``2\times3=6``.
+
+```@raw html
+</details>
+```
+
+The same proof holds in any dimension: ``\varepsilon_{i_1\ldots i_d}\,\varepsilon^{j_1\ldots j_d}``
+is the ``d\times d`` determinant of the ``\delta_{i_a}^{j_b}``. Expanding along a
+row as above, the ``s``-th summation over a pair of indices multiplies by ``s``
+and removes one row and one column, so that summing over ``k`` pairs leaves
+``k!`` times the determinant of the ``\delta`` of the ``d-k`` remaining pairs. In the plane,
+``\varepsilon_{ij}\,\varepsilon^{kl}=\delta_i^k\delta_j^l-\delta_i^l\delta_j^k``,
+``\varepsilon_{ij}\,\varepsilon^{il}=\delta_j^l`` and
+``\varepsilon_{ij}\,\varepsilon^{ij}=2``.
+
+From (ε2) follow, in dimension 3, the identities used throughout: the double
+cross product, the Binet–Cauchy identity, and the relation between a skew
+tensor ``\boldsymbol{w}`` and its axial vector ``\underline{\omega}``,
+
+```math
+\begin{aligned}
+\underline{u}\times(\underline{v}\times\underline{w})
+&=(\underline{u}\cdot\underline{w})\,\underline{v}-(\underline{u}\cdot\underline{v})\,\underline{w},\\
+(\underline{u}\times\underline{v})\cdot(\underline{w}\times\underline{x})
+&=(\underline{u}\cdot\underline{w})(\underline{v}\cdot\underline{x})
+-(\underline{u}\cdot\underline{x})(\underline{v}\cdot\underline{w}),\\
+\boldsymbol{w}\cdot\underline{a}=\underline{\omega}\times\underline{a}\ \ \forall\,\underline{a}
+&\iff\boldsymbol{w}=-\boldsymbol{\varepsilon}\cdot\underline{\omega}
+\iff\underline{\omega}=-\tfrac12\,\boldsymbol{\varepsilon}:\boldsymbol{w},
+\end{aligned}
+```
+
+where ``(\boldsymbol{\varepsilon}\cdot\underline{\omega})_{ik}=\varepsilon_{ikj}\,\omega^j``,
+``(\boldsymbol{\varepsilon}:\boldsymbol{w})_p=\varepsilon_{pik}\,w^{ik}`` and
+``\boldsymbol{w}`` is skew. With ``\underline{w}=\underline{u}``,
+``\underline{x}=\underline{v}``, Binet–Cauchy is Lagrange's identity,
+``\|\underline{u}\times\underline{v}\|^2=\|\underline{u}\|^2\|\underline{v}\|^2-(\underline{u}\cdot\underline{v})^2``.
+
+```@raw html
+<details class="proof"><summary>Proof</summary>
+```
+
+*Double cross product.* The contravariant components of
+``\underline{v}\times\underline{w}`` are ``\varepsilon^{klm}\,v_l\,w_m``, and
+``\varepsilon_{ijk}=\varepsilon_{kij}`` (a circular permutation is even), so by (ε2)
+
+```math
+\bigl(\underline{u}\times(\underline{v}\times\underline{w})\bigr)_i
+=\varepsilon_{kij}\,\varepsilon^{klm}\,u^j\,v_l\,w_m
+=\bigl(\delta_i^l\delta_j^m-\delta_i^m\delta_j^l\bigr)u^j\,v_l\,w_m
+=(u^j w_j)\,v_i-(u^j v_j)\,w_i .
+```
+
+*Binet–Cauchy.* In the same way,
+
+```math
+(\underline{u}\times\underline{v})\cdot(\underline{w}\times\underline{x})
+=\varepsilon_{ijk}\,u^j v^k\,\varepsilon^{ilm}\,w_l\,x_m
+=\bigl(\delta_j^l\delta_k^m-\delta_j^m\delta_k^l\bigr)u^j v^k\,w_l\,x_m
+=(u^l w_l)(v^m x_m)-(u^m x_m)(v^l w_l) .
+```
+
+*Skew tensor.* ``(\underline{\omega}\times\underline{a})_i=\varepsilon_{ijk}\,\omega^j a^k=-\varepsilon_{ikj}\,\omega^j a^k``
+for every ``\underline{a}`` means ``w_{ik}=-\varepsilon_{ikj}\,\omega^j``, that is
+``\boldsymbol{w}=-\boldsymbol{\varepsilon}\cdot\underline{\omega}``, which is skew.
+Conversely, with ``w^{ik}=-\varepsilon^{ikj}\,\omega_j`` and (ε2),
+``\varepsilon_{pik}\,w^{ik}=-\varepsilon_{ikp}\,\varepsilon^{ikj}\,\omega_j=-2\,\delta_p^j\,\omega_j=-2\,\omega_p``.
+A skew ``\boldsymbol{w}`` has three independent components, as many as
+``\underline{\omega}``, so every skew tensor is of this form.
+
+```@raw html
+</details>
+```
 
 ### The Gram determinant
 

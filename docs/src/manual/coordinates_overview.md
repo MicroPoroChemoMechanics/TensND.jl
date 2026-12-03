@@ -15,7 +15,7 @@ details.
 | to … | take | built with | it holds |
 | :--- | :--- | :--- | :--- |
 | go from coordinates to a point, and back | a **chart** | `SphericalChart()`, `ToroidalChart(a)`, … | the parameters of the system; two maps between numbers |
-| differentiate a field in the coordinates of the space | a **coordinate system** | `coorsys_spherical()` (exact), `coorsys_spherical(PointwiseGeometry)` (pointwise) | the bases, the Lamé coefficients, the Christoffel symbols and the operators `grad`, `symgrad`, `divergence`, `laplacian`, `hess` |
+| differentiate a field in the coordinates of the space | a **coordinate system** | `coorsys_spherical()` (exact), `coorsys_spherical(PointwiseGeometry)` (pointwise) | the bases, the Lamé coefficients, the Christoffel symbols and the operators `grad`, `symgrad`, `skewgrad`, `divergence`, `curl`, `laplacian`, `hess` |
 | work on a surface embedded in the space | a **submanifold** | `Submanifold(OM, coords)` (exact), `Submanifold(OM_func, dim)` (pointwise) | the tangent frame and the normal, the two fundamental forms, the same operators along the surface |
 
 ## A chart: coordinates and points

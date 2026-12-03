@@ -38,7 +38,8 @@ is a covariant component, a superscript a contravariant one. See
 | ``\underline{e}_i`` / ``\underline{e}^i`` | basis vector / dual (reciprocal) basis vector |
 | ``\underline{a}_i`` / ``\underline{a}^i`` | natural / dual natural vector of a coordinate system |
 | ``g_{ij}`` / ``g^{ij}`` | covariant / contravariant metric components |
-| ``\varepsilon_{ijk}`` | Levi-Civita symbol |
+| ``\bar{\varepsilon}_{ijk}`` | permutation symbol: ``1``, ``-1`` or ``0``, the same in every basis |
+| ``\boldsymbol{\varepsilon}``, ``\varepsilon_{ijk}`` | Levi-Civita tensor and its components, ``V\bar{\varepsilon}_{ijk}`` in a basis of volume ``V`` ([Cross product and orientation](@ref th-cross-product)) |
 
 ## Products
 

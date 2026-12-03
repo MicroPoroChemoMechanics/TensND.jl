@@ -166,7 +166,9 @@ where ``\underline{e}^\rho`` is the outward normal of the ellipsoid. Taken in
 the order of the coordinates, the triad is **left-handed**:
 ``(\underline{e}^\rho,\underline{e}^\nu,\underline{e}^\mu)`` is the
 right-handed one. The gradient, the divergence and the Laplacian do not depend
-on the orientation.
+on the orientation; the curl does, through the Levi-Civita tensor, and
+[`curl`](@ref) accounts for it with the negative volume of the natural basis
+([The curl](@ref th-curl)).
 
 [`coorsys_ellipsoidal`](@ref) returns this system;
 [`EllipsoidalChart`](@ref) is the same map between numbers.

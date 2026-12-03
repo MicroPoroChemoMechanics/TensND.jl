@@ -2,8 +2,14 @@
     levi_civita()
     levi_civita(T::Type{<:Number})
 
-Builds an Array{T,3} of Levi-Civita Symbol `ϵᵢⱼₖ = (i-j) (j-k) (k-i) / 2`, of
-element type `T`, by default [`default_number_type`](@ref)`()`.
+Builds the permutation symbol `ε̄ᵢⱼₖ = (i-j) (j-k) (k-i) / 2` of dimension 3 as an
+`Array{T,3}`, of element type `T`, by default [`default_number_type`](@ref)`()`.
+
+The symbol is a table of numbers, not a tensor. `Tens(levi_civita())` is the
+Levi-Civita tensor `ε`, whose components in the canonical basis, orthonormal and
+direct, are the symbol; in another basis of volume `V` its covariant components
+are `V ε̄ᵢⱼₖ`, which `express` and `components` return
+([The permutation symbol and the Levi-Civita tensor](@ref th-levi-civita)).
 
 # Examples
 ```jldoctest

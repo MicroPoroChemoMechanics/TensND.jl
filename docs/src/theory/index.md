@@ -13,7 +13,7 @@ flowchart TB
     end
     subgraph ANA["Analysis"]
         C["curvilinear charts<br/>Lamé, Christoffel"]
-        O["grad symgrad divergence<br/>laplacian hess"]
+        O["grad symgrad divergence<br/>curl laplacian hess"]
         M["submanifolds<br/>fundamental forms"]
         C --> O --> M
     end
@@ -80,7 +80,7 @@ describes an embedded surface rather than the whole space.
 | Page | What it adds |
 | :--- | :----------- |
 | [Notation and conventions](notation.md) | typefaces, index conventions, the dictionary from symbol to Julia operator, and the pair-wise double-contraction convention |
-| [Tensor algebra](tensor_algebra.md) | ``\otimes``, ``\stackrel{s}{\otimes}``, ``\boxtimes``, ``\stackrel{s}{\boxtimes}``, the contractions, symmetric and skew parts, the cross product and orientation, and the identities that make closed-form products possible |
+| [Tensor algebra](tensor_algebra.md) | ``\otimes``, ``\stackrel{s}{\otimes}``, ``\boxtimes``, ``\stackrel{s}{\boxtimes}``, the contractions, symmetric and skew parts, the permutation symbol and the Levi-Civita tensor, cross products and the products of two Levi-Civita tensors, and the identities that make closed-form products possible |
 | [Bases and variance](bases_variance.md) | dual basis, metric, covariant/contravariant components, and the basis-type hierarchy that fixes the cost of everything else |
 | [Kelvin–Mandel representation](kelvin_mandel.md) | the isometry onto ``6\times6`` matrices, and why its rotation matrix being orthogonal is what matters |
 | [Rotations and Euler angles](rotations.md) | the Z–Y–Z convention as implemented, ``R\stackrel{s}{\boxtimes}R``, and the degeneracies of any three-angle parametrization |
@@ -112,7 +112,7 @@ describes an embedded surface rather than the whole space.
 
 | Page | What it adds |
 | :--- | :----------- |
-| [Curvilinear differential calculus](curvilinear.md) | natural basis, Lamé coefficients, Christoffel symbols, the operators and their index placement, the curl without Christoffel symbols |
+| [Curvilinear differential calculus](curvilinear.md) | natural basis, Lamé coefficients, Christoffel symbols, the operators and their index placement, the curl and its identities, proved, and the curl without Christoffel symbols |
 | [Classical coordinate systems](classical_systems.md) | polar, cylindrical and spherical systems: charts, unit vectors, operators, Christoffel symbols |
 | [Spheroidal coordinates](spheroidal.md) | prolate and oblate systems, volume and surface elements, operators, the spheroid as a surface |
 | [Ellipsoidal coordinates](ellipsoidal.md) | confocal quadrics, the chart and its Lamé coefficients from one rational function, operators, inversion |

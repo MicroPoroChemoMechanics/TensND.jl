@@ -441,7 +441,7 @@ TensND.TensRotated{2, 3, Sym{PythonCall.Py}, SymmetricTensor{2, 3, Sym{PythonCal
        -sin(θ)        0         cos(θ)
 ```
 
-See also [`symgrad`](@ref), [`divergence`](@ref), [`laplacian`](@ref), [`hess`](@ref).
+See also [`symgrad`](@ref), [`skewgrad`](@ref), [`divergence`](@ref), [`curl`](@ref), [`laplacian`](@ref), [`hess`](@ref).
 """
 grad(t::AbstractTens{order, dim}, CS::AbstractCoorSystem{dim}) where {order, dim} =
     sum([∂(t, i, CS) ⊗ natvec(CS, i, :cont) for i in 1:nderiv(CS)])
@@ -572,7 +572,7 @@ julia> n = symbols("n", integer = true) ; simplify(laplacian(r^n * cos(n*θ)))  
 0
 ```
 
-See also [`grad`](@ref), [`divergence`](@ref), [`hess`](@ref).
+See also [`grad`](@ref), [`divergence`](@ref), [`curl`](@ref), [`hess`](@ref).
 """
 laplacian(t::AbstractTens{order, dim}, CS::AbstractCoorSystem{dim}) where {order, dim} =
     divergence(grad(t, CS), CS)

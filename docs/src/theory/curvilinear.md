@@ -148,15 +148,14 @@ w_{ij}=\tfrac12\bigl(\partial_jv_i-\partial_iv_j\bigr)
 In dimension 3, a skew tensor has three independent components and acts as a
 cross product: there is a single vector ``\underline{\omega}`` such that
 ``\boldsymbol{w}\cdot\underline{a}=\underline{\omega}\times\underline{a}``
-for every ``\underline{a}``. With the Levi-Civita tensor
-``\boldsymbol{\varepsilon}`` (see [Cross product and orientation](@ref th-cross-product)),
-``(\underline{\omega}\times\underline{a})_i=\varepsilon_{ijk}\,\omega_j\,a_k``
-gives ``w_{ik}=\varepsilon_{ijk}\,\omega_j``, and the contraction identity
-``\varepsilon_{pik}\,\varepsilon_{ijk}=-2\,\delta_{pj}`` inverts it into
+for every ``\underline{a}``, its **axial vector**,
 ``\underline{\omega}=-\tfrac12\,\boldsymbol{\varepsilon}:\boldsymbol{w}``, where
-``(\boldsymbol{\varepsilon}:\boldsymbol{w})_p=\varepsilon_{pik}\,w_{ik}``. The curl is
-twice this vector; since ``\boldsymbol{\varepsilon}`` contracts to zero with a
-symmetric tensor, the symmetric part of the gradient may be kept:
+``\boldsymbol{\varepsilon}`` is the Levi-Civita tensor and
+``(\boldsymbol{\varepsilon}:\boldsymbol{w})_p=\varepsilon_{pik}\,w^{ik}``
+([Products of two Levi-Civita tensors](@ref th-levi-civita-products) gives the
+proof). The curl is twice this vector; since ``\boldsymbol{\varepsilon}``
+contracts to zero with a symmetric tensor, the symmetric part of the gradient
+may be kept:
 
 ```math
 \underline{\mathrm{curl}}\,\underline{v}
@@ -171,22 +170,111 @@ In an orthonormal direct basis it reads
 ``(\underline{\mathrm{curl}}\,\underline{v})_p=\varepsilon_{pki}\,\partial_kv_i``,
 that is ``(\partial_2v_3-\partial_3v_2,\ \partial_3v_1-\partial_1v_3,\ \partial_1v_2-\partial_2v_1)``.
 
-### Two identities
+### [Identities of the curl](@id th-curl-identities)
 
-For a scalar field ``\psi``, ``\mathrm{grad}\,\underline{\mathrm{grad}}\,\psi`` is the
-Hessian, which is symmetric, so ``\underline{\mathrm{curl}}\,\underline{\mathrm{grad}}\,\psi=\underline{0}``.
-For a scalar ``\varphi`` and a vector ``\underline{u}``,
-``\mathrm{grad}(\varphi\,\underline{u})=\underline{u}\otimes\underline{\mathrm{grad}}\,\varphi+\varphi\,\mathrm{grad}\,\underline{u}``
-and ``-\varepsilon_{pik}\,u_i\,(\mathrm{grad}\varphi)_k=(\underline{\mathrm{grad}}\,\varphi\times\underline{u})_p``,
-hence
+For scalar fields ``\varphi``, ``\psi`` and vector fields ``\underline{u}``,
+``\underline{v}`` of the space of dimension 3,
 
 ```math
-\underline{\mathrm{curl}}(\varphi\,\underline{u})
-=\underline{\mathrm{grad}}\,\varphi\times\underline{u}
-+\varphi\,\underline{\mathrm{curl}}\,\underline{u},
+\begin{aligned}
+&\underline{\mathrm{curl}}\,\underline{\mathrm{grad}}\,\psi=\underline{0},
 \qquad
-\underline{\mathrm{curl}}(\varphi\,\underline{\mathrm{grad}}\,\psi)
-=\underline{\mathrm{grad}}\,\varphi\times\underline{\mathrm{grad}}\,\psi .
+\mathrm{div}\,\underline{\mathrm{curl}}\,\underline{v}=0,
+&&\text{(c1)}\\[2pt]
+&\underline{\mathrm{curl}}(\varphi\,\underline{u})
+=\underline{\mathrm{grad}}\,\varphi\times\underline{u}+\varphi\,\underline{\mathrm{curl}}\,\underline{u},
+&&\text{(c2)}\\
+&\underline{\mathrm{curl}}(\varphi\,\underline{\mathrm{grad}}\,\psi)
+=\underline{\mathrm{grad}}\,\varphi\times\underline{\mathrm{grad}}\,\psi,
+&&\\[2pt]
+&\underline{\mathrm{curl}}\,\underline{\mathrm{curl}}\,\underline{v}
+=\underline{\mathrm{grad}}\,\mathrm{div}\,\underline{v}-\Delta\underline{v},
+&&\text{(c3)}\\[2pt]
+&\mathrm{div}(\underline{u}\times\underline{v})
+=\underline{v}\cdot\underline{\mathrm{curl}}\,\underline{u}-\underline{u}\cdot\underline{\mathrm{curl}}\,\underline{v},
+&&\text{(c4)}\\[2pt]
+&\underline{\mathrm{curl}}(\underline{u}\times\underline{v})
+=\underline{u}\,\mathrm{div}\,\underline{v}-\underline{v}\,\mathrm{div}\,\underline{u}
+&&\text{(c5)}\\
+&\qquad+\mathrm{grad}\,\underline{u}\cdot\underline{v}-\mathrm{grad}\,\underline{v}\cdot\underline{u},
+&&\\[2pt]
+&\underline{\mathrm{grad}}(\underline{u}\cdot\underline{v})
+={}^{t}\mathrm{grad}\,\underline{u}\cdot\underline{v}+{}^{t}\mathrm{grad}\,\underline{v}\cdot\underline{u}
+&&\text{(c6)}\\
+&\qquad=\underline{u}\times\underline{\mathrm{curl}}\,\underline{v}+\underline{v}\times\underline{\mathrm{curl}}\,\underline{u}
++\mathrm{grad}\,\underline{u}\cdot\underline{v}+\mathrm{grad}\,\underline{v}\cdot\underline{u},
+&&
+\end{aligned}
+```
+
+``\Delta\underline{v}=\mathrm{div}\,\mathrm{grad}\,\underline{v}`` being the
+Laplacian of a vector field. (c3) is the form of the Laplacian that splits a
+field into an irrotational and a solenoidal part; (c2) is what the next
+subsection uses to compute the curl on any chart. The tutorial
+[Classical identities of the differential operators](@ref tut-operator-identities)
+checks each of them symbolically on cylindrical, spherical and non-orthogonal
+charts.
+
+```@raw html
+<details class="proof"><summary>Proof</summary>
+```
+
+Both sides of each identity are fields defined without reference to a basis,
+so it is enough to prove it in one frame. In a Cartesian frame, orthonormal
+and direct, the basis does not vary: the components of a derivative are the
+derivatives of the components, upper and lower indices coincide, and
+``\varepsilon_{ijk}=\bar{\varepsilon}_{ijk}`` is constant
+([The permutation symbol and the Levi-Civita tensor](@ref th-levi-civita)).
+There ``(\underline{a}\times\underline{b})_p=\varepsilon_{pki}\,a_k\,b_i``,
+``(\underline{\mathrm{curl}}\,\underline{v})_p=\varepsilon_{pki}\,\partial_kv_i``,
+``(\mathrm{grad}\,\underline{u}\cdot\underline{v})_p=v_n\,\partial_nu_p``, and the
+products of two ``\varepsilon`` reduce by (ε2) of
+[Products of two Levi-Civita tensors](@ref th-levi-civita-products).
+
+*(c1).* ``\varepsilon_{pki}\,\partial_k\partial_i\psi`` and
+``\partial_p(\varepsilon_{pki}\,\partial_kv_i)=\varepsilon_{pki}\,\partial_p\partial_kv_i``
+contract ``\varepsilon``, skew in two indices, with second derivatives,
+symmetric in the same two: both vanish.
+
+*(c2).* ``\varepsilon_{pki}\,\partial_k(\varphi\,u_i)=\varepsilon_{pki}\,(\partial_k\varphi)\,u_i+\varphi\,\varepsilon_{pki}\,\partial_ku_i``;
+the second form follows with ``\underline{u}=\underline{\mathrm{grad}}\,\psi`` and (c1).
+
+*(c3).* With ``\varepsilon_{pki}=\varepsilon_{ipk}``,
+
+```math
+\varepsilon_{pki}\,\partial_k\bigl(\varepsilon_{imn}\,\partial_mv_n\bigr)
+=\bigl(\delta_{pm}\delta_{kn}-\delta_{pn}\delta_{km}\bigr)\partial_k\partial_mv_n
+=\partial_p\partial_kv_k-\partial_k\partial_kv_p .
+```
+
+*(c4).* ``\partial_i(\varepsilon_{ijk}\,u_jv_k)=v_k\,\varepsilon_{kij}\,\partial_iu_j-u_j\,\varepsilon_{jik}\,\partial_iv_k``,
+the second term by the exchange of ``i`` and ``j`` in ``\varepsilon``.
+
+*(c5).* As for (c3),
+
+```math
+\varepsilon_{pki}\,\partial_k\bigl(\varepsilon_{imn}\,u_mv_n\bigr)
+=\partial_n(u_pv_n)-\partial_m(u_mv_p)
+=u_p\,\partial_nv_n+v_n\,\partial_nu_p-v_p\,\partial_mu_m-u_m\,\partial_mv_p .
+```
+
+*(c6).* ``\partial_p(u_qv_q)=v_q\,\partial_pu_q+u_q\,\partial_pv_q`` is the first
+form. For the second,
+
+```math
+\begin{aligned}
+(\underline{v}\times\underline{\mathrm{curl}}\,\underline{u})_p
+&=\varepsilon_{rpq}\,\varepsilon_{rkl}\,v_q\,\partial_ku_l\\
+&=\bigl(\delta_{pk}\delta_{ql}-\delta_{pl}\delta_{qk}\bigr)v_q\,\partial_ku_l
+=v_q\,\partial_pu_q-v_q\,\partial_qu_p ,
+\end{aligned}
+```
+
+that is ``{}^{t}\mathrm{grad}\,\underline{u}\cdot\underline{v}=\underline{v}\times\underline{\mathrm{curl}}\,\underline{u}+\mathrm{grad}\,\underline{u}\cdot\underline{v}``,
+and likewise with ``\underline{u}`` and ``\underline{v}`` exchanged.
+
+```@raw html
+</details>
 ```
 
 ### On a chart, without the Christoffel symbols
@@ -196,7 +284,7 @@ The dual vectors are the gradients of the coordinates,
 ``\underline{a}_i\cdot\underline{\mathrm{grad}}\,q^k=\partial q^k/\partial q^i=\delta_i^k``.
 Written with its covariant components ``v_k=\underline{v}\cdot\underline{a}_k``,
 ``\underline{v}=v_k\,\underline{\mathrm{grad}}\,q^k`` is a sum of fields of the
-second form above, so
+second form of (c2), so
 
 ```math
 \underline{\mathrm{curl}}\,\underline{v}
