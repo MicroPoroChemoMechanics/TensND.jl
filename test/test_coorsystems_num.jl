@@ -129,6 +129,12 @@
         ar_cov = natural_vectors(CS, x₀, 3, :cov)
         @test ar_cov isa AbstractTens
         @test Array(ar_cov)[3] ≈ 1.0  atol = tol   # 3rd component = χ₃ = 1
+        # the covariant natural vectors are the columns of the Jacobian of OM,
+        # by the symbol of the variance or by its Val
+        for i in 1:3
+            @test canonical_components(natural_vectors(CS, x₀, i, Val(:cov))) ≈ Jac[:, i]
+            @test natural_vectors(CS, x₀, i, :cov) == natural_vectors(CS, x₀, i, Val(:cov))
+        end
 
         # natural_vectors: contravariant aᶿ  (χ₁ = r)
         at_cont = natural_vectors(CS, x₀, 1, :cont)
