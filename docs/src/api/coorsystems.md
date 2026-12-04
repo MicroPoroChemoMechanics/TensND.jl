@@ -23,7 +23,7 @@ hess
 coordinates
 position_vector
 unit_vectors(::TensND.AbstractCoorSystem)
-unit_vectors(::TensND._PointwiseSystem, ::AbstractVector, ::Integer)
+unit_vectors(::TensND._PointwiseSystem{dim, T}, ::AbstractVector, ::Integer) where {dim, T}
 natural_vectors
 normalized_basis
 natural_basis
