@@ -29,6 +29,13 @@ is timed on the same budget at every level (`--seconds`, one second by
 default): the first tenths of a second of a case that allocates, after a full
 collection, are not its regime.
 
+Each sample of the time starts after a young collection of the garbage. A case
+that allocates is otherwise timed in the allocation regime of its process: when
+the collector runs rarely, each call writes to pages it has not touched yet, and
+a case of one microsecond that allocates one kibibyte was measured 30 to 50 %
+slower on the same sources, in the same process. After a collection the freed
+pages are reused, whatever the heap target of the process.
+
 ## What a case records
 
 A case (`bcase` in `harness.jl`) has a `setup`, run once and not measured, and

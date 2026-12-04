@@ -164,7 +164,15 @@ function run_case(c::BCase; warmups::Int = 3, samples::Int = 7, seconds::Float64
     body = c.body
     # As many samples as the budget allows: with a handful, one collection of
     # the garbage lands in each of them and the minimum measures it.
-    b = @benchmark $body($ctx) samples = time_samples seconds = seconds
+    #
+    # Each sample starts after a young collection. A case that allocates is
+    # otherwise timed in the allocation regime of its process: when the
+    # collector runs rarely (a large heap target, or little allocated so far),
+    # each call writes to pages it has not touched yet, and a case of one
+    # microsecond that allocates one kibibyte was measured at 0.9 µs or at 1.2
+    # to 1.4 µs on the same sources, in the same process. After a collection
+    # the freed pages are reused, whatever the heap target.
+    b = @benchmark $body($ctx) samples = time_samples seconds = seconds setup = (GC.gc(false))
 
     return (
         group = String(c.group), tags = String.(c.tags), control = c.control,
