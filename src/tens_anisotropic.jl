@@ -1043,6 +1043,7 @@ end
 
 # ── Inverse (order 2) ───────────────────────────────────────────────────────
 
+# In the type of 1/a, as `inv` of an integer matrix is a float one.
 """
     inv(t::TensTI{2,T,2}) → TensTI{2,T,2}
 
@@ -1056,7 +1057,6 @@ julia> inv(A).data
 (0.2, 0.125)
 ```
 """
-# In the type of 1/a, as `inv` of an integer matrix is a float one.
 @inline Base.inv(t::TensTI{2, T, 2}) where {T} = TensTI{2}(inv(t.data[1]), inv(t.data[2]), t.n)
 @inline Base.literal_pow(::typeof(^), A::TensTI{2}, ::Val{-1}) = inv(A)
 
@@ -1482,14 +1482,14 @@ end
     end
 end
 
+# Its 36 independent components, through `_static_tensor`: a third faster than
+# the 81 evaluated one by one, and exactly minor-symmetric. (The TI forms keep
+# their loops, measured faster: `getindex` repeats a setup the loop shares.)
 """
     get_array(t::TensOrtho{4, 3,T}) → Array{T,4}
 
 Compute the 3×3×3×3 component array in the canonical frame.
 """
-# Its 36 independent components, through `_static_tensor`: a third faster than
-# the 81 evaluated one by one, and exactly minor-symmetric. (The TI forms keep
-# their loops, measured faster: `getindex` repeats a setup the loop shares.)
 get_array(t::TensOrtho{4}) = Array(_static_tensor(t))
 
 """
@@ -1757,6 +1757,8 @@ end
 
 # ── Double contraction ────────────────────────────────────────────────────────
 
+# Inlined, so that a caller splits the union on the spot instead of receiving
+# a boxed result; the generic route is kept out of line.
 """
     dcontract(A::TensOrtho{4, 3}, B::TensOrtho{4, 3}) → TensOrtho{4, 3, T, 12}
 
@@ -1777,8 +1779,6 @@ so `A ⊡ B` has no major symmetry in general, the same widening that makes
 If the two material frames differ the product is generally fully anisotropic
 and the generic method is taken instead.
 """
-# Inlined, so that a caller splits the union on the spot instead of receiving
-# a boxed result; the generic route is kept out of line.
 @inline function Tensors.dcontract(A::TensOrtho{4, dim}, B::TensOrtho{4, dim}) where {dim}
     frame(A) == frame(B) || return _generic_dcontract(A, B)
     # The diagonal Kelvin-Mandel entries are `2Cₘₘ`: `2Cₐ · 2C_b = 2 (2CₐC_b)`.

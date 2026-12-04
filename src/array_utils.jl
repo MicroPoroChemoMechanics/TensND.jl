@@ -561,7 +561,6 @@ Unlike its symmetrized counterpart it inverts termwise:
 
 See [Tensor algebra](@ref th-tensor-algebra) for the full set of identities.
 """
-
 function Tensors.otimesu(
         t1::AbstractArray{T1, order1},
         t2::AbstractArray{T2, order2},
