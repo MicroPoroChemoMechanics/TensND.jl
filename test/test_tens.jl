@@ -367,6 +367,10 @@ end
     @test components(w ⊗ w) == [1.0, 2.0, 3.0, 4.0] * [1.0, 2.0, 3.0, 4.0]'
     u = Tens([1.0, 2.0, 3.0])
     @test components(u ⊗ˢ u) == components(u ⊗ u)
+    # The same in a basis that is not orthonormal: u ⊗ˢ u is u ⊗ u.
+    g = Tens([1.0, 2.0, 3.0], Basis([1.0 0.2 0.0; 0.0 1.0 0.3; 0.1 0.0 1.0]), (:cont,))
+    c = canonical_components(g)
+    @test canonical_components(g ⊗ˢ g) ≈ c * transpose(c)
     # The Frobenius norm of an order-2 tensor, in an orthonormal basis.
     @test norm(o) ≈ norm(components(o))
 

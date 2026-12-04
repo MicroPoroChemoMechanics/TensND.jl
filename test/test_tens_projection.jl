@@ -269,6 +269,12 @@
         # ── isorthotropic (fixed frame)
         O = TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, frame_canon)
         @test isorthotropic(components(O), frame_canon)
+
+        # ── isorthotropic (frame proposed from the array)
+        Or = TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, RotatedBasis(0.3, 0.2, 0.1))
+        @test isorthotropic(components(O)) && isorthotropic(Array(canonical_components(Or)))
+        G = [100.0 + 10i * j + (i == j ? 50.0 : 0.0) + sin(i * j) for i in 1:6, j in 1:6]
+        @test !isorthotropic(components(from_mandel((G + transpose(G)) / 2, CanonicalBasis{3, Float64}())))
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
