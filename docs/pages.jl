@@ -169,6 +169,7 @@ pages = [
     ],
     "API" => [
         "api/index.md",
+        "api/essentials.md",
         "Tensors and bases" => [
             "api/bases.md",
             "api/tensors.md",

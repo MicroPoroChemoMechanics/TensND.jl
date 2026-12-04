@@ -110,6 +110,7 @@ dimensionless. See [Projection](@ref man-projection).
 
 | If you want to | Read |
 | :--- | :--- |
+| find the function that reads or builds an object | [Essentials](@ref essentials) |
 | understand what a basis and a variance are | [Bases](@ref man-bases), [Bases and variance](@ref th-bases-variance) |
 | build and manipulate tensors | [Tensors](@ref man-tensors) |
 | work in the plane, or in dimension 4 and above | [Two dimensions, and any dimension](@ref man-dimensions) |
