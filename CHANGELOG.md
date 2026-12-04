@@ -40,6 +40,8 @@ Results bit-identical unless stated.
   the geometry and the operators of a numerical `Submanifold` 24 %.
 - `components(t, var)` on an orthogonal basis: 24.6 to 8.0 µs on an order-4
   tensor.
+- `RotatedBasis(R)` from a matrix of dimension 2 or 3 no longer dispatches on
+  the size at run time: 676 to 482 ns.
 - `from_vector` and `rebuild` from a vector of one concrete element type are
   inferred for `TensISO` and `TensCubic`; a vector of the wrong length throws a
   `DimensionMismatch` (it was a `MethodError`). The differential scheme of

@@ -335,7 +335,15 @@ struct RotatedBasis{dim, T} <: AbstractBasis{dim, T}
 end
 
 
-RotatedBasis(R::AbstractMatrix{<:Number}) = RotatedBasis(R, Val(size(R, 1)))
+# The dimension of a matrix is a value: the dimensions 2 and 3 are reached by a
+# branch, whose calls are resolved at compile time, any other by a dispatch on
+# the value at run time.
+function RotatedBasis(R::AbstractMatrix{<:Number})
+    n = size(R, 1)
+    n == 3 && return RotatedBasis(R, Val(3))
+    n == 2 && return RotatedBasis(R, Val(2))
+    return RotatedBasis(R, Val(n))
+end
 
 const OrthonormalBasis{dim, T} = Union{CanonicalBasis{dim, T}, RotatedBasis{dim, T}}
 

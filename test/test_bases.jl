@@ -97,6 +97,15 @@ end
     @test RotatedBasis(1) isa RotatedBasis{2, Float64}
     @test vecbasis(RotatedBasis(1), :cov) == vecbasis(RotatedBasis(1.0), :cov)
     @test RotatedBasis(0, 0, 0) isa CanonicalBasis
+    # From an orthogonal matrix, in any dimension: 2 and 3 by a branch, the
+    # others by a dispatch on the size.
+    for d in 2:4
+        Q = Matrix(qr(Float64[i == j ? 2 : i + 2j for i in 1:d, j in 1:d]).Q)
+        ℬ = RotatedBasis(Q)
+        @test ℬ isa RotatedBasis{d, Float64}
+        @test vecbasis(ℬ, :cov) == Q
+        @test RotatedBasis(Matrix(1.0I, d, d)) isa CanonicalBasis{d, Float64}
+    end
 end
 
 @testsection "A variance is :cov or :cont" begin
