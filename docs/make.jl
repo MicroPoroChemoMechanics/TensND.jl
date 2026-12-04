@@ -185,6 +185,33 @@ function DocumenterVitepress.render(
     return nothing
 end
 
+# ── Stopgap: the entries of an `@index` block link to their own page ─────────
+# DocumenterVitepress writes every entry of an index as `#<anchor>`, a link
+# inside the page that holds the index, and drops the page of the docstring that
+# Documenter hands it: from the full index of the API no entry led anywhere.
+# The link is written here as Documenter's HTML writer does, the page of the
+# docstring (relative to the page of the index) followed by its anchor, the
+# anchor being the one the docstring is given (`sanitized_anchor_label`).
+#
+# Remove once the page is kept upstream.
+function DocumenterVitepress.render(
+        io::IO,
+        ::MIME"text/plain",
+        node::Documenter.MarkdownAST.Node,
+        index::Documenter.IndexNode,
+        page,
+        doc;
+        kwargs...,
+    )
+    here = basename(index.source)
+    for (object, _, path, _, _) in index.elements
+        anchor = replace(Documenter.slugify(object), r"[\[\]\(\)*]" => "", " " => "%20")
+        target = path == here ? "" : first(splitext(path))
+        println(io, "- [`", object.binding, "`](", target, "#", anchor, ")")
+    end
+    return println(io)
+end
+
 # ── Stopgap: ordered lists start at 2, and swallow their first item ──────────
 # DocumenterVitepress numbers ordered-list items with `bullet(i) = "$(i+1). "`,
 # but `enumerate` is already 1-based: every ordered list in the manual came out
