@@ -297,7 +297,6 @@ partial derivative; every one of them vanishes exactly for a Cartesian chart.
 See also [`lame_coefficients`](@ref), [Curvilinear differential calculus](@ref th-curvilinear).
 """
 christoffel(CS::AbstractCoorSystem) = core(CS).Γ
-# simprules(t, CS::AbstractCoorSystem) = length(CS.rules) > 0 ? tsimplify(tsubs(tsimplify(t), CS.rules...)) : tsimplify(t)
 simprules(t, CS::AbstractCoorSystem) = length(core(CS).rules) > 0 ? tsubs(t, core(CS).rules...) : t
 
 natvec(CS::AbstractCoorSystem, ::Val{:cov}) = core(CS).aᵢ
