@@ -1,14 +1,40 @@
 # Changelog
 
-## v0.19.1 — pointwise operators computed once per point, four corrections
+## v0.20.0 — accessors named as nouns, pointwise operators computed once per point, four corrections
 
-A patch release with one new function, `canonical_vector`. The pointwise differential operators
+A release that renames the accessors and adds one function,
+`canonical_vector`. An accessor is now a noun, without `get_` and without an
+abbreviation, as `size`, `axes` and `eltype` are in Base. The pointwise differential operators
 recomputed the Jacobian of the field and the Christoffel symbols for each
 direction of derivation; they are now taken once per point. Four defects found
 by reading the sources are corrected, each with the test that shows it. The
 package gains a benchmark against its own previous states (`benchmark/`), which
 measured every figure below on one machine (EPYC-Milan, Julia 1.13.4, one
 thread) with results compared bit for bit.
+
+### Breaking
+
+The former names are removed, not deprecated: replace them word for word.
+
+| 0.19 | 0.20 |
+|---|---|
+| `get_array(t)` | `components(t)`, which already returned the same array |
+| `get_data(t)` | `coefficients(t)` |
+| `get_basis(t)` | `basis(t)` |
+| `get_var(t)` | `variance(t)` |
+| `get_order(t)` | `ndims(t)`, of Base: a tensor is an array of that many indices |
+| `get_dim(x)` | `dimension(x)`, for a tensor, a basis or a coordinate system |
+| `get_coords(CS)` | `coordinates(CS)` |
+| `vecbasis(ℬ, …)` | `basis_vectors(ℬ, …)` |
+| `natvec(CS, …)` | `natural_vectors(CS, …)` |
+| `unitvec(CS, …)` | `unit_vectors(CS, …)`, the name the charts already had |
+
+The arguments and the results are unchanged. A local variable named `basis`,
+`components`, `coordinates` or `dimension` hides the function of the same name
+in its scope: rename the variable, or call `TensND.basis(t)`.
+
+Below 1.0 the resolver treats a minor release as breaking: a package whose
+compat bound is `TensND = "0.19"` must widen it to install this one.
 
 ### Added
 
