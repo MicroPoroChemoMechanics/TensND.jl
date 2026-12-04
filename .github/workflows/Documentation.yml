@@ -82,3 +82,11 @@ jobs:
           # memory" once the site passed that size.
           NODE_OPTIONS: --max-old-space-size=6144
         run: julia --project=docs/ docs/make.jl
+      # Each minor version is a full copy of the site on gh-pages, and the Pages
+      # deployment times out past about a gigabyte: only the latest three stay.
+      - name: Keep the documentation of the latest three versions
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}
+        run: bash .github/scripts/prune_docs_versions.sh 3
