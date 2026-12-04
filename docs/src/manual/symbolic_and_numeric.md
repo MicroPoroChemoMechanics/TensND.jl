@@ -49,7 +49,7 @@ using TensND, SymPyPythonCall
 
 k, μ = symbols("k μ", positive = true)
 ℂ = TensISO{3}(3k, 2μ)
-get_data(inv(ℂ))
+coefficients(inv(ℂ))
 ```
 
 The same with Symbolics:
@@ -58,7 +58,7 @@ The same with Symbolics:
 using TensND, Symbolics
 
 Symbolics.@variables kn μn
-get_data(inv(TensISO{3}(3kn, 2μn)))
+coefficients(inv(TensISO{3}(3kn, 2μn)))
 ```
 
 ## What is generic, and what is not
@@ -105,7 +105,7 @@ projections:
 using TensND, ForwardDiff, LinearAlgebra
 
 n = [0.0, 0.0, 1.0]
-f(α) = get_data(project(get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [sin(α), 0.0, cos(α)])), :TI, n)[1])[1]
+f(α) = coefficients(project(components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [sin(α), 0.0, cos(α)])), :TI, n)[1])[1]
 
 ad = ForwardDiff.derivative(f, 0.3)
 fd = (f(0.3 + 1.0e-6) - f(0.3 - 1.0e-6)) / 2.0e-6
@@ -127,12 +127,12 @@ using TensND, Tensors, LinearAlgebra
 
 st = SymmetricTensor{2, 3}((i, j) -> Float64(i + j))
 t = Tens(st)
-typeof(get_array(t))
+typeof(components(t))
 ```
 
 ```@example sn4
 C4 = SymmetricTensor{4, 3}((i, j, k, l) -> Float64(i + j + k + l))
-norm(get_array(from_mandel(mandel(Tens(C4)))) - get_array(Tens(C4)))
+norm(components(from_mandel(mandel(Tens(C4)))) - components(Tens(C4)))
 ```
 
 ## Performance notes

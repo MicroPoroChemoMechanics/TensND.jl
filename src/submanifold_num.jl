@@ -115,7 +115,7 @@ end
 
 const _PointwiseSubmanifold{dim, T} = Submanifold{dim, T, <:PointwiseGeometry}
 
-normal(SM::_PointwiseSubmanifold{dim}, u::AbstractVector) where {dim} = unitvec(SM, u, dim)
+normal(SM::_PointwiseSubmanifold{dim}, u::AbstractVector) where {dim} = unit_vectors(SM, u, dim)
 
 # A form of the tangent block, stored in `dim` dimensions with a vanishing last
 # row and column, in the natural basis at `u`, as in the exact case.

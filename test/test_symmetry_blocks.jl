@@ -31,9 +31,9 @@ import Symbolics
         "ortho order 2" => () -> TensOrtho{2, 3, Float64}((1 + rand(rng), 2 + rand(rng), 3 + rand(rng)), frame),
     ]
     dense(X) = canonical_components(generic_tens(X))
-    matrix(X) = get_order(X) == 4 ? mandel(generic_tens(X)) : Matrix(dense(X))
+    matrix(X) = ndims(X) == 4 ? mandel(generic_tens(X)) : Matrix(dense(X))
     # The product of the algebra: ⊡ at order 4, ⋅ at order 2.
-    prod(X, Y) = get_order(X) == 4 ? X ⊡ Y : X ⋅ Y
+    prod(X, Y) = ndims(X) == 4 ? X ⊡ Y : X ⋅ Y
     for (name, draw) in pairs
         A, B = draw(), draw()
         bA, bB = symmetry_blocks(A), symmetry_blocks(B)

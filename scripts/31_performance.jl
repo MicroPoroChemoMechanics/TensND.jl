@@ -28,7 +28,7 @@ using LinearAlgebra
 using BenchmarkTools
 using Printf
 
-arr(x) = get_array(x)
+arr(x) = components(x)
 
 # ## What each type stores
 #
@@ -44,7 +44,7 @@ ort = TensOrtho(10.0, 8.0, 9.0, 3.0, 2.0, 4.0, 2.5, 3.0, 1.5, ℬ)
 dense = Tens(arr(ort))
 
 for (name, t) in ("TensISO" => iso, "TensTI{4,5}" => ti, "TensOrtho" => ort)
-    @printf "  %-12s stores %2d scalars   (dense: 81 components)\n" name length(get_data(t))
+    @printf "  %-12s stores %2d scalars   (dense: 81 components)\n" name length(coefficients(t))
 end
 
 # ## Double contraction
@@ -120,11 +120,11 @@ end
 # A structured type has no component array to index into, so `getindex`
 # reconstructs the component from the stored coefficients. That is cheap, but
 # **repeated** indexing is not the way to use these types: if a whole array is
-# needed, ask for it once with [`get_array`](@ref).
+# needed, ask for it once with [`components`](@ref).
 
 @printf "  getindex on TensOrtho : %6.1f ns\n" 1.0e9 * @belapsed $ort[1, 2, 1, 2]
 @printf "  getindex on a dense   : %6.1f ns\n" 1.0e9 * @belapsed $(arr(ort))[1, 2, 1, 2]
-@printf "  get_array(TensOrtho)  : %6.1f ns  (once, then index freely)\n" 1.0e9 * @belapsed get_array($ort)
+@printf "  components(TensOrtho)  : %6.1f ns  (once, then index freely)\n" 1.0e9 * @belapsed components($ort)
 
 # ## Where the structure stops paying
 #
@@ -176,5 +176,5 @@ end
 # | dense | 81 | contraction over 81 components | ``6\times6`` inverse |
 #
 # Use a structured type whenever the physics guarantees the symmetry. Convert to
-# a dense array once, with [`get_array`](@ref), when component-by-component
+# a dense array once, with [`components`](@ref), when component-by-component
 # access is genuinely needed.

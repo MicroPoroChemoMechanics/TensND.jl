@@ -55,7 +55,7 @@ basis given.
 
 ```@example dims
 ε = Tens([1.0 0.2; 0.2 -0.5])
-get_order(ε), get_dim(ε), mandel(ε)
+ndims(ε), dimension(ε), mandel(ε)
 ```
 
 ```@example dims
@@ -139,7 +139,7 @@ no major symmetry in general:
 
 ```@example dims
 𝕆₂ = TensOrtho(4.0, 8.0, 1.0, 1.5, ℬ)
-mandel_material(inv(𝕆)) ≈ inv(mandel_material(𝕆)), get_data(𝕆 ⊡ 𝕆₂)
+mandel_material(inv(𝕆)) ≈ inv(mandel_material(𝕆)), coefficients(𝕆 ⊡ 𝕆₂)
 ```
 
 The constants are read back on the stored data, and those of the square class,
@@ -147,7 +147,7 @@ The constants are read back on the stored data, and those of the square class,
 
 ```@example dims
 ℚ = cubic_from_constants(10.0, 4.0, 2.0, ℬ)       # C₁₁, C₁₂, C₄₄
-get_data(𝕆), cubic_constants(ℚ)
+coefficients(𝕆), cubic_constants(ℚ)
 ```
 
 With symbols, in a frame at the angle ``\theta``, the material matrix is
@@ -170,7 +170,7 @@ default), the cubic class and the transversely isotropic class:
 
 ```@example dims
 ℂ₃ = TensOrtho(10.0, 8.0, 9.0, 3.0, 2.0, 4.0, 2.5, 3.0, 1.5, CanonicalBasis{3, Float64}())
-get_data(plane_strain_stiffness(ℂ₃)), get_data(plane_stress_stiffness(ℂ₃))
+coefficients(plane_strain_stiffness(ℂ₃)), coefficients(plane_stress_stiffness(ℂ₃))
 ```
 
 For any tensor of space, `plane_block(t, k)` is the restriction to the plane
@@ -201,7 +201,7 @@ frame, `project` finds the best one in closed form
 ([Projections in the plane](@ref th-projection-plane)):
 
 ```@example dims
-𝕋 = Tens(get_array(cubic_from_constants(10.0, 4.0, 2.0, Basis(0.4))))   # square, its class forgotten
+𝕋 = Tens(components(cubic_from_constants(10.0, 4.0, 2.0, Basis(0.4))))   # square, its class forgotten
 𝔹, d, drel = project(𝕋, :CUBIC)
 cubic_constants(𝔹), drel
 ```
@@ -210,7 +210,7 @@ With a frame given, the projection is made in that frame, and `best_sym_tens`
 returns the most constrained class within its tolerance:
 
 ```@example dims
-project(𝕋, :ORTHO, Basis(0.1))[3], best_sym_tens(𝕋)[4], best_sym_tens(Tens(get_array(𝕆)))[4]
+project(𝕋, :ORTHO, Basis(0.1))[3], best_sym_tens(𝕋)[4], best_sym_tens(Tens(components(𝕆)))[4]
 ```
 
 `:TI` is refused in the plane, which has no transversely isotropic class.
@@ -225,13 +225,13 @@ one give the differential operators in dimension 2
 
 ```@example dims
 Plane = coorsys_cartesian(Val(2))
-x, y = get_coords(Plane)
+x, y = coordinates(Plane)
 laplacian(x^3 * y, Plane)
 ```
 
 ```@example dims
 Polar = coorsys_polar()
-r, ϑ = get_coords(Polar)
+r, ϑ = coordinates(Polar)
 simplify(laplacian(r^2 * cos(2ϑ), Polar))
 ```
 
@@ -249,7 +249,7 @@ coordinates, that of the field ``r^2\,\underline{e}_\vartheta`` is ``3r``, and
 in Cartesian ones that of ``(-y^2, x^2)`` is ``2x+2y``:
 
 ```@example dims
-𝐞ʳ, 𝐞ᶿ = unitvec(Polar)
+𝐞ʳ, 𝐞ᶿ = unit_vectors(Polar)
 curl(r^2 * 𝐞ᶿ, Polar), curl(X -> [-X[2]^2, X[1]^2], Planeₚ)([1.0, 2.0])   # 3r, and 2x + 2y = 6
 ```
 
@@ -265,7 +265,7 @@ gives a rotated basis, without angles beyond dimension 3:
 A = Tens(rand(Xoshiro(2), 4, 4))
 R = Matrix(random_rotation(Xoshiro(3), Val(4)))      # Haar measure of SO(4)
 ℬ₄ = Basis(R)
-get_dim(A), typeof(ℬ₄), angles(ℬ₄)
+dimension(A), typeof(ℬ₄), angles(ℬ₄)
 ```
 
 ```@example dims
@@ -300,7 +300,7 @@ Poisson's ratio are those of the medium of dimension ``d``:
 
 ```@example dims
 ℂ₄ = iso_stiffness(Val(4), 5.0, 3.0)
-young_poisson(ℂ₄), get_data(inv(ℂ₄) ⊡ ℂ₄)
+young_poisson(ℂ₄), coefficients(inv(ℂ₄) ⊡ ℂ₄)
 ```
 
 ```@example dims
@@ -313,7 +313,7 @@ simplify.(young_poisson(iso_stiffness(Val(4), k, μ)))
 
 ```@example dims
 Cart₄ = coorsys_cartesian(Val(4))
-x₄ = get_coords(Cart₄)
+x₄ = coordinates(Cart₄)
 laplacian(x₄[1]^2 * x₄[4] + x₄[2] * x₄[3]^3, Cart₄)
 ```
 
@@ -323,7 +323,7 @@ its place,
 
 ```@example dims
 𝐯₄ = Tens([x₄[2], -x₄[1], x₄[4], -x₄[3]])
-get_array(skewgrad(𝐯₄, Cart₄))
+components(skewgrad(𝐯₄, Cart₄))
 ```
 
 ## What exists in dimension 3 only

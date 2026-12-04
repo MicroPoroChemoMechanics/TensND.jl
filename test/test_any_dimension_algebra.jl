@@ -33,10 +33,10 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             a, A = randn(rng, d, d), randn(rng, d, d, d, d)
             ta, tA = Tens(a), Tens(A)
             @test transpose(ta) isa AbstractTens{2, d}
-            @test get_array(transpose(ta)) == permutedims(a)
-            @test get_array(transpose(tA)) == permutedims(A, (2, 1, 4, 3))
-            @test get_array(minortranspose(tA)) == permutedims(A, (2, 1, 4, 3))
-            @test get_array(majortranspose(tA)) == permutedims(A, (3, 4, 1, 2))
+            @test components(transpose(ta)) == permutedims(a)
+            @test components(transpose(tA)) == permutedims(A, (2, 1, 4, 3))
+            @test components(minortranspose(tA)) == permutedims(A, (2, 1, 4, 3))
+            @test components(majortranspose(tA)) == permutedims(A, (3, 4, 1, 2))
             @test transpose(transpose(tA)) == tA
             @test majortranspose(majortranspose(tA)) == tA
             # In a rotated basis the components are permuted in that basis.
@@ -50,13 +50,13 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             𝒢 = Basis(randn(rng, d, d) + d * I)
             for var in ((:cov, :cont), (:cont, :cont), (:cov, :cov))
                 t = Tens(a, 𝒢, var)
-                @test get_var(transpose(t)) == reverse(var)
+                @test variance(transpose(t)) == reverse(var)
                 @test canonical_components(transpose(t)) ≈ permutedims(canonical_components(t))
             end
             T4 = Tens(A, 𝒢, (:cov, :cont, :cont, :cov))
-            @test get_var(majortranspose(T4)) == (:cont, :cov, :cov, :cont)
+            @test variance(majortranspose(T4)) == (:cont, :cov, :cov, :cont)
             @test canonical_components(majortranspose(T4)) ≈ permutedims(canonical_components(T4), (3, 4, 1, 2))
-            @test get_var(minortranspose(T4)) == (:cont, :cov, :cov, :cont)
+            @test variance(minortranspose(T4)) == (:cont, :cov, :cov, :cont)
             @test canonical_components(minortranspose(T4)) ≈ permutedims(canonical_components(T4), (2, 1, 4, 3))
             @test canonical_components(transpose(T4)) ≈ permutedims(canonical_components(T4), (2, 1, 4, 3))
         end
@@ -70,9 +70,9 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
         end
         # Dual numbers and symbols go through: a transpose only moves components.
         A = randn(rng, 4, 4, 4, 4)
-        @test ForwardDiff.derivative(x -> get_array(majortranspose(Tens(x .* A))), 0.7) == permutedims(A, (3, 4, 1, 2))
+        @test ForwardDiff.derivative(x -> components(majortranspose(Tens(x .* A))), 0.7) == permutedims(A, (3, 4, 1, 2))
         s = [symbols("s$i$j", real = true) for i in 1:4, j in 1:4]
-        @test get_array(transpose(Tens(s))) == permutedims(s)
+        @test components(transpose(Tens(s))) == permutedims(s)
     end
 
     @testsection "products with an isotropic tensor" begin
@@ -84,18 +84,18 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             # Order 2: a tensor comes back, not a bare matrix.
             @test L ⊡ Tens(a) isa AbstractTens{2, d}
             @test Tens(a) ⊡ L isa AbstractTens{2, d}
-            @test get_array(L ⊡ Tens(a)) ≈ ref_dc(Lfull, a)
-            @test get_array(Tens(a) ⊡ L) ≈ ref_dc(a, Lfull)
+            @test components(L ⊡ Tens(a)) ≈ ref_dc(Lfull, a)
+            @test components(Tens(a) ⊡ L) ≈ ref_dc(a, Lfull)
             ℬ = random_basis(rng, Val(d))
             @test L ⊡ Tens(a, ℬ) isa AbstractTens{2, d}
-            @test get_array(L ⊡ Tens(a, ℬ)) ≈ ref_dc(Lfull, a)
+            @test components(L ⊡ Tens(a, ℬ)) ≈ ref_dc(Lfull, a)
             # Order 4.
-            @test get_array(L ⊡ Tens(A)) ≈ ref_dc(Lfull, A)
-            @test get_array(Tens(A) ⊡ L) ≈ ref_dc(A, Lfull)
+            @test components(L ⊡ Tens(A)) ≈ ref_dc(Lfull, A)
+            @test components(Tens(A) ⊡ L) ≈ ref_dc(A, Lfull)
             @test (L ⊙ Tens(A)) ≈ ref_full(Lfull, A)
             @test (Tens(A) ⊙ L) ≈ ref_full(A, Lfull)
             # Sum, inverse, Kelvin-Mandel matrix.
-            @test get_array(L + Tens(A)) ≈ Lfull + A
+            @test components(L + Tens(A)) ≈ Lfull + A
             @test Array(inv(L)) ≈ ada_iso_array(1 / α, 1 / β, d)
             @test mandel(L) ≈ mandel(Tens(Lfull))
         end
@@ -154,29 +154,29 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             n = d * (d + 1) ÷ 2
             a = rand(rng, Tens{2, d})
             @test a isa AbstractTens{2, d, Float64}
-            @test get_array(a) == permutedims(get_array(a))
+            @test components(a) == permutedims(components(a))
             @test rand(rng, Tens{2, d, Float32}) isa AbstractTens{2, d, Float32}
             g = rand(rng, Tens{2, d}; symmetry = Val(:none))
-            @test get_array(g) != permutedims(get_array(g))
+            @test components(g) != permutedims(components(g))
             p = rand(rng, Tens{2, d}; definite = true)
-            @test all(>(0), eigvals(Symmetric(get_array(p))))
+            @test all(>(0), eigvals(Symmetric(components(p))))
             A = rand(rng, Tens{4, d})
             @test A isa AbstractTens{4, d, Float64}
             @test size(mandel(A)) == (n, n)
             @test mandel(A) ≈ mandel(A)'
             @test all(>(0), eigvals(Symmetric(mandel(rand(rng, Tens{4, d}; definite = true)))))
             B = rand(rng, Tens{4, d}; symmetry = Val(:minor))
-            @test get_array(B) ≈ permutedims(get_array(B), (2, 1, 4, 3))
+            @test components(B) ≈ permutedims(components(B), (2, 1, 4, 3))
             @test !(mandel(B) ≈ mandel(B)')
             C = rand(rng, Tens{4, d}; symmetry = Val(:none))
-            @test size(get_array(C)) == (d, d, d, d)
-            @test !(get_array(C) ≈ permutedims(get_array(C), (2, 1, 3, 4)))
+            @test size(components(C)) == (d, d, d, d)
+            @test !(components(C) ≈ permutedims(components(C), (2, 1, 3, 4)))
             @test_throws ArgumentError rand(rng, Tens{2, d}; symmetry = Val(:none), definite = true)
         end
         # Up to dimension 3 the components stay in Tensors.jl.
-        @test get_array(rand(rng, Tens{2, 3})) isa SymmetricTensor{2, 3, Float64}
-        @test get_array(rand(rng, Tens{2, 2}; symmetry = Val(:none))) isa Tensor{2, 2, Float64}
-        @test get_array(rand(rng, Tens{4, 3}; symmetry = Val(:none))) isa Tensor{4, 3, Float64}
+        @test components(rand(rng, Tens{2, 3})) isa SymmetricTensor{2, 3, Float64}
+        @test components(rand(rng, Tens{2, 2}; symmetry = Val(:none))) isa Tensor{2, 2, Float64}
+        @test components(rand(rng, Tens{4, 3}; symmetry = Val(:none))) isa Tensor{4, 3, Float64}
     end
 
     @testsection "vectors of the canonical basis" begin
@@ -184,7 +184,7 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             e = ntuple(i -> 𝐞(i, d, Float64), d)
             @test all(v -> v isa AbstractTens{1, d, Float64}, e)
             @test [e[i] ⋅ e[j] for i in 1:d, j in 1:d] == I
-            @test get_array(𝐞(Val(2), Val(d), Val(Float64))) == [j == 2 for j in 1:d]
+            @test components(𝐞(Val(2), Val(d), Val(Float64))) == [j == 2 for j in 1:d]
             @test eltype(𝐞(1, d)) <: Sym                       # the default number type of the session
             @test sum(i * e[i] for i in 1:d) == Tens(collect(1.0:d))
             coords, vectors, ℬ = init_cartesian(d)
@@ -192,15 +192,15 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             @test length(vectors) == d && ℬ isa CanonicalBasis{d}
             @test init_cartesian(Val(d)) == init_cartesian(d)
         end
-        @test get_array(𝐞(1, 3, Float64)) isa Vec{3, Float64}
-        @test get_array(𝐞(2, 2, Float64)) isa Vec{2, Float64}
+        @test components(𝐞(1, 3, Float64)) isa Vec{3, Float64}
+        @test components(𝐞(2, 2, Float64)) isa Vec{2, Float64}
         # Without a symbolic package the default coordinates are refused.
         @test_throws ArgumentError TensND._default_cartesian_coords(Val(4), Float64)
     end
 
     @testsection "Cartesian coordinate system in dimension 4, with symbols" begin
         CS = coorsys_cartesian(Val(4))
-        x = get_coords(CS)
+        x = coordinates(CS)
         @test x == ntuple(i -> symbols("x$i", real = true), 4)
         @test all(isone, lame_coefficients(CS))
         f = x[1]^2 * x[4] + x[2] * x[3]^3 + sin(x[1] * x[2])
@@ -209,7 +209,7 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
         @test simplify(laplacian(f, CS) - sum(∂(∂(f, i), i) for i in 1:4)) == 0
         H = hess(f, CS)
         @test all(simplify(H[i, j] - ∂(∂(f, i), j)) == 0 for i in 1:4, j in 1:4)
-        𝐞ᵢ = unitvec(CS)
+        𝐞ᵢ = unit_vectors(CS)
         u = ntuple(i -> x[i]^2 * x[mod1(i + 1, 4)], 4)
         𝐮 = sum(u[i] * 𝐞ᵢ[i] for i in 1:4)
         G = grad(𝐮, CS)
@@ -218,8 +218,8 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
         @test all(simplify(E[i, j] - (∂(u[i], j) + ∂(u[j], i)) / 2) == 0 for i in 1:4, j in 1:4)
         @test simplify(divergence(𝐮, CS) - sum(∂(u[i], i) for i in 1:4)) == 0
         # The plane, by its dimension or by its coordinates.
-        @test get_coords(coorsys_cartesian(Val(2))) == symbols("x y", real = true)
-        @test get_coords(coorsys_cartesian(Val(3))) == get_coords(coorsys_cartesian())
+        @test coordinates(coorsys_cartesian(Val(2))) == symbols("x y", real = true)
+        @test coordinates(coorsys_cartesian(Val(3))) == coordinates(coorsys_cartesian())
     end
 
     @testsection "Pointwise Cartesian coordinate system in any dimension" begin
@@ -229,13 +229,13 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             x₀ = collect(1.0:d) ./ 3
             f(x) = x[1]^2 * x[d] + sin(x[1] * x[2])
             ∇f = ForwardDiff.gradient(f, x₀)
-            @test get_array(grad(f, CS)(x₀)) ≈ ∇f
+            @test components(grad(f, CS)(x₀)) ≈ ∇f
             @test laplacian(f, CS)(x₀) ≈ tr(ForwardDiff.hessian(f, x₀))
-            @test get_array(hess(f, CS)(x₀)) ≈ ForwardDiff.hessian(f, x₀)
+            @test components(hess(f, CS)(x₀)) ≈ ForwardDiff.hessian(f, x₀)
             u(x) = [x[i]^2 * x[mod1(i + 1, d)] for i in 1:d]
             J = ForwardDiff.jacobian(u, x₀)
-            @test get_array(grad(u, CS)(x₀)) ≈ J
-            @test get_array(symgrad(u, CS)(x₀)) ≈ (J + J') / 2
+            @test components(grad(u, CS)(x₀)) ≈ J
+            @test components(symgrad(u, CS)(x₀)) ≈ (J + J') / 2
             @test divergence(u, CS)(x₀) ≈ tr(J)
             # A derivative with respect to a parameter of the field, through the operator.
             @test ForwardDiff.derivative(p -> laplacian(x -> p * x[1]^2 * x[d], CS)(x₀), 1.5) ≈ 2 * x₀[d]
@@ -245,7 +245,7 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
         CS₃ = coorsys_cartesian(PointwiseGeometry)
         @test CS₃ isa CoordinateSystem{3, Float64}
         g(x) = x[1] * x[2]^2 * x[3]^3
-        @test get_array(grad(g, CS₃)([1.0, 2.0, 3.0])) == get_array(grad(g, coorsys_cartesian(PointwiseGeometry, Val(3)))([1.0, 2.0, 3.0]))
-        @test get_array(grad(g, CS₃)([1.0, 2.0, 3.0])) ≈ [108.0, 108.0, 108.0]
+        @test components(grad(g, CS₃)([1.0, 2.0, 3.0])) == components(grad(g, coorsys_cartesian(PointwiseGeometry, Val(3)))([1.0, 2.0, 3.0]))
+        @test components(grad(g, CS₃)([1.0, 2.0, 3.0])) ≈ [108.0, 108.0, 108.0]
     end
 end

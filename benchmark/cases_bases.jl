@@ -9,7 +9,7 @@
 bcase("bases/rotated.from_angles"; group = :bases, tags = [:construction], setup = () -> (0.7, 0.4, 0.2), body = a -> RotatedBasis(a...))
 bcase(
     "bases/rotated.from_matrix"; group = :bases, tags = [:construction],
-    setup = () -> Matrix(vecbasis(rotated(), :cov)), body = RotatedBasis,
+    setup = () -> Matrix(basis_vectors(rotated(), :cov)), body = RotatedBasis,
 )
 bcase("bases/oblique.from_matrix"; group = :bases, tags = [:construction], setup = () -> [1.0 0.2 0.1; 0.0 1.1 0.3; 0.0 0.0 0.9], body = Basis)
 
@@ -31,12 +31,12 @@ bcase(
 # Variance change on an orthogonal basis, and on a general one.
 bcase(
     "bases/components.orthogonal.cov"; group = :bases, tags = [:variance],
-    setup = () -> (ℬ = orthogonal(); (Tens(get_array(gen4()), ℬ), ℬ)),
+    setup = () -> (ℬ = orthogonal(); (Tens(components(gen4()), ℬ), ℬ)),
     body = ctx -> components(ctx[1], ctx[2], (:cov, :cov, :cov, :cov)),
 )
 bcase(
     "bases/components.oblique.mixed"; group = :bases, tags = [:variance],
-    setup = () -> (ℬ = oblique(); (Tens(get_array(sym2()), ℬ), ℬ)),
+    setup = () -> (ℬ = oblique(); (Tens(components(sym2()), ℬ), ℬ)),
     body = ctx -> components(ctx[1], ctx[2], (:cont, :cov)),
 )
 
@@ -51,5 +51,5 @@ bcase(
     "bases/dcontract.ortho_frames"; group = :bases, tags = [:change_of_basis, :contraction],
     setup = () -> (ortho4(rotated()), ortho4(RotatedBasis(0.2, 1.1, 0.5))), body = ctx -> ctx[1] ⊡ ctx[2],
 )
-bcase("bases/get_array.ortho.rotated"; group = :bases, tags = [:components], setup = () -> ortho4(rotated()), body = get_array)
+bcase("bases/components.ortho.rotated"; group = :bases, tags = [:components], setup = () -> ortho4(rotated()), body = components)
 bcase("bases/inv.ortho.rotated"; group = :bases, tags = [:inverse], setup = () -> ortho4(rotated()), body = inv)

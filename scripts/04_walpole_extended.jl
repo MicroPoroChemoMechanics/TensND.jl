@@ -28,7 +28,7 @@ using Random
 
 Random.seed!(20260804)
 n = (0.0, 0.0, 1.0)
-arr(x) = get_array(x)
+arr(x) = components(x)
 
 # ## The two extra generators
 #
@@ -138,7 +138,7 @@ println("walpole_coeffs of an N=5 tensor = ", round.(walpole_coeffs(A5, Val(8)),
 # couplings:
 
 Bfit, d, drel = project(arr(A), :TI, [0.0, 0.0, 1.0])
-@printf "best fit → (ℓ₁,ℓ₂,ℓ₃,ℓ₅,ℓ₆) = %s\n" string(round.(get_data(Bfit), digits = 6))
+@printf "best fit → (ℓ₁,ℓ₂,ℓ₃,ℓ₅,ℓ₆) = %s\n" string(round.(coefficients(Bfit), digits = 6))
 @printf "relative distance discarded  = %.4f\n" drel
 println("ℓ₃−ℓ₄ in A : ", round(ℓA[3] - ℓA[4], digits = 6))
 println("ℓ₇, ℓ₈ in A : ", round(ℓA[7], digits = 6), ", ", round(ℓA[8], digits = 6))

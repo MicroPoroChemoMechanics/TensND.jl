@@ -68,7 +68,7 @@ Cart = coorsys_cartesian(PointwiseGeometry)
 parts(f) = (v -> real(f(v)), v -> imag(f(v)))
 Y3(v) = irregular_vector_harmonic(3, 2, 1, irregular_solid_harmonics(v, 3))
 Y2(v) = irregular_vector_harmonic(2, 2, 1, irregular_solid_harmonics(v, 3))
-[get_array(curl(f, Cart)(x)) for f in parts(Y3)] ≈ [g(x) for g in parts(Y2)]
+[components(curl(f, Cart)(x)) for f in parts(Y3)] ≈ [g(x) for g in parts(Y2)]
 ```
 
 and the Lamé solution ``\underline{U}^{(3)}_{21}`` solves the Lamé equation,
@@ -76,8 +76,8 @@ whose residual is at the level of rounding:
 
 ```@example solid
 U(v) = irregular_lame_solution(3, 2, 1, v, ν)
-lame(f) = 2(1 - ν) / (1 - 2ν) * get_array(grad(divergence(f, Cart), Cart)(x)) -
-    get_array(curl(v -> get_array(curl(f, Cart)(v)), Cart)(x))
+lame(f) = 2(1 - ν) / (1 - 2ν) * components(grad(divergence(f, Cart), Cart)(x)) -
+    components(curl(v -> components(curl(f, Cart)(v)), Cart)(x))
 maximum(norm, lame.(parts(U)))
 ```
 

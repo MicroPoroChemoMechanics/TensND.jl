@@ -31,26 +31,26 @@ _td_km(t) = Matrix(mandel(t, CanonicalBasis{3, Float64}()))
         t = f === exp ? C / 10 : C
         @test _td_km(tensor_function(f, t)) ≈ reference rtol = 1.0e-11
     end
-    @test get_array(tensor_function(exp, tensor_function(log, C))) ≈ get_array(C) rtol = 1.0e-11
+    @test components(tensor_function(exp, tensor_function(log, C))) ≈ components(C) rtol = 1.0e-11
     # order 2
     A = Tens([4.0 1.0 0.5; 1.0 3.0 0.2; 0.5 0.2 5.0])
-    @test get_array(tensor_function(sqrt, A)) ≈ sqrt(Symmetric(get_array(A))) rtol = 1.0e-12
+    @test components(tensor_function(sqrt, A)) ≈ sqrt(Symmetric(components(A))) rtol = 1.0e-12
     # structured tensors: the function of their coefficients, the class kept
     Ciso = iso_stiffness(10.0, 4.0)
     @test tensor_function(log, Ciso) isa TensISO{4, 3}
-    @test get_array(tensor_function(log, Ciso)) ≈ get_array(tensor_function(log, Tens(get_array(Ciso)))) rtol = 1.0e-12
-    @test get_data(tensor_function(sqrt, iso_stiffness(Val(2), 10.0, 4.0))) == (sqrt(20.0), sqrt(8.0))
+    @test components(tensor_function(log, Ciso)) ≈ components(tensor_function(log, Tens(components(Ciso)))) rtol = 1.0e-12
+    @test coefficients(tensor_function(sqrt, iso_stiffness(Val(2), 10.0, 4.0))) == (sqrt(20.0), sqrt(8.0))
     frame = RotatedBasis(0.3, 0.9, -0.4)
     Ccub = TensCubic(30.0, 8.0, 12.0, frame)
     @test tensor_function(log, Ccub) isa TensCubic
-    @test get_array(tensor_function(log, Ccub)) ≈ get_array(tensor_function(log, Tens(get_array(Ccub)))) rtol = 1.0e-11
+    @test components(tensor_function(log, Ccub)) ≈ components(tensor_function(log, Tens(components(Ccub)))) rtol = 1.0e-11
     n = normalize([0.3, -0.5, 0.8])
     Cti = ti_from_constants(11.0, 4.0, 3.0, 20.0, 2.5, n)
     @test tensor_function(log, Cti) isa TensTI{4}
-    @test get_array(tensor_function(log, Cti)) ≈ get_array(tensor_function(log, Tens(get_array(Cti)))) rtol = 1.0e-11
+    @test components(tensor_function(log, Cti)) ≈ components(tensor_function(log, Tens(components(Cti)))) rtol = 1.0e-11
     # the two coupled eigenvalues equal: the limit of the divided difference
     Cdeg = TensTI{4}(7.0, 7.0, 0.0, 3.0, 2.0, n)
-    @test get_array(tensor_function(log, Cdeg)) ≈ get_array(tensor_function(log, Tens(get_array(Cdeg)))) rtol = 1.0e-11
+    @test components(tensor_function(log, Cdeg)) ≈ components(tensor_function(log, Tens(components(Cdeg)))) rtol = 1.0e-11
     @inferred tensor_function(log, Ciso)
     @inferred tensor_function(log, Cti)
     # derivatives: d/dt f(C + t D) by the divided differences, against the series of exp
@@ -60,17 +60,17 @@ _td_km(t) = Matrix(mandel(t, CanonicalBasis{3, Float64}()))
     richardson = (8 * (g(h) - g(-h)) - (g(2h) - g(-2h))) / (12h)
     @test ForwardDiff.derivative(g, 0.0) ≈ richardson rtol = 1.0e-8
     # at a repeated eigenvalue, where the eigenvectors have no derivative: d/dt ln(α(t) 𝕁 + β 𝕂 + t D)
-    iso(t) = _td_km(tensor_function(log, Tens(get_array(Ciso)) + t * D))
+    iso(t) = _td_km(tensor_function(log, Tens(components(Ciso)) + t * D))
     richardson = (8 * (iso(h) - iso(-h)) - (iso(2h) - iso(-2h))) / (12h)
     @test ForwardDiff.derivative(iso, 0.0) ≈ richardson rtol = 1.0e-7
     # on the coefficients of a structured tensor, exactly
-    @test ForwardDiff.derivative(k -> get_data(tensor_function(log, iso_stiffness(k, 4.0)))[1], 10.0) ≈ 1 / 10.0
+    @test ForwardDiff.derivative(k -> coefficients(tensor_function(log, iso_stiffness(k, 4.0)))[1], 10.0) ≈ 1 / 10.0
     # symbols on structured tensors; a general symbolic tensor is refused
     a, b = symbols("α β", positive = true)
-    @test all(simplify.(get_data(tensor_function(log, TensISO{3}(a, b))) .- (log(a), log(b))) .== 0)
+    @test all(simplify.(coefficients(tensor_function(log, TensISO{3}(a, b))) .- (log(a), log(b))) .== 0)
     Symbolics.@variables x y
-    @test isequal(get_data(tensor_function(inv, TensISO{3}(x, y))), (inv(x), inv(y)))
-    @test_throws ArgumentError tensor_function(log, Tens(get_array(TensISO{3}(x, y))))
+    @test isequal(coefficients(tensor_function(inv, TensISO{3}(x, y))), (inv(x), inv(y)))
+    @test_throws ArgumentError tensor_function(log, Tens(components(TensISO{3}(x, y))))
     # what is refused: an order, a tensor without the major symmetry
     @test_throws ArgumentError tensor_function(log, Tens([1.0, 2.0, 3.0]))
     @test_throws ArgumentError tensor_function(log, from_mandel(M + [i == 1 && j == 2 ? 5.0 : 0.0 for i in 1:6, j in 1:6]))
@@ -110,10 +110,10 @@ end
     # isotropic tensors: closed forms, with numbers and with symbols
     C₁, C₂ = iso_stiffness(10.0, 4.0), iso_stiffness(14.0, 3.0)
     @test tensor_distance(C₁, C₂) ≈ sqrt((30 - 42)^2 + 5 * (8 - 6)^2)
-    @test tensor_distance(C₁, C₂) ≈ tensor_distance(Tens(get_array(C₁)), Tens(get_array(C₂)))
+    @test tensor_distance(C₁, C₂) ≈ tensor_distance(Tens(components(C₁)), Tens(components(C₂)))
     @test tensor_distance(C₁, C₂, LogEuclideanDistance()) ≈ sqrt(log(42 / 30)^2 + 5 * log(6 / 8)^2)
     @test tensor_distance(C₁, C₂, RiemannianDistance()) ≈ tensor_distance(C₁, C₂, LogEuclideanDistance())
-    @test tensor_distance(C₁, C₂, RiemannianDistance()) ≈ tensor_distance(Tens(get_array(C₁)), Tens(get_array(C₂)), RiemannianDistance()) rtol = 1.0e-10
+    @test tensor_distance(C₁, C₂, RiemannianDistance()) ≈ tensor_distance(Tens(components(C₁)), Tens(components(C₂)), RiemannianDistance()) rtol = 1.0e-10
     # two moduli: the angle between the two lines of slopes E₁/E₀ and E₂/E₀
     @test tensor_distance(TensISO{3}(3.0, 3.0), TensISO{3}(5.0, 5.0), ArctanEuclideanDistance(2.0)) ≈ sqrt(6) * (atan(5 / 2) - atan(3 / 2))
     a, b, c, e = symbols("a b c e", positive = true)
@@ -141,7 +141,7 @@ end
     dual = (inv(9 * sum(J .* inv(_TD_KM)) / 3), inv(4 * sum(K .* inv(_TD_KM)) / 10))
     B, d = closest_tensor(C, :ISO)
     @test B isa TensISO{4, 3}
-    @test get_data(B) == get_data(best_fit_iso(C))
+    @test coefficients(B) == coefficients(best_fit_iso(C))
     @test d ≈ tensor_distance(C, B)
     @test all(bulk_shear(B) .≈ primal)
     @test all(bulk_shear(inv(first(closest_tensor(S, :ISO)))) .≈ dual)
@@ -157,7 +157,7 @@ end
         Bc, dc = closest_tensor(C, :ISO; distance)
         inverted = distance isa FunctionEuclideanDistance ? typeof(distance)(distance.f, distance.inverse, inv(distance.gauge)) : distance
         Bs, ds = closest_tensor(S, :ISO; distance = inverted)
-        @test all(isapprox.(get_data(inv(Bs)), get_data(Bc); rtol = 1.0e-8))
+        @test all(isapprox.(coefficients(inv(Bs)), coefficients(Bc); rtol = 1.0e-8))
         @test ds ≈ dc rtol = 1.0e-8
         # between the two Euclidean ones
         k, μ = bulk_shear(Bc)
@@ -179,8 +179,8 @@ end
     Ccub = TensCubic(30.0, 8.0, 12.0, frame)
     for distance in (LogEuclideanDistance(), RiemannianDistance())
         Bi, di = closest_tensor(Ccub, :ISO; distance)
-        @test all(isapprox.(get_data(Bi), (30.0, exp((2 * log(8.0) + 3 * log(12.0)) / 5)); rtol = 1.0e-10))
-        @test di ≈ sqrt(2 * log(8.0 / get_data(Bi)[2])^2 + 3 * log(12.0 / get_data(Bi)[2])^2) rtol = 1.0e-9
+        @test all(isapprox.(coefficients(Bi), (30.0, exp((2 * log(8.0) + 3 * log(12.0)) / 5)); rtol = 1.0e-10))
+        @test di ≈ sqrt(2 * log(8.0 / coefficients(Bi)[2])^2 + 3 * log(12.0 / coefficients(Bi)[2])^2) rtol = 1.0e-9
     end
     # the other classes, with their axis or frame: in the class, and closer than its neighbors
     n = normalize([0.3, -0.5, 0.8])
@@ -189,7 +189,7 @@ end
         @test Bti isa TensTI{4}
         @test isparallel(axis(Bti), n)
         for k in 1:5
-            data = collect(get_data(Bti))
+            data = collect(coefficients(Bti))
             data[k] *= 1 + 1.0e-3
             @test tensor_distance(C, TensTI{4}(data..., n), distance) > dti
         end
@@ -205,8 +205,8 @@ end
     # a tensor of the class is its own closest tensor
     Cti = ti_from_constants(11.0, 4.0, 3.0, 20.0, 2.5, n)
     for distance in (EuclideanDistance(), LogEuclideanDistance(), RiemannianDistance(), ArctanEuclideanDistance(10.0))
-        Bti, dti = closest_tensor(Tens(get_array(Cti)), :TI, n; distance)
-        @test get_array(Bti) ≈ get_array(Cti) rtol = 1.0e-9
+        Bti, dti = closest_tensor(Tens(components(Cti)), :TI, n; distance)
+        @test components(Bti) ≈ components(Cti) rtol = 1.0e-9
         @test dti ≤ 1.0e-8
     end
     # derivatives through the closed forms; symbols on a structured tensor
@@ -216,8 +216,8 @@ end
     Bs, _ = closest_tensor(TensCubic(α, β, γ, CanonicalBasis{3, Float64}()), :ISO; distance = LogEuclideanDistance())
     at = Dict(α => 30.0, β => 8.0, γ => 12.0)
     number(x) = Symbolics.value(Symbolics.substitute(x, at; fold = Val(true)))
-    @test number(get_data(Bs)[1]) ≈ 30.0
-    @test number(get_data(Bs)[2]) ≈ exp((2 * log(8.0) + 3 * log(12.0)) / 5)
+    @test number(coefficients(Bs)[1]) ≈ 30.0
+    @test number(coefficients(Bs)[2]) ≈ exp((2 * log(8.0) + 3 * log(12.0)) / 5)
     # the Riemannian iteration takes numbers only
     @test_throws ArgumentError closest_tensor(TensCubic(ForwardDiff.Dual(30.0, 1.0), ForwardDiff.Dual(8.0, 0.0), ForwardDiff.Dual(12.0, 0.0), frame), :ISO; distance = RiemannianDistance())
 end
@@ -238,19 +238,19 @@ end
         Bi, di = closest_tensor(A, :ISO; distance = d)
         Si, _ = closest_tensor(inv(A), :ISO; distance = inverted)
         @test Bi isa TensISO{4, 2}
-        @test all(isapprox.(get_data(inv(Si)), get_data(Bi); rtol = 1.0e-8))
-        @test di ≤ tensor_distance(A, TensISO{2}((get_data(Bi) .* (1.001, 0.999))...), d)
+        @test all(isapprox.(coefficients(inv(Si)), coefficients(Bi); rtol = 1.0e-8))
+        @test di ≤ tensor_distance(A, TensISO{2}((coefficients(Bi) .* (1.001, 0.999))...), d)
     end
     # in the plane 𝕁 = 𝟏 ⊗ 𝟏 / 2 and 𝕂 has two dimensions: ln α = 𝕁 :: ln A, ln β = 𝕂 :: ln A / 2
     L = log(Symmetric(M))
-    α, β = get_data(first(closest_tensor(A, :ISO; distance = LogEuclideanDistance())))
+    α, β = coefficients(first(closest_tensor(A, :ISO; distance = LogEuclideanDistance())))
     @test log(α) ≈ (L[1, 1] + L[1, 2] + L[2, 1] + L[2, 2]) / 2
     @test log(β) ≈ (tr(L) - log(α)) / 2
     # second-order tensors of the plane
     a, b = [4.0 1.0; 1.0 3.0], [2.0 0.5; 0.5 5.0]
     @test tensor_distance(Tens(a), Tens(b), LogEuclideanDistance()) ≈ norm(log(Symmetric(a)) - log(Symmetric(b))) rtol = 1.0e-12
     Ki, _ = closest_tensor(Tens(a), :ISO; distance = LogEuclideanDistance())
-    @test only(get_data(Ki)) ≈ sqrt(det(a))                              # the geometric mean of the eigenvalues
+    @test only(coefficients(Ki)) ≈ sqrt(det(a))                              # the geometric mean of the eigenvalues
 end
 
 @testset "function of a TI tensor whose coupled block is spherical" begin
@@ -267,8 +267,8 @@ end
     @test second(along_δ) ≈ [-1 / 16, 0, 0] atol = 1.0e-14
     @test second(along_ℓ₃) ≈ [-1 / 16, -1 / 16, 0] atol = 1.0e-14
     # The same derivatives by the general path, on the tensor as an array.
-    generic(x) = get_array(tensor_function(log, Tens(get_array(TensTI{4}(4 + x, 4.0, 2x, 3.0, 5.0, axis)))))
-    structured(x) = get_array(tensor_function(log, TensTI{4}(4 + x, 4.0, 2x, 3.0, 5.0, axis)))
+    generic(x) = components(tensor_function(log, Tens(components(TensTI{4}(4 + x, 4.0, 2x, 3.0, 5.0, axis)))))
+    structured(x) = components(tensor_function(log, TensTI{4}(4 + x, 4.0, 2x, 3.0, 5.0, axis)))
     @test ForwardDiff.derivative(structured, 0.0) ≈ ForwardDiff.derivative(generic, 0.0) atol = 1.0e-13
     # Continuity across the switch between the expansion and the divided difference.
     for r in (0.5e-6, 2.0e-6) .* 4

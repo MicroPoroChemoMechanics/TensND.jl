@@ -2,25 +2,25 @@ abstract type AbstractBasis{dim, T <: Number} <: AbstractMatrix{T} end
 
 Base.size(::AbstractBasis{dim}) where {dim} = (dim, dim)
 
-# `Val(:cov)` is spelled out rather than reached through `vecbasis(ℬ, :cov)`:
+# `Val(:cov)` is spelled out rather than reached through `basis_vectors(ℬ, :cov)`:
 # the Symbol overload builds the `Val` from a runtime value, so the dispatch was
 # dynamic on EVERY scalar access — 67 ns to read one entry.  Since
 # `AbstractBasis <: AbstractMatrix`, that cost was paid by every generic
 # traversal of a basis.
 Base.getindex(ℬ::AbstractBasis, i::Integer, j::Integer) =
-    getindex(vecbasis(ℬ, Val(:cov)), i, j)
+    getindex(basis_vectors(ℬ, Val(:cov)), i, j)
 
 # Equality compares the primal bases as a whole.  The `AbstractArray` fallback
 # would do it entry by entry through the `getindex` above, i.e. `2·dim²`
-# separate `vecbasis` calls: measured at 1117 ns for two 3×3 bases, which made
+# separate `basis_vectors` calls: measured at 1117 ns for two 3×3 bases, which made
 # it the dominant cost of every check of a shared frame — more expensive than
 # the tensor algebra it was guarding.  Semantics are unchanged (still an
 # elementwise comparison of the primal bases, so a `RotatedBasis` holding the
 # identity still equals a `CanonicalBasis`); only the number of dispatches is.
 Base.:(==)(A::AbstractBasis{dim}, B::AbstractBasis{dim}) where {dim} =
-    vecbasis(A, Val(:cov)) == vecbasis(B, Val(:cov))
+    basis_vectors(A, Val(:cov)) == basis_vectors(B, Val(:cov))
 Base.eltype(::Type{AbstractBasis{dim, T}}) where {dim, T} = T
-get_dim(::AbstractBasis{dim}) where {dim} = dim
+dimension(::AbstractBasis{dim}) where {dim} = dim
 
 # Build a Unicode sub/superscript string from an integer.
 # `minus_char` is the sign character; `digit_map` converts a digit 0–9 to its
@@ -60,8 +60,8 @@ Basis without any argument refers to the canonical basis (`CanonicalBasis`) in `
 Basis can also be built from Euler angles (`RotatedBasis`) `θ` in 2D and `(θ, ϕ, ψ)` in 3D
 
 The attributes of this object can be obtained by
-- `vecbasis(ℬ, :cov)`: square matrix defining the primal basis `eᵢ=e[:,i]`
-- `vecbasis(ℬ, :cont)`: square matrix defining the dual basis `eⁱ=E[:,i]`
+- `basis_vectors(ℬ, :cov)`: square matrix defining the primal basis `eᵢ=e[:,i]`
+- `basis_vectors(ℬ, :cont)`: square matrix defining the dual basis `eⁱ=E[:,i]`
 - `metric(ℬ, :cov)`: square matrix defining the covariant components of the metric tensor `gᵢⱼ=eᵢ⋅eⱼ=g[i,j]`
 - `metric(ℬ, :cont)`: square matrix defining the contravariant components of the metric tensor `gⁱʲ=eⁱ⋅eʲ=gⁱʲ[i,j]`
 
@@ -88,7 +88,7 @@ Basis{3, Sym}
 
 julia> θ, ϕ, ψ = symbols("θ, ϕ, ψ", real = true) ; ℬʳ = Basis(θ, ϕ, ψ) ;
 
-julia> vecbasis(ℬʳ, :cov)[:, 3]    # the third vector of the rotated basis
+julia> basis_vectors(ℬʳ, :cov)[:, 3]    # the third vector of the rotated basis
 3-element Vector{Sym{PythonCall.Py}}:
  sin(θ)⋅cos(ϕ)
  sin(θ)⋅sin(ϕ)
@@ -127,8 +127,8 @@ struct Basis{dim, T} <: AbstractBasis{dim, T}
         Χ = collect(χᵢ)
         invΧ = inv.(Χ)
         all(isone, Χ) && return ℬ
-        eᵢ = vecbasis(ℬ, :cov) .* transpose(Χ)
-        eⁱ = vecbasis(ℬ, :cont) .* transpose(invΧ)
+        eᵢ = basis_vectors(ℬ, :cov) .* transpose(Χ)
+        eⁱ = basis_vectors(ℬ, :cont) .* transpose(invΧ)
         gᵢⱼ = Symmetric(Χ .* metric(ℬ, :cov) .* transpose(Χ))
         gⁱʲ = Symmetric(invΧ .* metric(ℬ, :cont) .* transpose(invΧ))
         return new{dim, promote_type(T, eltype(Χ))}(eᵢ, eⁱ, gᵢⱼ, gⁱʲ)
@@ -207,8 +207,8 @@ end
 Canonical basis of dimension `dim` (default: 3) and type `T` (default: Sym)
 
 The attributes of this object can be obtained by
-- `vecbasis(ℬ, :cov)`: square matrix defining the primal basis `eᵢ=e[:,i]=δᵢⱼ`
-- `vecbasis(ℬ, :cont)`: square matrix defining the dual basis `eⁱ=E[:,i]=δᵢⱼ`
+- `basis_vectors(ℬ, :cov)`: square matrix defining the primal basis `eᵢ=e[:,i]=δᵢⱼ`
+- `basis_vectors(ℬ, :cont)`: square matrix defining the dual basis `eⁱ=E[:,i]=δᵢⱼ`
 - `metric(ℬ, :cov)`: square matrix defining the covariant components of the metric tensor `gᵢⱼ=eᵢ⋅eⱼ=g[i,j]=δᵢⱼ`
 - `metric(ℬ, :cont)`: square matrix defining the contravariant components of the metric tensor `gⁱʲ=eⁱ⋅eʲ=gⁱʲ[i,j]=δᵢⱼ`
 
@@ -275,7 +275,7 @@ Orthonormal basis of dimension `dim` (default: 3) and type `T` (default: Sym) bu
 ```jldoctest
 julia> θ, ϕ, ψ = symbols("θ, ϕ, ψ", real = true) ; ℬʳ = RotatedBasis(θ, ϕ, ψ) ;
 
-julia> vecbasis(ℬʳ, :cov)[:, 3]    # the third vector of the rotated basis
+julia> basis_vectors(ℬʳ, :cov)[:, 3]    # the third vector of the rotated basis
 3-element Vector{Sym{PythonCall.Py}}:
  sin(θ)⋅cos(ϕ)
  sin(θ)⋅sin(ϕ)
@@ -395,7 +395,7 @@ end
 _with_eltype(::Type{T}, ::CanonicalBasis{dim}) where {dim, T} = CanonicalBasis{dim, T}()
 _with_eltype(::Type{T}, ℬ::RotatedBasis{dim, T}) where {dim, T} = ℬ
 _with_eltype(::Type{T}, ℬ::RotatedBasis{dim}) where {T, dim} =
-    RotatedBasis(Matrix{T}(vecbasis(ℬ, :cov)), Val(dim), false)
+    RotatedBasis(Matrix{T}(basis_vectors(ℬ, :cov)), Val(dim), false)
 
 relevant_OrthonormalBasis(ℬ::OrthogonalBasis) = ℬ.parent
 relevant_OrthonormalBasis(ℬ::OrthonormalBasis) = ℬ
@@ -459,7 +459,7 @@ other dimension, where a rotated basis is given by the matrix of its vectors.
 
 # Examples
 ```jldoctest
-julia> θ, ϕ, ψ = symbols("θ, ϕ, ψ", real = true) ; ℬʳ = RotatedBasis(θ, ϕ, ψ) ; display(vecbasis(ℬʳ, :cov))
+julia> θ, ϕ, ψ = symbols("θ, ϕ, ψ", real = true) ; ℬʳ = RotatedBasis(θ, ϕ, ψ) ; display(basis_vectors(ℬʳ, :cov))
 
 julia> angles(ℬʳ)
 (θ = θ, ϕ = ϕ, ψ = ψ)
@@ -500,19 +500,19 @@ end
 
 
 """
-    vecbasis(ℬ::AbstractBasis, var = :cov)
+    basis_vectors(ℬ::AbstractBasis, var = :cov)
 
 Return the primal (if `var = :cov`) or dual (if `var = :cont`) basis
 """
-vecbasis(ℬ::AbstractBasis, ::Val{:cov}) = ℬ.eᵢ
-vecbasis(ℬ::AbstractBasis, ::Val{:cont}) = ℬ.eⁱ
-vecbasis(::CanonicalBasis{dim, T}, ::Val{:cov}) where {dim, T} = Id2{dim, T}()
-vecbasis(::CanonicalBasis{dim, T}, ::Val{:cont}) where {dim, T} = Id2{dim, T}()
+basis_vectors(ℬ::AbstractBasis, ::Val{:cov}) = ℬ.eᵢ
+basis_vectors(ℬ::AbstractBasis, ::Val{:cont}) = ℬ.eⁱ
+basis_vectors(::CanonicalBasis{dim, T}, ::Val{:cov}) where {dim, T} = Id2{dim, T}()
+basis_vectors(::CanonicalBasis{dim, T}, ::Val{:cont}) where {dim, T} = Id2{dim, T}()
 
-vecbasis(ℬ::AbstractBasis, var::Symbol) = _by_variance(vecbasis, var, ℬ)
-vecbasis(ℬ::AbstractBasis) = vecbasis(ℬ, Val(:cov))
-vecbasis(ℬ::AbstractBasis, i::Integer, j::Integer, var::Symbol = :cov) = vecbasis(ℬ, var)[i, j]
-vecbasis(ℬ::AbstractBasis, i::Integer, var::Symbol = :cov) = vecbasis(ℬ, var)[:, i]
+basis_vectors(ℬ::AbstractBasis, var::Symbol) = _by_variance(basis_vectors, var, ℬ)
+basis_vectors(ℬ::AbstractBasis) = basis_vectors(ℬ, Val(:cov))
+basis_vectors(ℬ::AbstractBasis, i::Integer, j::Integer, var::Symbol = :cov) = basis_vectors(ℬ, var)[i, j]
+basis_vectors(ℬ::AbstractBasis, i::Integer, var::Symbol = :cov) = basis_vectors(ℬ, var)[:, i]
 
 strvecbasis(::AbstractBasis, i::Integer, ::Val{:cov}; vec = "𝐞") = vec * subscriptnumber(i)
 strvecbasis(::AbstractBasis, i::Integer, ::Val{:cont}; vec = "𝐞") = vec * superscriptnumber(i)
@@ -613,7 +613,7 @@ Build a basis after normalization of column vectors of input matrix `v` where co
 function LinearAlgebra.normalize(ℬ::AbstractBasis, var::Symbol = :cov)
     # `var` is a `Symbol`: untyped, the method tied with LinearAlgebra's
     # `normalize(::AbstractArray, ::Real)` on a basis and a number.
-    w = copy(vecbasis(ℬ, var))
+    w = copy(basis_vectors(ℬ, var))
     for i in 1:size(w, 2)
         w[:, i] /= norm(w[:, i])
     end
@@ -666,7 +666,7 @@ tsubs(b::RotatedBasis{dim, Num}, args...; kwargs...) where {dim} =
 function Base.show(io::IO, ::MIME"text/plain", ℬ::AbstractBasis)
     println(io, typeof(ℬ))
     for (label, M) in (
-            ("→ basis: ", vecbasis(ℬ, :cov)), ("\n→ dual basis: ", vecbasis(ℬ, :cont)),
+            ("→ basis: ", basis_vectors(ℬ, :cov)), ("\n→ dual basis: ", basis_vectors(ℬ, :cont)),
             ("\n→ covariant metric tensor: ", metric(ℬ, :cov)),
             ("\n→ contravariant metric tensor: ", metric(ℬ, :cont)),
         )
@@ -748,7 +748,7 @@ function permute_basis(ℬ::AbstractBasis{dim, T}, σ::NTuple{dim, Int}; negate:
     isperm(σ) || throw(ArgumentError("permute_basis: $σ is not a permutation of 1:$dim"))
     1 ≤ negate ≤ dim || throw(ArgumentError("permute_basis: no vector of index $negate in dimension $dim"))
     odd = isodd(count(σ[i] > σ[j] for i in 1:dim for j in (i + 1):dim))
-    E = vecbasis(ℬ, :cov)
+    E = basis_vectors(ℬ, :cov)
     s(k) = odd && k == negate ? -one(T) : one(T)
     # A typed comprehension rather than `hcat`, which Symbolics overloads. The
     # vectors of an orthonormal basis, permuted and signed, are orthonormal: the
@@ -757,7 +757,7 @@ function permute_basis(ℬ::AbstractBasis{dim, T}, σ::NTuple{dim, Int}; negate:
 end
 
 export Basis, CanonicalBasis, RotatedBasis, CylindricalBasis, SphericalBasis, OrthogonalBasis, AllOrthogonalBasis
-export get_dim, vecbasis, metric, angles, direction_from_angles, isorthogonal, isorthonormal, permute_basis, euler_basis, canonical_eltype
+export dimension, basis_vectors, metric, angles, direction_from_angles, isorthogonal, isorthonormal, permute_basis, euler_basis, canonical_eltype
 
 # The volume of a basis, `det[𝐞₁ ⋯ 𝐞_d]` from the canonical components of its
 # vectors: the factor between the components of the Levi-Civita tensor in that
@@ -766,6 +766,6 @@ export get_dim, vecbasis, metric, angles, direction_from_angles, isorthogonal, i
 # (`_det`), in any dimension; a symbolic volume is simplified once here.
 _volume_form(::CanonicalBasis{dim, T}) where {dim, T} = one(T)
 function _volume_form(ℬ::AbstractBasis{dim}) where {dim}
-    E = vecbasis(ℬ, Val(:cov))
+    E = basis_vectors(ℬ, Val(:cov))
     return _simplified(_det(SMatrix{dim, dim}(E)))
 end

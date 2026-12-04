@@ -113,7 +113,7 @@ struct Submanifold{dim, T, G <: AbstractGeometry, TENSA, TENSB} <: AbstractCoorS
         # throwing `NonInvertibleMatrixError`. Calling `∂` with an explicit
         # `Val` disambiguator would work too; going straight to `tdiff` is
         # simpler and makes the intent obvious.
-        ∂coord(t, x) = express(Tens(tdiff(canonical_components(t), x)), get_basis(t), get_var(t))
+        ∂coord(t, x) = express(Tens(tdiff(canonical_components(t), x)), basis(t), variance(t))
         aᵢ = ntuple(i -> simp(chvar(∂coord(OMc, coords[i]), tmp_var)), dimm1)
         χᵢ = ntuple(i -> simp(norm(aᵢ[i])), dimm1)
         eᵢ = ntuple(i -> simp(aᵢ[i] / χᵢ[i]), dimm1)
@@ -196,7 +196,7 @@ TensND.TensRotated{1, 3, Sym{PythonCall.Py}, Vec{3, Sym{PythonCall.Py}}, Rotated
 
 See also [`Submanifold`](@ref), [`curvature`](@ref).
 """
-normal(SM::Submanifold{dim}) where {dim} = natvec(SM, :cov)[dim]
+normal(SM::Submanifold{dim}) where {dim} = natural_vectors(SM, :cov)[dim]
 
 """
     submetric(SM::Submanifold) → AbstractTens{2,dim,Sym}

@@ -45,7 +45,7 @@ have the same names in both:
 ```@example overview
 using SymPyPythonCall
 Spherical = coorsys_spherical()
-θ, φ, r = get_coords(Spherical)
+θ, φ, r = coordinates(Spherical)
 laplacian(r^3, Spherical)                      # exact: an expression
 ```
 

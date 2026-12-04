@@ -200,7 +200,7 @@ eigenstructure candidate (`_candidate_ORTHO_frame`, exact for a genuinely
 orthotropic tensor), then the canonical frame.
 """
 function _ortho_starts(A)
-    a = angles(Matrix(vecbasis(_candidate_ORTHO_frame(A), :cov)))
+    a = angles(Matrix(basis_vectors(_candidate_ORTHO_frame(A), :cov)))
     return [SVector(Float64(a.θ), Float64(a.ϕ), Float64(a.ψ)), SVector(0.0, 0.0, 0.0)]
 end
 

@@ -242,7 +242,7 @@ end
     # a generic tensor of a TI stiffness about a tilted axis
     n = normalize([0.3, -0.5, 0.8])
     ti = wth_ti(WTH_SANDSTONE, n)
-    generic = Tens(Array(get_array(express(ti, CanonicalBasis{3, Float64}()))))
+    generic = Tens(Array(components(express(ti, CanonicalBasis{3, Float64}()))))
     ref = thomsen_parameters(ti, WTH_RHO_SANDSTONE)
     @test all(values(thomsen_parameters(generic, WTH_RHO_SANDSTONE; axis = n)) .≈ values(ref))
     @test all(isapprox.(values(thomsen_parameters(generic, WTH_RHO_SANDSTONE)), values(ref); rtol = 1.0e-8))

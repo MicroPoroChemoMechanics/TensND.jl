@@ -20,10 +20,11 @@ curl
 laplacian
 hess
 ∂
-get_coords
+coordinates
 position_vector
-unitvec
-natvec
+unit_vectors(::TensND.AbstractCoorSystem)
+unit_vectors(::TensND._PointwiseSystem, ::AbstractVector, ::Integer)
+natural_vectors
 normalized_basis
 natural_basis
 lame_coefficients(::TensND.AbstractCoorSystem)

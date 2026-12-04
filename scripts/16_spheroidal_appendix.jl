@@ -46,7 +46,7 @@ using Plots
 # ``\bar{q}=\sqrt{q^2-1}``, which keep the expressions short:
 
 Spheroidal = coorsys_spheroidal()
-ϕ, p, q = get_coords(Spheroidal)
+ϕ, p, q = coordinates(Spheroidal)
 c = symbols("c", positive = true)
 position_vector(Spheroidal)
 
@@ -98,7 +98,7 @@ simplify(x₁ + c * P₁¹p * P₁¹q * cos(ϕ)), simplify(x₃ - c * legendre_P
 # are the columns of the normalized basis, in Cartesian components:
 
 ℬ = normalized_basis(Spheroidal)
-𝐞ᵠ, 𝐞ᵖ, 𝐞q = unitvec(Spheroidal)
+𝐞ᵠ, 𝐞ᵖ, 𝐞q = unit_vectors(Spheroidal)
 Matrix(ℬ)
 
 # They are orthonormal, and each natural vector is its unit vector times its
@@ -301,8 +301,8 @@ simplify.(canonical_components(normal(Spheroid)))
 
 # Its first and second fundamental forms:
 
-𝐚 = simplify.(get_array(submetric(Spheroid))[1:2, 1:2])
-𝐛 = simplify.(get_array(curvature(Spheroid))[1:2, 1:2])
+𝐚 = simplify.(components(submetric(Spheroid))[1:2, 1:2])
+𝐛 = simplify.(components(curvature(Spheroid))[1:2, 1:2])
 𝐚, 𝐛
 
 # The eigenvalues of ``\boldsymbol{a}^{-1}\boldsymbol{b}`` are the principal
@@ -328,7 +328,7 @@ simplify(laplacian(h, Spheroid) - Δ_Sh)
 # ``-\imath\,c`` and ``q`` by ``\imath\,\tau``:
 
 Oblate = coorsys_spheroidal_oblate()
-τ = get_coords(Oblate)[3]
+τ = coordinates(Oblate)[3]
 lame_coefficients(Oblate)
 
 # The substitution is checked on the squares of the Lamé coefficients, which

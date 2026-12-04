@@ -34,9 +34,9 @@ its source under `data/literature`.
 
 ````@example closest_isotropic
 data = JSON.parsefile(joinpath(pkgdir(TensND), "data", "literature", "francoisIJSS1998.json"))
-components = ("11", "22", "33", "23", "13", "12")
+columns = ("11", "22", "33", "23", "13", "12")
 rows = data["tables"]["kelvin_mandel"]
-ℂ = from_mandel(Float64[row[c] for row in rows, c in components])
+ℂ = from_mandel(Float64[row[c] for row in rows, c in columns])
 round.(mandel(ℂ); digits = 1)
 
 Main.show_literature("francoisIJSS1998") # hide

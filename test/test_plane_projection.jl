@@ -60,18 +60,18 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
                     B, d, drel = project(A, v, ℬ)
                     @test B isa T
                     @test frame(B) == ℬ
-                    res = A - get_array(B)
+                    res = A - components(B)
                     @test d ≈ norm(res) && drel ≈ d / norm(A)
                     @test all(E -> abs(sum(res .* plp_array(E, R))) < 1.0e-12 * norm(A), class)
                     # A projection: applied twice, it changes nothing.
-                    @test project(get_array(B), v, ℬ)[2] < 1.0e-12 * norm(A)
+                    @test project(components(B), v, ℬ)[2] < 1.0e-12 * norm(A)
                 end
             end
             # Order 2: the diagonal in the frame, and the isotropic part for the square class.
             a = randn(rng, 2, 2)
             Ba, da, _ = project(a, Val(:ORTHO), ℬ)
             @test Ba isa TensOrtho{2, 2, Float64, 2}
-            @test collect(get_data(Ba)) ≈ diag(R' * a * R)
+            @test collect(coefficients(Ba)) ≈ diag(R' * a * R)
             @test da ≈ norm(a - R * Diagonal(diag(R' * a * R)) * R')
             @test project(a, Val(:CUBIC), ℬ)[1] ≈ TensISO{2}(tr(a) / 2)
         end
@@ -94,7 +94,7 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
             A = plp_major(rng)
             for v in (Val(:ORTHO), Val(:CUBIC))
                 B, d, drel = project(A, v)
-                @test d ≈ norm(A - get_array(B))
+                @test d ≈ norm(A - components(B))
                 dgrid = minimum(θ -> project(A, v, Basis(θ))[2], grid)
                 @test d ≤ dgrid + 1.0e-12
                 @test d ≥ dgrid - 1.0e-4 * norm(A)        # the grid is within its step of the least
@@ -103,7 +103,7 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
             a = randn(rng, 2, 2)
             Ba, da, _ = project(a, Val(:ORTHO))
             @test da ≈ norm(a - a') / 2
-            @test get_array(Ba) ≈ (a + a') / 2
+            @test components(Ba) ≈ (a + a') / 2
         end
         # A tensor of a class is recovered, whatever its frame.
         for _ in 1:5
@@ -112,12 +112,12 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
             Q = cubic_from_constants(10.0 + rand(rng), 4.0 * rand(rng), 2.0 + rand(rng), Basis(θ))
             L = iso_stiffness(Val(2), 3.0 + rand(rng), 1.0 + rand(rng))
             for (t, v) in ((O, :ORTHO), (Q, :CUBIC), (Q, :ORTHO), (L, :ORTHO), (L, :CUBIC))
-                B, d, _ = project(Tens(get_array(t)), v)
-                @test d < 1.0e-12 * norm(get_array(t))
+                B, d, _ = project(Tens(components(t)), v)
+                @test d < 1.0e-12 * norm(components(t))
                 @test mandel(B) ≈ mandel(t)
             end
             # The frame found is that of the tensor, up to a quarter turn (an eighth for the square).
-            E = vecbasis(frame(project(Tens(get_array(O)), :ORTHO)[1]), :cov)
+            E = basis_vectors(frame(project(Tens(components(O)), :ORTHO)[1]), :cov)
             @test abs(abs(E[1, 1] * cos(θ) + E[2, 1] * sin(θ)) - 0.5) ≈ 0.5 atol = 1.0e-9
         end
         # The harmonic of order 4 alone, or of order 2 alone: the quartic is singular there.
@@ -128,20 +128,20 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
         # A null tensor is of every class.
         for v in (Val(:ORTHO), Val(:CUBIC))
             B, d, drel = project(zeros(2, 2, 2, 2), v)
-            @test iszero(d) && iszero(drel) && all(iszero, get_data(B))
-            @test all(iszero, get_data(project(zeros(2, 2, 2, 2), v, Basis(0.3))[1]))
+            @test iszero(d) && iszero(drel) && all(iszero, coefficients(B))
+            @test all(iszero, coefficients(project(zeros(2, 2, 2, 2), v, Basis(0.3))[1]))
         end
-        @test all(iszero, get_data(project(zeros(2, 2), Val(:ORTHO))[1]))
-        @test all(iszero, get_data(project(zeros(2, 2), Val(:ORTHO), Basis(0.3))[1]))
+        @test all(iszero, coefficients(project(zeros(2, 2), Val(:ORTHO))[1]))
+        @test all(iszero, coefficients(project(zeros(2, 2), Val(:ORTHO), Basis(0.3))[1]))
         # Space is not affected.
-        @test project(get_array(rand(rng, Tens{4, 3})), :ORTHO)[1] isa TensOrtho{4, 3}
+        @test project(components(rand(rng, Tens{4, 3})), :ORTHO)[1] isa TensOrtho{4, 3}
     end
 
     @testsection "symmetry search and predicates" begin
         θ = 0.7
-        O = Tens(get_array(TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(θ))))
-        Q = Tens(get_array(cubic_from_constants(10.0, 4.0, 2.0, Basis(θ))))
-        L = Tens(get_array(iso_stiffness(Val(2), 3.0, 1.0)))
+        O = Tens(components(TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(θ))))
+        Q = Tens(components(cubic_from_constants(10.0, 4.0, 2.0, Basis(θ))))
+        L = Tens(components(iso_stiffness(Val(2), 3.0, 1.0)))
         G = Tens(plp_major(rng))
         @test last.((best_sym_tens(L), best_sym_tens(Q), best_sym_tens(O), best_sym_tens(G))) == (:ISO, :CUBIC, :ORTHO, :ANISO)
         @test best_sym_tens(Q)[1] isa TensCubic{2} && best_sym_tens(O)[1] isa TensOrtho{4, 2}
@@ -151,7 +151,7 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
         @test best_sym_tens(O, Basis(θ + 0.3))[4] === :ANISO
         @test best_sym_tens(express(O, Basis(1.9)))[4] === :ORTHO
         @test mandel(best_sym_tens(express(O, Basis(1.9)))[1]) ≈ mandel(O)
-        a = Tens(get_array(TensOrtho{2}(2.0, 5.0, Basis(θ))))
+        a = Tens(components(TensOrtho{2}(2.0, 5.0, Basis(θ))))
         @test best_sym_tens(a)[4] === :ORTHO
         @test best_sym_tens(a, Basis(θ))[4] === :ORTHO
         @test best_sym_tens(Tens([2.0 0; 0 2.0]))[4] === :ISO
@@ -159,20 +159,20 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
         @test (isorthotropic(O), isorthotropic(Q), isorthotropic(G)) == (true, true, false)
         @test (iscubic(O), iscubic(Q), isisotropic(Q), isisotropic(L)) == (false, true, false, true)
         @test (isorthotropic(O, Basis(θ)), isorthotropic(O, Basis(θ + 0.3)), iscubic(Q, Basis(θ)), iscubic(O, Basis(θ))) == (true, false, true, false)
-        @test isorthotropic(get_array(O)) && isorthotropic(get_array(O), Basis(θ))
+        @test isorthotropic(components(O)) && isorthotropic(components(O), Basis(θ))
         # The plane has no transversely isotropic class.
         @test_throws ArgumentError istransverselyisotropic(O)
         @test_throws ArgumentError istransverselyisotropic(O, (1.0, 0.0))
         @test_throws ArgumentError project(O, :TI, (1.0, 0.0))
         @test_throws ArgumentError project(O, Val(:TI))
-        @test_throws ArgumentError project(get_array(O), Val(:TI))
-        @test_throws ArgumentError project(get_array(O), Val(:TI), (1.0, 0.0))
-        @test_throws ArgumentError project(get_array(a), Val(:TI))
-        @test_throws ArgumentError project(get_array(a), Val(:TI), (1.0, 0.0))
+        @test_throws ArgumentError project(components(O), Val(:TI))
+        @test_throws ArgumentError project(components(O), Val(:TI), (1.0, 0.0))
+        @test_throws ArgumentError project(components(a), Val(:TI))
+        @test_throws ArgumentError project(components(a), Val(:TI), (1.0, 0.0))
         @test_throws ArgumentError project(a, :TI)
         @test_throws ArgumentError best_sym_tens(O; proj = (:ISO, :TI))
         @test_throws ArgumentError best_sym_tens(O, Basis(θ); proj = (:TI,))
-        @test_throws "no transversely isotropic class" istransverselyisotropic(get_array(O))
+        @test_throws "no transversely isotropic class" istransverselyisotropic(components(O))
     end
 
     @testsection "average over the rotations of the plane" begin
@@ -194,7 +194,7 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
             # Order 2: the trace and the skew part.
             g = randn(rng, 2, 2)
             gavg = sum(θ -> plp_rot(θ)' * g * plp_rot(θ), θs) / n
-            @test get_array(transverse_isotropify(Tens(g))) ≈ gavg
+            @test components(transverse_isotropify(Tens(g))) ≈ gavg
             @test gavg ≈ [tr(g) / 2 (g[1, 2] - g[2, 1]) / 2; (g[2, 1] - g[1, 2]) / 2 tr(g) / 2]
             # In a rotated basis the average is the same tensor.
             @test canonical_components(transverse_isotropify(express(Tens(g), Basis(0.8)))) ≈ gavg
@@ -211,13 +211,13 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
         # The projection is linear in the tensor: its derivative along a direction is the projection of the direction.
         A₀, dA = plp_major(rng), plp_major(rng)
         for v in (Val(:ORTHO), Val(:CUBIC))
-            D = ForwardDiff.derivative(x -> collect(get_data(project(A₀ + x * dA, v, ℬ)[1])), 0.0)
-            @test D ≈ collect(get_data(project(dA, v, ℬ)[1]))
+            D = ForwardDiff.derivative(x -> collect(coefficients(project(A₀ + x * dA, v, ℬ)[1])), 0.0)
+            @test D ≈ collect(coefficients(project(dA, v, ℬ)[1]))
         end
         # With respect to the angle of the frame: C₁₁′(θ) of the orthotropic projection is the
         # entry (1,1) of the Kelvin-Mandel matrix in the frame, first and second derivatives.
         M₀ = mandel(Tens(A₀))
-        c11(θ) = get_data(project(A₀, Val(:ORTHO), Basis(θ))[1])[1]
+        c11(θ) = coefficients(project(A₀, Val(:ORTHO), Basis(θ))[1])[1]
         c11_ref(θ) = (mandel_rotation(θ)' * M₀ * mandel_rotation(θ))[1, 1]
         @test ForwardDiff.derivative(c11, 0.4) ≈ ForwardDiff.derivative(c11_ref, 0.4)
         @test ForwardDiff.derivative(θ -> ForwardDiff.derivative(c11, θ), 0.4) ≈
@@ -239,9 +239,9 @@ plp_inferred_fixed(A, v, ℬ) = @inferred project(A, v, ℬ)
         # A projection with symbols, on the canonical frame.
         c = symbols("c11 c22 c12 c66", positive = true)
         ℬˢ = CanonicalBasis{2, Sym}()
-        Aˢ = get_array(TensOrtho(c..., ℬˢ))
-        α, β, γ = get_data(project(Aˢ, Val(:CUBIC), ℬˢ)[1])
+        Aˢ = components(TensOrtho(c..., ℬˢ))
+        α, β, γ = coefficients(project(Aˢ, Val(:CUBIC), ℬˢ)[1])
         @test simplify.([α - ((c[1] + c[2]) / 2 + c[3]), β - ((c[1] + c[2]) / 2 - c[3]), γ - 2c[4]]) == zeros(3)
-        @test simplify.(collect(get_data(project(Aˢ, Val(:ORTHO), ℬˢ)[1])) .- collect(c)) == zeros(4)
+        @test simplify.(collect(coefficients(project(Aˢ, Val(:ORTHO), ℬˢ)[1])) .- collect(c)) == zeros(4)
     end
 end

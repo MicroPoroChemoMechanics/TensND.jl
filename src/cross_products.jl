@@ -10,7 +10,7 @@
 # The basis the operands are written in, the best of theirs (as `same_basis`
 # chooses for two); the components are then read in it, not through `express`,
 # whose result type is not inferred in a general basis.
-_common_basis(ts::AbstractTens...) = foldl(choose_best_basis, map(get_basis, ts))
+_common_basis(ts::AbstractTens...) = foldl(choose_best_basis, map(basis, ts))
 
 # The contravariant components of vectors in `ℬ` as the columns of a static
 # matrix, read by index: `components` returns a `Vec` or a `Vector` according

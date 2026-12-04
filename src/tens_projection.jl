@@ -607,7 +607,7 @@ julia> n = [0., 0., 1.];
 
 julia> C = ti_from_constants(10., 3., 2.5, 12., 2., n);
 
-julia> B, d, drel = project(get_array(C), :TI, n);
+julia> B, d, drel = project(components(C), :TI, n);
 
 julia> d < 1e-12
 true
@@ -638,7 +638,7 @@ function project(A::AbstractArray{T, 4}, ::Val{:TI}, n) where {T}
     B = TensTI{4}(ℓ₁, ℓ₂, ℓ₃, ℓ₅, ℓ₆, n)
 
     # Compute distances
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 
@@ -682,7 +682,7 @@ function project(A::AbstractArray{T, 2}, ::Val{:TI}, n) where {T}
 
     B = TensTI{2}(a, b, n)
 
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 
@@ -700,7 +700,7 @@ julia> frame = CanonicalBasis{3,Float64}();
 
 julia> t = TensOrtho(10., 8., 12., 3., 2.5, 1.5, 2., 3., 3.5, frame);
 
-julia> B, d, drel = project(get_array(t), :ORTHO, frame);
+julia> B, d, drel = project(components(t), :ORTHO, frame);
 
 julia> d < 1e-12
 true
@@ -719,13 +719,13 @@ function project(A::AbstractArray{T, 4}, ::Val{:ORTHO}, frame::OrthonormalBasis{
     # through inverse trigonometry with an infinite derivative at the canonical
     # frame (gimbal lock), a NaN under ForwardDiff for a frame that depends on a
     # parameter, and `'` conjugated a symbol not declared real.
-    C_rot = _km_in_frame_of(_KM_of_array(A), Matrix(vecbasis(frame, :cov)))
+    C_rot = _km_in_frame_of(_KM_of_array(A), Matrix(basis_vectors(frame, :cov)))
 
     # Project
     C₁₁, C₂₂, C₃₃, C₁₂, C₁₃, C₂₃, C₄₄, C₅₅, C₆₆ = _project_ORTHO_KM(C_rot)
     B = TensOrtho(C₁₁, C₂₂, C₃₃, C₁₂, C₁₃, C₂₃, C₄₄, C₅₅, C₆₆, frame)
 
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 
@@ -749,7 +749,7 @@ julia> frame = CanonicalBasis{3,Float64}();
 
 julia> t = cubic_from_constants(10.0, 4.0, 2.0, frame);
 
-julia> B, d, drel = project(get_array(t), :CUBIC, frame);
+julia> B, d, drel = project(components(t), :CUBIC, frame);
 
 julia> d < 1e-12
 true
@@ -764,10 +764,10 @@ function project(A::AbstractArray{T, 4}, ::Val{:CUBIC}, frame::OrthonormalBasis{
         return TensCubic{3, T}((z, z, z), frame), z, z
     end
     # The material frame by its 6×6 congruence, as for the ORTHO projection.
-    C_rot = _km_in_frame_of(_KM_of_array(A), Matrix(vecbasis(frame, :cov)))
+    C_rot = _km_in_frame_of(_KM_of_array(A), Matrix(basis_vectors(frame, :cov)))
     α, β, γ = _project_CUBIC_KM(C_rot)
     B = TensCubic(α, β, γ, frame)
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 
@@ -804,7 +804,7 @@ julia> A = [5. 1 2; 1 8 3; 2 3 12];
 
 julia> B, d, drel = project(A, :ORTHO, frame);
 
-julia> get_array(B) ≈ diagm([5., 8., 12.])
+julia> components(B) ≈ diagm([5., 8., 12.])
 true
 ```
 """
@@ -819,12 +819,12 @@ function project(A::AbstractArray{T, 2}, ::Val{:ORTHO}, frame::OrthonormalBasis{
     # exact, in the frame's element type, and with no round trip through Euler
     # angles, whose inverse trigonometry has an infinite derivative at the
     # gimbal-lock point (the canonical frame itself).
-    R = Matrix(vecbasis(frame, :cov))
+    R = Matrix(basis_vectors(frame, :cov))
     M_rot = transpose(R) * A * R
     # ORTHO projection: the diagonal in the material frame.
     B = TensOrtho{2}(M_rot[1, 1], M_rot[2, 2], M_rot[3, 3], frame)
 
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 
@@ -977,10 +977,10 @@ julia> n = [0.0, 0.0, 1.0];
 
 julia> C = ti_from_constants(10., 3., 2.5, 12., 2., n);
 
-julia> istransverselyisotropic(get_array(C), n)
+julia> istransverselyisotropic(components(C), n)
 true
 
-julia> istransverselyisotropic(get_array(C), [1.0, 0.0, 0.0])
+julia> istransverselyisotropic(components(C), [1.0, 0.0, 0.0])
 false
 ```
 """
@@ -1052,7 +1052,7 @@ end
 # for this, and the structured types keep their cheaper type-level predicates
 # (`isisotropic(::TensISO)`, …), which are more specific than these wrappers.
 #
-# `get_array(t)` alone, read as canonical, would be wrong for a tensor written in
+# `components(t)` alone, read as canonical, would be wrong for a tensor written in
 # a rotated basis: the projection about a canonical axis would be computed about
 # that axis expressed in the wrong frame.
 
@@ -1069,23 +1069,23 @@ Only an orthogonal or a general basis changes the components, through the
 metric and the variances of each index (`components`), to its orthonormal
 parent or to the canonical basis.
 """
-_orthonormal_components(t::AbstractTens) = _orthonormal_components(t, get_basis(t))
-_orthonormal_components(t::AbstractTens, ::CanonicalBasis) = (get_array(t), nothing)
-_orthonormal_components(t::AbstractTens, ℬ::OrthonormalBasis) = (get_array(t), _rotation_to_canon(ℬ))
+_orthonormal_components(t::AbstractTens) = _orthonormal_components(t, basis(t))
+_orthonormal_components(t::AbstractTens, ::CanonicalBasis) = (components(t), nothing)
+_orthonormal_components(t::AbstractTens, ℬ::OrthonormalBasis) = (components(t), _rotation_to_canon(ℬ))
 function _orthonormal_components(t::AbstractTens, ℬ::AbstractBasis)
     ℬo = relevant_OrthonormalBasis(ℬ)
     return components(t, ℬo), _rotation_to_canon(ℬo)
 end
 
 _rotation_to_canon(::CanonicalBasis) = nothing
-_rotation_to_canon(ℬ::OrthonormalBasis) = Matrix(vecbasis(ℬ))
+_rotation_to_canon(ℬ::OrthonormalBasis) = Matrix(basis_vectors(ℬ))
 
 # The frame vectors as the columns of a static matrix: read in hot loops
 # (`symmetry_basis`), so never a heap copy.
 # `one(T) * I`, not `I`: the entries of `I` are booleans, which a symbolic type
 # converts to logical constants that no product accepts.
 _frame_matrix(::CanonicalBasis{dim, T}) where {dim, T} = SMatrix{dim, dim, T}(one(T) * I)
-_frame_matrix(ℬ::OrthonormalBasis{dim}) where {dim} = SMatrix{dim, dim}(vecbasis(ℬ, Val(:cov)))
+_frame_matrix(ℬ::OrthonormalBasis{dim}) where {dim} = SMatrix{dim, dim}(basis_vectors(ℬ, Val(:cov)))
 
 # A canonical axis or frame, in the frame of `Q`.
 _to_frame(::Nothing, x) = x
@@ -1100,12 +1100,12 @@ _from_frame(::AbstractMatrix, P::TensISO) = P
 function _from_frame(Q::AbstractMatrix, P::TensTI{order, T, N}) where {order, T, N}
     T2 = promote_type(T, eltype(Q))
     n = Q * collect(axis(P))
-    return TensTI{order, T2, N}(map(T2, get_data(P)), (T2(n[1]), T2(n[2]), T2(n[3])))
+    return TensTI{order, T2, N}(map(T2, coefficients(P)), (T2(n[1]), T2(n[2]), T2(n[3])))
 end
 _from_frame(Q::AbstractMatrix, P::TensOrtho) =
     _rebuild_frame(P, RotatedBasis(Q * _frame_matrix(frame(P))))
 _from_frame(Q::AbstractMatrix, P::TensCubic{dim}) where {dim} =
-    TensCubic{dim, eltype(P)}(get_data(P), RotatedBasis(Q * _frame_matrix(frame(P))))
+    TensCubic{dim, eltype(P)}(coefficients(P), RotatedBasis(Q * _frame_matrix(frame(P))))
 
 _from_frame(Q::AbstractMatrix, (P, d, drel)::Tuple) = (_from_frame(Q, P), d, drel)
 

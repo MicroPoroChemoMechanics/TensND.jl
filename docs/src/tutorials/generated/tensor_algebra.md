@@ -55,7 +55,7 @@ a ⊗ˢ b
 Their difference is the antisymmetric part, which ``\otimes^s`` removes:
 
 ````@example tensor_algebra
-tsimplify(get_array(a ⊗ b - a ⊗ˢ b))
+tsimplify(components(a ⊗ b - a ⊗ˢ b))
 ````
 
 ## The two order-4 identities
@@ -66,7 +66,7 @@ only of the **symmetric** ones.
 
 ````@example tensor_algebra
 𝟏 = Matrix(1.0I, 3, 3)
-𝕀 = get_array(tens_Id4(Val(3), Val(Float64)))
+𝕀 = components(tens_Id4(Val(3), Val(Float64)))
 
 norm(𝕀 - 𝟏 ⊠ˢ 𝟏)
 ````
@@ -170,9 +170,9 @@ stiffness and isotropize it:
 
 ````@example tensor_algebra
 t = TensOrtho(10.0, 8.0, 9.0, 3.0, 2.0, 4.0, 2.5, 3.0, 1.5, CanonicalBasis{3, Float64}())
-Ct = get_array(t)
-kiso = (Ct ⊙ get_array(𝕁)) / 3
-μiso = (Ct ⊙ get_array(𝕂)) / 10
+Ct = components(t)
+kiso = (Ct ⊙ components(𝕁)) / 3
+μiso = (Ct ⊙ components(𝕂)) / 10
 (kiso, μiso)
 ````
 
@@ -185,7 +185,7 @@ println("relative distance        : ", round(drel, sigdigits = 4))
 The projection agrees with the closed form:
 
 ````@example tensor_algebra
-norm(get_array(Biso) - (3kiso * get_array(𝕁) + 2μiso * get_array(𝕂)))
+norm(components(Biso) - (3kiso * components(𝕁) + 2μiso * components(𝕂)))
 ````
 
 ## Isotropization does not commute with inversion
@@ -195,9 +195,9 @@ isotropic materials, because the Euclidean distance is not invariant under
 inversion.
 
 ````@example tensor_algebra
-Siso, _, _ = project(get_array(inv(t)), :ISO)
-lhs = get_array(inv(Biso))          # ISO(ℂ) then invert
-rhs = get_array(Siso)               # invert then ISO
+Siso, _, _ = project(components(inv(t)), :ISO)
+lhs = components(inv(Biso))          # ISO(ℂ) then invert
+rhs = components(Siso)               # invert then ISO
 
 println("‖inv(ISO(ℂ)) − ISO(inv(ℂ))‖ = ", round(norm(lhs - rhs), sigdigits = 4))
 println("relative                    = ", round(norm(lhs - rhs) / norm(rhs), sigdigits = 4))

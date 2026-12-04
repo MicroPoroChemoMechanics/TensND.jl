@@ -46,7 +46,7 @@ written with the two auxiliary symbols ``\bar{p}=\sqrt{1-p^2}`` and
 
 ````@example spheroidal_appendix
 Spheroidal = coorsys_spheroidal()
-ϕ, p, q = get_coords(Spheroidal)
+ϕ, p, q = coordinates(Spheroidal)
 c = symbols("c", positive = true)
 position_vector(Spheroidal)
 ````
@@ -108,7 +108,7 @@ are the columns of the normalized basis, in Cartesian components:
 
 ````@example spheroidal_appendix
 ℬ = normalized_basis(Spheroidal)
-𝐞ᵠ, 𝐞ᵖ, 𝐞q = unitvec(Spheroidal)
+𝐞ᵠ, 𝐞ᵖ, 𝐞q = unit_vectors(Spheroidal)
 Matrix(ℬ)
 ````
 
@@ -349,8 +349,8 @@ simplify.(canonical_components(normal(Spheroid)))
 Its first and second fundamental forms:
 
 ````@example spheroidal_appendix
-𝐚 = simplify.(get_array(submetric(Spheroid))[1:2, 1:2])
-𝐛 = simplify.(get_array(curvature(Spheroid))[1:2, 1:2])
+𝐚 = simplify.(components(submetric(Spheroid))[1:2, 1:2])
+𝐛 = simplify.(components(curvature(Spheroid))[1:2, 1:2])
 𝐚, 𝐛
 ````
 
@@ -382,7 +382,7 @@ about the other axis. It is the prolate one in which ``c`` is replaced by
 
 ````@example spheroidal_appendix
 Oblate = coorsys_spheroidal_oblate()
-τ = get_coords(Oblate)[3]
+τ = coordinates(Oblate)[3]
 lame_coefficients(Oblate)
 ````
 

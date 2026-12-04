@@ -29,7 +29,7 @@ and [`iso_projectors`](@ref).
 ```jldoctest
 julia> ℂ = TensISO{3}(3 * 20.0, 2 * 8.0);
 
-julia> get_data(inv(ℂ))
+julia> coefficients(inv(ℂ))
 (0.016666666666666666, 0.0625)
 
 julia> typeof(inv(ℂ)) === typeof(ℂ)
@@ -59,8 +59,7 @@ struct TensISO{order, dim, T, N} <: AbstractTens{order, dim, T}
     end
 end
 
-get_order(::TensISO{order}) where {order} = order
-get_dim(::TensISO{order, dim}) where {order, dim} = dim
+dimension(::TensISO{order, dim}) where {order, dim} = dim
 Base.eltype(::Type{TensISO{order, dim, T}}) where {order, dim, T} = T
 Base.length(::TensISO{order, dim, T, N}) where {order, dim, T, N} = dim^order
 Base.size(::TensISO{order, dim}) where {order, dim} = ntuple(_ -> dim, Val(order))
@@ -195,19 +194,18 @@ for FUNC in (:tens_Id2, :tens_Id4, :tens_J4, :tens_K4, :iso_projectors)
 end
 
 """
-    get_data(t::AbstractTens)
+    coefficients(t::AbstractTens)
 
 The **stored** data: the coefficient tuple for a structured tensor
 ([`TensISO`](@ref), [`TensTI`](@ref), [`TensOrtho`](@ref)), the component array
-otherwise. Use [`get_array`](@ref) when the full component array is wanted in
+otherwise. Use [`components`](@ref) when the full component array is wanted in
 every case.
 """
-get_data(t::TensISO) = t.data
-get_array(t::TensISO) = Array(t)
-get_basis(::TensISO{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
-get_var(::TensISO{order}) where {order} = ntuple(_ -> :cont, Val(order))
-get_var(::TensISO, i::Integer) = :cont
-components(t::TensISO{order, dim, T}) where {order, dim, T} = get_array(t)
+coefficients(t::TensISO) = t.data
+components(t::TensISO) = Array(t)
+basis(::TensISO{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
+variance(::TensISO{order}) where {order} = ntuple(_ -> :cont, Val(order))
+variance(::TensISO, i::Integer) = :cont
 # An isotropic tensor has the same components in every orthonormal basis, whatever
 # the element type of that basis: no rotation, ever. Requiring the basis to share
 # the tensor's element type sent a dual tensor in a `Float64` frame through the full
@@ -216,9 +214,9 @@ components(
     t::TensISO{order, dim},
     ::OrthonormalBasis{dim},
     ::NTuple{order, Symbol},
-) where {order, dim} = get_array(t)
+) where {order, dim} = components(t)
 components(t::TensISO{order, dim, T}, ::NTuple{order, Symbol}) where {order, dim, T} =
-    get_array(t)
+    components(t)
 
 express(t::TensISO{order, dim}, ℬ::OrthonormalBasis{dim}) where {order, dim} =
     Tens(_static_tensor(t), ℬ)
@@ -233,42 +231,42 @@ for OP in (:+, :-, :*)
     @eval @inline Base.$OP(
         A1::TensISO{order, dim},
         A2::TensISO{order, dim},
-    ) where {order, dim} = TensISO{dim}($OP.(get_data(A1), get_data(A2)))
+    ) where {order, dim} = TensISO{dim}($OP.(coefficients(A1), coefficients(A2)))
     @eval @inline Base.$OP(
         A1::TensISO{order, dim, T, N},
         A2::UniformScaling,
-    ) where {order, dim, T, N} = TensISO{dim}($OP.(get_data(A1), ntuple(_ -> A2.λ, N)))
+    ) where {order, dim, T, N} = TensISO{dim}($OP.(coefficients(A1), ntuple(_ -> A2.λ, N)))
     @eval @inline Base.$OP(
         A1::UniformScaling,
         A2::TensISO{order, dim, T, N},
-    ) where {order, dim, T, N} = TensISO{dim}($OP.(ntuple(_ -> A1.λ, N), get_data(A2)))
+    ) where {order, dim, T, N} = TensISO{dim}($OP.(ntuple(_ -> A1.λ, N), coefficients(A2)))
     @eval @inline function Base.$OP(
             A1::TensISO{order, dim, T, N},
             A2::AbstractTens{order, dim},
         ) where {order, dim, T, N}
-        m1 = components(A1, get_basis(A2), get_var(A2))
-        return Tens(_static_tensor($OP(m1, get_array(A2)), Val(dim), Val(order)), get_basis(A2), get_var(A2))
+        m1 = components(A1, basis(A2), variance(A2))
+        return Tens(_static_tensor($OP(m1, components(A2)), Val(dim), Val(order)), basis(A2), variance(A2))
     end
     @eval @inline function Base.$OP(
             A1::AbstractTens{order, dim},
             A2::TensISO{order, dim, T, N},
         ) where {order, dim, T, N}
-        m2 = components(A2, get_basis(A1), get_var(A1))
-        return Tens(_static_tensor($OP(get_array(A1), m2), Val(dim), Val(order)), get_basis(A1), get_var(A1))
+        m2 = components(A2, basis(A1), variance(A1))
+        return Tens(_static_tensor($OP(components(A1), m2), Val(dim), Val(order)), basis(A1), variance(A1))
     end
 end
 for OP in (:(==), :(<=), :(>=), :(<), :(>))
     @eval @inline Base.$OP(
         A1::TensISO{order, dim},
         A2::TensISO{order, dim},
-    ) where {order, dim} = all($OP.(get_data(A1), get_data(A2)))
+    ) where {order, dim} = all($OP.(coefficients(A1), coefficients(A2)))
 end
 @inline Base.inv(A::TensISO{order, dim, T}) where {order, dim, T} =
-    TensISO{dim}(one(T) ./ get_data(A))
+    TensISO{dim}(one(T) ./ coefficients(A))
 @inline Base.one(A::TensISO{order, dim, T}) where {order, dim, T} =
-    TensISO{dim}(one.(get_data(A)))
+    TensISO{dim}(one.(coefficients(A)))
 @inline Base.zero(A::TensISO{order, dim, T}) where {order, dim, T} =
-    TensISO{dim}(zero.(get_data(A)))
+    TensISO{dim}(zero.(coefficients(A)))
 
 for FUNC in (:one, :zero)
     @eval begin
@@ -285,7 +283,7 @@ end
     ::typeof(^),
     A::TensISO{order, dim, T},
     ::Val{p},
-) where {order, dim, T, p} = TensISO{dim}(get_data(A) .^ (p))
+) where {order, dim, T, p} = TensISO{dim}(coefficients(A) .^ (p))
 
 @inline Base.transpose(A::TensISO) = A
 @inline Base.adjoint(A::TensISO) = A
@@ -293,15 +291,15 @@ end
 # ── Display ───────────────────────────────────────────────────────────────────
 
 function Base.show(io::IO, A::TensISO{4})
-    return print(io, "(", get_data(A)[1], ") 𝕁 + (", get_data(A)[2], ") 𝕂")
+    return print(io, "(", coefficients(A)[1], ") 𝕁 + (", coefficients(A)[2], ") 𝕂")
 end
 function Base.show(io::IO, A::TensISO{2})
-    return print(io, "(", get_data(A)[1], ") 𝟏")
+    return print(io, "(", coefficients(A)[1], ") 𝟏")
 end
 
 
-pprint(A::TensISO{4}) = println("(", get_data(A)[1], ") 𝕁 + (", get_data(A)[2], ") 𝕂")
-pprint(A::TensISO{2}) = println("(", get_data(A)[1], ") 𝟏")
+pprint(A::TensISO{4}) = println("(", coefficients(A)[1], ") 𝕁 + (", coefficients(A)[2], ") 𝕂")
+pprint(A::TensISO{2}) = println("(", coefficients(A)[1], ") 𝟏")
 
 # ── Rebuild helper (used by symbolic ops) ─────────────────────────────────────
 
@@ -334,7 +332,7 @@ the symmetry of the full component array, a check that cannot be answered on a
 through it, would throw an `InexactError`.
 """
 function _mandel(A::TensISO{4, dim}) where {dim}
-    α, β = get_data(A)
+    α, β = coefficients(A)
     m = dim * (dim + 1) ÷ 2
     sph = (α - β) / dim
     # The type of the spherical part too: `(α - β) / dim` of integer moduli is
@@ -351,7 +349,7 @@ function _mandel(A::TensISO{4, dim}) where {dim}
 end
 
 function _mandel(A::TensISO{2, dim}) where {dim}
-    λ = get_data(A)[1]
+    λ = coefficients(A)[1]
     m = dim * (dim + 1) ÷ 2
     v = zeros(typeof(λ), m)
     @inbounds for i in 1:dim
@@ -361,19 +359,19 @@ function _mandel(A::TensISO{2, dim}) where {dim}
 end
 
 Tensors.otimes(A::TensISO{2, dim}, B::TensISO{2, dim}) where {dim} =
-    TensISO{dim}(dim * get_data(A)[1] * get_data(B)[1], zero(eltype(A)))
+    TensISO{dim}(dim * coefficients(A)[1] * coefficients(B)[1], zero(eltype(A)))
 
 scontract(A::TensISO{2, dim}, B::TensISO{2, dim}) where {dim} =
-    TensISO{dim}(get_data(A)[1] * get_data(B)[1])
+    TensISO{dim}(coefficients(A)[1] * coefficients(B)[1])
 
 Tensors.otimes(A::TensISO{2, dim}) where {dim} =
-    TensISO{dim}(dim * get_data(A)[1]^2, zero(eltype(A)))
+    TensISO{dim}(dim * coefficients(A)[1]^2, zero(eltype(A)))
 
 scontract(A::TensISO{2, dim}) where {dim} =
-    TensISO{dim}(get_data(A)[1]^2)
+    TensISO{dim}(coefficients(A)[1]^2)
 
-scontract(A::TensISO{2, dim}, B::AbstractArray) where {dim} = get_data(A)[1] * B
-scontract(A::AbstractArray, B::TensISO{2, dim}) where {dim} = A * get_data(B)[1]
+scontract(A::TensISO{2, dim}, B::AbstractArray) where {dim} = coefficients(A)[1] * B
+scontract(A::AbstractArray, B::TensISO{2, dim}) where {dim} = A * coefficients(B)[1]
 
 LinearAlgebra.dot(A::TensISO{2, dim}, B::TensISO{2, dim}) where {dim} = scontract(A, B)
 # Two isotropic tensors of DIFFERENT dimension match neither the method above
@@ -408,16 +406,16 @@ LinearAlgebra.dot(A::TensISO{2, dim}, B::Diagonal{<:Number}) where {dim} = scont
 LinearAlgebra.dot(A::Diagonal{<:Number}, B::TensISO{2, dim}) where {dim} = scontract(A, B)
 
 Tensors.dcontract(A::TensISO{2, dim}, B::TensISO{2, dim}) where {dim} =
-    dim * get_data(A)[1] * get_data(B)[1]
+    dim * coefficients(A)[1] * coefficients(B)[1]
 Tensors.dcontract(A::TensISO{4, dim}, B::TensISO{2, dim}) where {dim} =
-    TensISO{dim}(get_data(A)[1] * get_data(B)[1])
+    TensISO{dim}(coefficients(A)[1] * coefficients(B)[1])
 Tensors.dcontract(A::TensISO{2, dim}, B::TensISO{4, dim}) where {dim} =
-    TensISO{dim}(get_data(A)[1] * get_data(B)[1])
+    TensISO{dim}(coefficients(A)[1] * coefficients(B)[1])
 Tensors.dcontract(A::TensISO{4, dim}, B::TensISO{4, dim}) where {dim} =
-    TensISO{dim}(get_data(A)[1] * get_data(B)[1], get_data(A)[2] * get_data(B)[2])
+    TensISO{dim}(coefficients(A)[1] * coefficients(B)[1], coefficients(A)[2] * coefficients(B)[2])
 
-Tensors.dcontract(A::TensISO{2, dim}, B::AbstractTens{order, dim}) where {order, dim} = get_data(A)[1] * contract(B, 1, 2)
-Tensors.dcontract(A::AbstractTens{order, dim}, B::TensISO{2, dim}) where {order, dim} = contract(A, order - 1, order) * get_data(B)[1]
+Tensors.dcontract(A::TensISO{2, dim}, B::AbstractTens{order, dim}) where {order, dim} = coefficients(A)[1] * contract(B, 1, 2)
+Tensors.dcontract(A::AbstractTens{order, dim}, B::TensISO{2, dim}) where {order, dim} = contract(A, order - 1, order) * coefficients(B)[1]
 
 """
     _id2_like(t::AbstractTens{order,dim}) -> Tens{2,dim}
@@ -436,18 +434,18 @@ canonical frame, and the result of an operation stays in the basis its operands
 were given in.
 """
 _id2_like(t::AbstractTens{order, dim}) where {order, dim} =
-    Tens(Id2{dim, eltype(t)}(), get_basis(t))
+    Tens(Id2{dim, eltype(t)}(), basis(t))
 
 # `(α𝕁 + β𝕂) ⊡ 𝐚 = β sym(𝐚) + ((α−β)/dim) (tr 𝐚) 𝛅`, kept in `𝐚`'s basis: 𝕂
 # carries the minor symmetries, so it sees only the symmetric part of `𝐚`. For a
 # symmetric `𝐚`, `(𝐚 + 𝐚ᵀ)/2` is `𝐚` to the bit.
 function Tensors.dcontract(A::TensISO{4, dim}, B::TensOrthonormal{2}) where {dim}
-    α, β = get_data(A)[1], get_data(A)[2]
+    α, β = coefficients(A)[1], coefficients(A)[2]
     return β * ((B + transpose(B)) / 2) + ((α - β) * tr(B) / dim) * _id2_like(B)
 end
 
 function Tensors.dcontract(A::TensOrthonormal{2}, B::TensISO{4, dim}) where {dim}
-    α, β = get_data(B)[1], get_data(B)[2]
+    α, β = coefficients(B)[1], coefficients(B)[2]
     return β * ((A + transpose(A)) / 2) + ((α - β) * tr(A) / dim) * _id2_like(A)
 end
 
@@ -456,15 +454,15 @@ function Tensors.dcontract(
         B::AllTensOrthogonal{order, dim},
     ) where {order, dim, T}
     nB = TensOrthonormal(B)
-    m = get_array(nB)
+    m = components(nB)
     # The symmetrized product needs the first two axes swapped: a plain
     # `permutedims`.
     ec2 = (2, 1, ntuple(i -> i + 2, order - 2)...)
     m2 = permutedims(m, ec2)
     newm =
-        get_data(A)[2] * (m + m2) / 2 +
-        (get_data(A)[1] - get_data(A)[2]) * Id2{dim, T}() ⊗ contract(m, 1, 2) / dim
-    return Tens(_static_tensor(newm, Val(dim), Val(order)), get_basis(nB))
+        coefficients(A)[2] * (m + m2) / 2 +
+        (coefficients(A)[1] - coefficients(A)[2]) * Id2{dim, T}() ⊗ contract(m, 1, 2) / dim
+    return Tens(_static_tensor(newm, Val(dim), Val(order)), basis(nB))
 end
 
 function Tensors.dcontract(
@@ -472,14 +470,14 @@ function Tensors.dcontract(
         B::TensISO{4, dim, T},
     ) where {order, dim, T}
     nA = TensOrthonormal(A)
-    m = get_array(nA)
+    m = components(nA)
     # The last two axes swapped, as in the mirror-image method above.
     ec2 = (ntuple(i -> i, order - 2)..., order, order - 1)
     m2 = permutedims(m, ec2)
     newm =
-        (m + m2) * get_data(B)[2] / 2 +
-        contract(m, order - 1, order) ⊗ Id2{dim, T}() * (get_data(B)[1] - get_data(B)[2]) / dim
-    return Tens(_static_tensor(newm, Val(dim), Val(order)), get_basis(nA))
+        (m + m2) * coefficients(B)[2] / 2 +
+        contract(m, order - 1, order) ⊗ Id2{dim, T}() * (coefficients(B)[1] - coefficients(B)[2]) / dim
+    return Tens(_static_tensor(newm, Val(dim), Val(order)), basis(nA))
 end
 
 # A tensor with the minor symmetries stored as such, in an orthonormal basis: an
@@ -492,7 +490,7 @@ const _TensMinorSymmetric{dim} = TensOrthonormal{4, dim, <:Any, <:SymmetricTenso
 
 # `α𝕁 + β𝕂` as a Tensors.jl minor-symmetric tensor of element type `T`.
 @inline function _iso_minor_symmetric(A::TensISO{4, dim}, ::Type{T}) where {dim, T}
-    α, β = get_data(A)
+    α, β = coefficients(A)
     δ = one(SymmetricTensor{2, dim, T})
     𝕁 = Tensors.otimes(δ, δ) / dim
     return α * 𝕁 + β * (one(SymmetricTensor{4, dim, T}) - 𝕁)
@@ -500,24 +498,24 @@ end
 
 for OP in (:+, :-)
     @eval @inline Base.$OP(A1::TensISO{4, dim}, A2::_TensMinorSymmetric{dim}) where {dim} =
-        Tens($OP(_iso_minor_symmetric(A1, promote_type(eltype(A1), eltype(A2))), get_array(A2)), get_basis(A2))
+        Tens($OP(_iso_minor_symmetric(A1, promote_type(eltype(A1), eltype(A2))), components(A2)), basis(A2))
     @eval @inline Base.$OP(A1::_TensMinorSymmetric{dim}, A2::TensISO{4, dim}) where {dim} =
-        Tens($OP(get_array(A1), _iso_minor_symmetric(A2, promote_type(eltype(A1), eltype(A2)))), get_basis(A1))
+        Tens($OP(components(A1), _iso_minor_symmetric(A2, promote_type(eltype(A1), eltype(A2)))), basis(A1))
 end
 
 # `(α𝕁 + β𝕂) ⊡ 𝔸 = β𝔸 + ((α − β)/dim) 𝛅 ⊗ (𝛅 ⊡ 𝔸)` for `𝔸` with the minor
 # symmetries, which `𝕂` leaves unchanged; and the mirror image.
 function Tensors.dcontract(A::TensISO{4, dim}, B::_TensMinorSymmetric{dim}) where {dim}
-    α, β = get_data(A)
-    b = get_array(B)
+    α, β = coefficients(A)
+    b = components(B)
     δ = one(SymmetricTensor{2, dim, eltype(b)})
-    return Tens(β * b + ((α - β) / dim) * Tensors.otimes(δ, dcontract(δ, b)), get_basis(B))
+    return Tens(β * b + ((α - β) / dim) * Tensors.otimes(δ, dcontract(δ, b)), basis(B))
 end
 function Tensors.dcontract(A::_TensMinorSymmetric{dim}, B::TensISO{4, dim}) where {dim}
-    α, β = get_data(B)
-    a = get_array(A)
+    α, β = coefficients(B)
+    a = components(A)
     δ = one(SymmetricTensor{2, dim, eltype(a)})
-    return Tens(a * β + Tensors.otimes(dcontract(a, δ), δ) * ((α - β) / dim), get_basis(A))
+    return Tens(a * β + Tensors.otimes(dcontract(a, δ), δ) * ((α - β) / dim), basis(A))
 end
 
 for order in (2, 4)
@@ -542,46 +540,46 @@ for order in (2, 4)
 end
 
 Tensors.dotdot(v1::AbstractTens{1}, S::TensISO{2, dim}, v2::AbstractTens{1}) where {dim} =
-    get_data(S)[1] * v1 ⋅ v2
+    coefficients(S)[1] * v1 ⋅ v2
 function Tensors.dotdot(
         v1::AbstractTens{1}, S::TensISO{4, dim}, v2::AbstractTens{1}
     ) where {dim}
     # `_id2_like` rather than `LinearAlgebra.I`: see its docstring — mixing a
     # `Tens` with a `UniformScaling` returns a bare `Array` and loses the basis.
     P = v2 ⊗ v1
-    return (get_data(S)[1] - get_data(S)[2]) * (v1 ⊗ v2) / dim +
-        get_data(S)[2] * (P + (v1 ⋅ v2) * _id2_like(P)) / 2
+    return (coefficients(S)[1] - coefficients(S)[2]) * (v1 ⊗ v2) / dim +
+        coefficients(S)[2] * (P + (v1 ⋅ v2) * _id2_like(P)) / 2
 end
 
 Tensors.dotdot(a1::AbstractTens{2}, S::TensISO{4, dim}, a2::AbstractTens{2}) where {dim} =
-    (get_data(S)[1] - get_data(S)[2]) * tr(a1) * tr(a2) / dim + get_data(S)[2] * a1 ⊡ a2
+    (coefficients(S)[1] - coefficients(S)[2]) * tr(a1) * tr(a2) / dim + coefficients(S)[2] * a1 ⊡ a2
 
 # `𝕁 ⊙ 𝕁 = 1` and `𝕂 ⊙ 𝕂 = d(d+1)/2 − 1`, the dimension of the space of the
 # symmetric deviators: 5 in space, 2 in the plane.
 qcontract(A::TensISO{4, dim}, B::TensISO{4, dim}) where {dim} =
-    get_data(A)[1] * get_data(B)[1] + (mandel_length(dim) - 1) * get_data(A)[2] * get_data(B)[2]
+    coefficients(A)[1] * coefficients(B)[1] + (mandel_length(dim) - 1) * coefficients(A)[2] * coefficients(B)[2]
 
 function qcontract(A::TensISO{4, dim, T}, B::AllTensOrthogonal{order, dim}) where {order, dim, T}
     nB = TensOrthonormal(B)
-    m = get_array(nB)
+    m = components(nB)
     newm =
-        get_data(A)[2] *
+        coefficients(A)[2] *
         (contract(contract(m, 1, 3), 1, 2) + contract(contract(m, 1, 4), 1, 2)) / 2 +
-        (get_data(A)[1] - get_data(A)[2]) * contract(contract(m, 1, 2), 1, 2) / dim
-    return Tens(newm, get_basis(nB))
+        (coefficients(A)[1] - coefficients(A)[2]) * contract(contract(m, 1, 2), 1, 2) / dim
+    return Tens(newm, basis(nB))
 end
 
 function qcontract(A::AllTensOrthogonal{order, dim}, B::TensISO{4, dim, T}) where {order, dim, T}
     nA = TensOrthonormal(A)
-    m = get_array(nA)
+    m = components(nA)
     newm =
         (
         contract(contract(m, order - 2, order), order - 1, order) +
             contract(contract(m, order - 3, order), order - 1, order)
-    ) * get_data(B)[2] / 2 +
+    ) * coefficients(B)[2] / 2 +
         contract(contract(m, order - 1, order), order - 1, order) *
-        (get_data(B)[1] - get_data(B)[2]) / dim
-    return Tens(newm, get_basis(nA))
+        (coefficients(B)[1] - coefficients(B)[2]) / dim
+    return Tens(newm, basis(nA))
 end
 
 """

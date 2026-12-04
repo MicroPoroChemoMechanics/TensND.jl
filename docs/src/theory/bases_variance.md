@@ -105,8 +105,8 @@ component conversion needs one of them:
 
 | Stored matrix | Symbol | Meaning |
 | :------------ | :----- | :------ |
-| `vecbasis(ℬ, :cov)` | ``[\underline{e}_i]`` | columns = basis vectors in the canonical basis |
-| `vecbasis(ℬ, :cont)` | ``[\underline{e}^i]`` | columns = dual basis vectors |
+| `basis_vectors(ℬ, :cov)` | ``[\underline{e}_i]`` | columns = basis vectors in the canonical basis |
+| `basis_vectors(ℬ, :cont)` | ``[\underline{e}^i]`` | columns = dual basis vectors |
 | `metric(ℬ, :cov)` | ``[g_{ij}]`` | covariant metric |
 | `metric(ℬ, :cont)` | ``[g^{ij}]`` | contravariant metric, ``=[g_{ij}]^{-1}`` |
 

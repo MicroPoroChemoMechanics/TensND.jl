@@ -115,17 +115,17 @@ tensor goes through the eigendecomposition of its matrix, with numbers or
 ```jldoctest
 julia> ℂ = iso_stiffness(10.0, 4.0);                 # 3k = 30, 2μ = 8
 
-julia> get_data(tensor_function(log, ℂ)) == (log(30.0), log(8.0))
+julia> coefficients(tensor_function(log, ℂ)) == (log(30.0), log(8.0))
 true
 
-julia> get_array(tensor_function(sqrt, Tens(get_array(ℂ))) ⊡ tensor_function(sqrt, Tens(get_array(ℂ)))) ≈ get_array(ℂ)
+julia> components(tensor_function(sqrt, Tens(components(ℂ))) ⊡ tensor_function(sqrt, Tens(components(ℂ)))) ≈ components(ℂ)
 true
 ```
 """
 tensor_function(f::F, t::AbstractTens) where {F} = _tensor_of_matrix(_matrix_function(f, _symmetric_matrix(t)), t)
 
-tensor_function(f::F, t::TensISO{order, dim}) where {F, order, dim} = TensISO{dim}(map(f, get_data(t))...)
-tensor_function(f::F, t::TensCubic) where {F} = TensCubic(map(f, get_data(t))..., frame(t))
+tensor_function(f::F, t::TensISO{order, dim}) where {F, order, dim} = TensISO{dim}(map(f, coefficients(t))...)
+tensor_function(f::F, t::TensCubic) where {F} = TensCubic(map(f, coefficients(t))..., frame(t))
 
 # A major-symmetric TI tensor: the projectors of ℓ₅ and ℓ₆ are orthogonal to the
 # others, and (ℓ₁, ℓ₂, ℓ₃) is the symmetric 2×2 matrix M = [ℓ₁ ℓ₃; ℓ₃ ℓ₂] on the
@@ -261,7 +261,7 @@ end
 _difference_norm(A::AbstractTens, B::AbstractTens) = _frobenius(canonical_components(A) - canonical_components(B))
 # Two isotropic tensors: 𝕁 ∷ 𝕁 = 1 and 𝕂 ∷ 𝕂 = d(d+1)/2 − 1, with no array (and with symbols).
 function _difference_norm(A::TensISO{4, dim}, B::TensISO{4, dim}) where {dim}
-    (α₁, β₁), (α₂, β₂) = get_data(A), get_data(B)
+    (α₁, β₁), (α₂, β₂) = coefficients(A), coefficients(B)
     return sqrt((α₁ - α₂)^2 + (dim * (dim + 1) ÷ 2 - 1) * (β₁ - β₂)^2)
 end
 
@@ -304,7 +304,7 @@ end
 tensor_distance(A::AbstractTens, B::AbstractTens, ::RiemannianDistance) = _frobenius(_riemannian_logarithm(A, B))
 # Two isotropic tensors commute: ln(A⁻¹B) = ln(α₂/α₁) 𝕁 + ln(β₂/β₁) 𝕂.
 function tensor_distance(A::TensISO{4, dim}, B::TensISO{4, dim}, ::RiemannianDistance) where {dim}
-    (α₁, β₁), (α₂, β₂) = get_data(A), get_data(B)
+    (α₁, β₁), (α₂, β₂) = coefficients(A), coefficients(B)
     return sqrt(log(α₂ / α₁)^2 + (dim * (dim + 1) ÷ 2 - 1) * log(β₂ / β₁)^2)
 end
 
@@ -352,12 +352,12 @@ julia> ℂ = TensCubic(30.0, 8.0, 12.0, CanonicalBasis{3, Float64}());
 
 julia> B, d = closest_tensor(ℂ, :ISO; distance = LogEuclideanDistance());
 
-julia> get_data(B)[2] ≈ exp((2 * log(8.0) + 3 * log(12.0)) / 5)
+julia> coefficients(B)[2] ≈ exp((2 * log(8.0) + 3 * log(12.0)) / 5)
 true
 
 julia> S, _ = closest_tensor(inv(ℂ), :ISO; distance = LogEuclideanDistance());
 
-julia> all(get_data(inv(S)) .≈ get_data(B))
+julia> all(coefficients(inv(S)) .≈ coefficients(B))
 true
 ```
 

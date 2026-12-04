@@ -17,8 +17,8 @@
     @testsection "Coordinate systems" begin
         # Cartesian
         Cartesian = coorsys_cartesian()
-        𝐗 = get_coords(Cartesian)
-        𝐄 = unitvec(Cartesian)
+        𝐗 = coordinates(Cartesian)
+        𝐄 = unit_vectors(Cartesian)
         ℬ = normalized_basis(Cartesian)
         𝛔 = Tens(SymmetricTensor{2, 3}((i, j) -> SymFunction("σ$i$j", real = true)(𝐗...)))
         @test divergence(𝛔, Cartesian) ==
@@ -26,8 +26,8 @@
 
         # Polar
         Polar = coorsys_polar()
-        r, θ = get_coords(Polar)
-        𝐞ʳ, 𝐞ᶿ = unitvec(Polar)
+        r, θ = coordinates(Polar)
+        𝐞ʳ, 𝐞ᶿ = unit_vectors(Polar)
         ℬᵖ = normalized_basis(Polar)
         f = SymFunction("f", real = true)(r, θ)
         @test tsimplify(laplacian(f, Polar)) ==
@@ -35,19 +35,19 @@
 
         # Cylindrical
         Cylindrical = coorsys_cylindrical()
-        rθz = get_coords(Cylindrical)
-        𝐞ʳ, 𝐞ᶿ, 𝐞ᶻ = unitvec(Cylindrical)
+        rθz = coordinates(Cylindrical)
+        𝐞ʳ, 𝐞ᶿ, 𝐞ᶻ = unit_vectors(Cylindrical)
         ℬᶜ = normalized_basis(Cylindrical)
         r, θ, z = rθz
         𝐯 = Tens(Vec{3}(i -> SymFunction("v$(rθz[i])", real = true)(rθz...)), ℬᶜ)
-        vʳ, vᶿ, vᶻ = get_array(𝐯)
+        vʳ, vᶿ, vᶻ = components(𝐯)
         @test tsimplify(divergence(𝐯, Cylindrical)) ==
             tsimplify(∂(vʳ, r) + vʳ / r + ∂(vᶿ, θ) / r + ∂(vᶻ, z))
 
         # Spherical
         Spherical = coorsys_spherical()
-        θ, ϕ, r = get_coords(Spherical)
-        𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+        θ, ϕ, r = coordinates(Spherical)
+        𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
         ℬˢ = normalized_basis(Spherical)
         for σⁱʲ in ("σʳʳ", "σᶿᶿ", "σᵠᵠ")
             @eval $(Symbol(σⁱʲ)) = SymFunction($σⁱʲ, real = true)($r)
@@ -57,8 +57,8 @@
         @test tsimplify(div𝛔 ⋅ 𝐞ʳ) == tsimplify(∂(σʳʳ, r) + (2σʳʳ - σᶿᶿ - σᵠᵠ) / r)
 
         # Concentric sphere - hydrostatic part
-        θ, ϕ, r = get_coords(Spherical)
-        𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+        θ, ϕ, r = coordinates(Spherical)
+        𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
         ℬˢ = normalized_basis(Spherical)
         𝕀, 𝕁, 𝕂 = iso_projectors(Val(3), Val(Sym))
         𝟏 = tens_Id2(Val(3), Val(Sym))
@@ -94,7 +94,7 @@
         unset_coorsys!()
         @test_throws ErrorException default_coorsys()
         Polar = coorsys_polar()
-        r, θ = get_coords(Polar)
+        r, θ = coordinates(Polar)
         f = SymFunction("f", real = true)(r, θ)
         @test set_coorsys!(Polar; vec = '𝐮') === Polar
         @test default_coorsys() === Polar

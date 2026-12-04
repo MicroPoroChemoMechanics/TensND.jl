@@ -210,7 +210,7 @@ Random.rand(rng::AbstractRNG, ::Type{TensISO{2, dim, T}}; definite::Bool = false
 # the frame given (the convention of `frame_from_axis`), or a random one.
 _ti_axis(rng, ::Type{T}, ::Nothing, ::Nothing) where {T} = random_axis(rng, T)
 _ti_axis(rng, ::Type, axis, ::Nothing) = axis
-_ti_axis(rng, ::Type, ::Nothing, frame::OrthonormalBasis{3}) = Tuple(vecbasis(frame, :cov)[:, 3])
+_ti_axis(rng, ::Type, ::Nothing, frame::OrthonormalBasis{3}) = Tuple(basis_vectors(frame, :cov)[:, 3])
 _ti_axis(rng, ::Type, axis, frame) =
     throw(ArgumentError("a transversely isotropic tensor takes its axis, or a frame whose third vector is the axis, not both"))
 

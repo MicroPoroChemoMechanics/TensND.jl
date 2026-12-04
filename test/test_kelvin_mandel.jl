@@ -47,7 +47,7 @@ end
         @test TensND._from_mandel_array(tomandel(Tensor{4, d}(A))) == A
         # The public functions keep the Tensors.jl route there.
         @test mandel(Tens(C)) == tomandel(SymmetricTensor{4, d}(C))
-        @test get_array(from_mandel(mandel(Tens(C)))) isa SymmetricTensor{4, d}
+        @test components(from_mandel(mandel(Tens(C)))) isa SymmetricTensor{4, d}
     end
 end
 
@@ -57,7 +57,7 @@ end
         n = d * (d + 1) ÷ 2
         ε, C = km_symmetric(rng, d), km_minor_symmetric(rng, d)
         tε, tC = Tens(ε), Tens(C)
-        @test get_dim(tC) == d && get_array(tC) isa Array{Float64, 4}
+        @test dimension(tC) == d && components(tC) isa Array{Float64, 4}
         v, M = mandel(tε), mandel(tC)
         @test size(v) == (n,) && size(M) == (n, n)
         @test norm(v) ≈ norm(ε)                                    # an isometry
@@ -70,21 +70,21 @@ end
         @test (@inferred TensND._mandel_array(C)) isa Matrix{Float64}
         @test (@inferred TensND._from_mandel_array(M)) isa Array{Float64, 4}
         # Back, by the size alone.
-        @test get_array(from_mandel(M)) ≈ C && get_array(from_mandel(v)) ≈ ε
-        @test get_dim(from_mandel(M)) == d
+        @test components(from_mandel(M)) ≈ C && components(from_mandel(v)) ≈ ε
+        @test dimension(from_mandel(M)) == d
         # The inverse of the tensor has the inverse matrix, and is its inverse
         # on the symmetric tensors.
         S = km_minor_symmetric(rng, d)
         P = [S[i, j, k, l] + S[k, l, i, j] for i in 1:d, j in 1:d, k in 1:d, l in 1:d]     # major-symmetric too
         K = Tens(from_mandel(mandel(Tens(P)) * mandel(Tens(P)) + I))                        # positive definite
         @test mandel(inv(K)) ≈ inv(mandel(K))
-        @test km_contract(get_array(inv(K)), km_contract(get_array(K), ε)) ≈ ε
+        @test km_contract(components(inv(K)), km_contract(components(K), ε)) ≈ ε
         # Without the minor symmetries: the d²×d² form of the bare components.
         a, A = randn(rng, d, d), randn(rng, d, d, d, d)
         @test size(mandel(Tens(a))) == (d^2,) && size(mandel(Tens(A))) == (d^2, d^2)
         @test mandel(Tens(A)) * mandel(Tens(a)) ≈ mandel(Tens(km_contract(A, a)))
-        @test get_array(from_mandel(mandel(Tens(A)); dim = d)) == A
-        @test get_array(from_mandel(mandel(Tens(a)); dim = d)) == a
+        @test components(from_mandel(mandel(Tens(A)); dim = d)) == A
+        @test components(from_mandel(mandel(Tens(a)); dim = d)) == a
         @test mandel(Tens(A); symmetrize = true) ≈ mandel(Tens(km_minor_symmetric_part(A)))
         # A component that breaks the symmetry by more than rounding changes the form.
         C′ = copy(C); C′[1, 2, 1, 1] += 1.0e-6
@@ -101,10 +101,10 @@ end
 @testsection "Kelvin-Mandel: sizes that two dimensions share, and sizes of none" begin
     # 36 = 8·9/2 = 6²: the symmetric form of dimension 8 unless the dimension is given.
     M = randn(Xoshiro(1), 36, 36)
-    @test get_dim(from_mandel(M)) == 8
-    @test get_dim(from_mandel(M; dim = 6)) == 6
-    @test get_dim(from_mandel(randn(Xoshiro(2), 36))) == 8
-    @test get_dim(from_mandel(randn(Xoshiro(2), 36); dim = 6)) == 6
+    @test dimension(from_mandel(M)) == 8
+    @test dimension(from_mandel(M; dim = 6)) == 6
+    @test dimension(from_mandel(randn(Xoshiro(2), 36))) == 8
+    @test dimension(from_mandel(randn(Xoshiro(2), 36); dim = 6)) == 6
     @test_throws DimensionMismatch from_mandel(randn(7, 7))
     @test_throws "dimension 4" from_mandel(randn(15, 15); dim = 4)
     @test_throws DimensionMismatch from_mandel(randn(10, 15))
@@ -122,18 +122,18 @@ end
     @test ForwardDiff.derivative(sq, 1.5) ≈ 2 * 1.5 * norm(C)^2
     @test ForwardDiff.derivative(x -> ForwardDiff.derivative(sq, x), 1.5) ≈ 2 * norm(C)^2
     # The inverse of x K is K⁻¹ / x.
-    K = get_array(from_mandel(mandel(Tens(C)) * transpose(mandel(Tens(C))) + I))
-    inv11(x) = get_array(inv(Tens(x .* K)))[1, 1, 1, 1]
-    @test ForwardDiff.derivative(inv11, 2.0) ≈ -get_array(inv(Tens(K)))[1, 1, 1, 1] / 4
+    K = components(from_mandel(mandel(Tens(C)) * transpose(mandel(Tens(C))) + I))
+    inv11(x) = components(inv(Tens(x .* K)))[1, 1, 1, 1]
+    @test ForwardDiff.derivative(inv11, 2.0) ≈ -components(inv(Tens(K)))[1, 1, 1, 1] / 4
     @test size(mandel(Tens(ForwardDiff.Dual.(C, 1.0)))) == (10, 10)          # the form is that of the values
     # Exactly, on symbols: the √2 is the symbolic one, and the round trip is the identity.
     s = [i <= j ? symbols("s$i$j", real = true) : symbols("s$j$i", real = true) for i in 1:d, j in 1:d]
     v = mandel(Tens(s))
     @test length(v) == 10 && v[5] == sqrt(Sym(2)) * s[3, 4]
-    @test all(iszero, simplify.(get_array(from_mandel(v)) .- s))
+    @test all(iszero, simplify.(components(from_mandel(v)) .- s))
     @test iszero(simplify(sum(x -> x^2, v) - sum(x -> x^2, s)))
     a = [symbols("a$i$j", real = true) for i in 1:d, j in 1:d]                # no symmetry
-    @test length(mandel(Tens(a))) == 16 && get_array(from_mandel(mandel(Tens(a)); dim = 4)) == a
+    @test length(mandel(Tens(a))) == 16 && components(from_mandel(mandel(Tens(a)); dim = 4)) == a
     @testsection "sizes, pairs and weights of a dimension" begin
         for d in 1:6
             n = mandel_length(d)

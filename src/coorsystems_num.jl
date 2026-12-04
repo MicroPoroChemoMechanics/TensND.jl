@@ -237,22 +237,21 @@ function natural_basis(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where
 end
 
 """
-    natvec(CS::_PointwiseSystem, x₀, i, var=:cov) → AbstractTens
+    natural_vectors(CS::_PointwiseSystem, x₀, i, var=:cov) → AbstractTens
 
 Return the `i`-th natural basis vector at point `x₀`, either covariant (`var=:cov`,
 proportional to `χᵢ`) or contravariant (`var=:cont`, proportional to `1/χᵢ`).
 """
-natvec(CS::_PointwiseSystem, x₀::AbstractVector, i::Integer, var::Symbol = :cov) =
-    _by_variance(natvec, var, CS, x₀, i)
+natural_vectors(CS::_PointwiseSystem, x₀::AbstractVector, i::Integer, var::Symbol = :cov) = _by_variance(natural_vectors, var, CS, x₀, i)
 
-function natvec(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cov}) where {dim}
+function natural_vectors(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cov}) where {dim}
     χ = _χ_func(CS)(x₀)
     ET = eltype(χ)
     data = Vec{dim}(j -> j == i ? χ[i] : zero(ET))
     return Tens(data, normalized_basis(CS, x₀), (:cov,))
 end
 
-function natvec(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cont}) where {dim}
+function natural_vectors(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cont}) where {dim}
     χ = _χ_func(CS)(x₀)
     ET = eltype(χ)
     data = Vec{dim}(j -> j == i ? one(ET) / χ[i] : zero(ET))
@@ -260,11 +259,11 @@ function natvec(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::V
 end
 
 """
-    unitvec(CS::_PointwiseSystem, x₀, i) → AbstractTens
+    unit_vectors(CS::_PointwiseSystem, x₀, i) → AbstractTens
 
 Return the `i`-th unit vector of the normalized basis at point `x₀`.
 """
-function unitvec(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector, i::Integer) where {dim, T}
+function unit_vectors(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector, i::Integer) where {dim, T}
     ℬnorm = normalized_basis(CS, x₀)
     ET = eltype(_χ_func(CS)(x₀))
     data = Vec{dim}(j -> j == i ? one(ET) : zero(ET))
@@ -445,7 +444,7 @@ curl(f::Function, CS::CoordinateSystem{2, <:Real, <:PointwiseGeometry}) = x₀ -
 curl(::Function, CS::_PointwiseSystem) = throw(
     ArgumentError(
         "curl: a vector field on a pointwise coordinate system of dimension 2 or 3 is needed, " *
-            "got a $(nameof(typeof(CS))) of dimension $(get_dim(CS)); " *
+            "got a $(nameof(typeof(CS))) of dimension $(dimension(CS)); " *
             "`skewgrad(f, CS)`, the skew part of the gradient, is defined in any case."
     )
 )

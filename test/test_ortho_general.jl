@@ -9,7 +9,7 @@
 # The canonical components of the tensor whose material-frame Kelvin-Mandel
 # matrix is `K6`, the frame vectors being the columns of `E`.
 function _og_ref(K6, E)
-    Am = get_array(from_mandel(Matrix(K6)))
+    Am = components(from_mandel(Matrix(K6)))
     T = promote_type(eltype(Am), eltype(E))
     R = zeros(T, 3, 3, 3, 3)
     for i in 1:3, j in 1:3, k in 1:3, l in 1:3, a in 1:3, b in 1:3, c in 1:3, d in 1:3
@@ -20,7 +20,7 @@ end
 _og_km(N, s) = [N zeros(3, 3); zeros(3, 3) Diagonal(2 .* collect(s))]
 _og_dense(t) = [t[i, j, k, l] for i in 1:3, j in 1:3, k in 1:3, l in 1:3]
 _og_rel(a, b) = maximum(abs, a - b) / maximum(abs, b)
-_og_frame(ℬ) = Matrix(TensND.vecbasis(ℬ, :cov))
+_og_frame(ℬ) = Matrix(TensND.basis_vectors(ℬ, :cov))
 
 const _OG_N = [160.0 55.0 48.0; 31.0 120.0 42.0; 22.0 17.0 95.0]
 const _OG_S = (33.0, 29.0, 27.0)
@@ -36,7 +36,7 @@ _og_tens(N, s, ℬ) = TensOrtho(
             @test A isa TensOrtho{4, 3, Float64, 12, typeof(ℬ)}
             R = _og_ref(_og_km(_OG_N, _OG_S), _og_frame(ℬ))
             @test _og_rel(_og_dense(A), R) < 1.0e-14
-            @test _og_rel(get_array(A), R) < 1.0e-14
+            @test _og_rel(components(A), R) < 1.0e-14
             @test TensND.mandel_material(A) == _og_km(_OG_N, _OG_S)
             @test _og_rel(mandel(A), mandel(TensND.generic_tens(A))) < 1.0e-14
             # From the Kelvin-Mandel matrix: the whole block with `Val(12)`.
@@ -45,14 +45,14 @@ _og_tens(N, s, ℬ) = TensOrtho(
             # Change of basis in closed form, against the generic route.
             ℬ2 = RotatedBasis(0.3, 1.2, -0.8)
             @test _og_rel(
-                get_array(express(A, ℬ2)),
-                get_array(express(TensND.generic_tens(A), ℬ2)),
+                components(express(A, ℬ2)),
+                components(express(TensND.generic_tens(A), ℬ2)),
             ) < 1.0e-13
         end
         # The nine-constant form keeps its type, now with its length.
         O = TensOrtho(1.0, 2.0, 3.0, 0.1, 0.2, 0.3, 4.0, 5.0, 6.0, CanonicalBasis{3, Float64}())
         @test typeof(O) === TensOrtho{4, 3, Float64, 9, CanonicalBasis{3, Float64}}
-        @test TensOrtho{4, 3, Float64, 9}(get_data(O), CanonicalBasis{3, Float64}()) === O
+        @test TensOrtho{4, 3, Float64, 9}(coefficients(O), CanonicalBasis{3, Float64}()) === O
         @test_throws "a TensOrtho of order 2 stores 3 coefficients and one of order 4 stores 9 or 12 in dimension 3; got order 4 with 10" TensOrtho{4, 3, Float64}(
             ntuple(Float64, 10), CanonicalBasis{3, Float64}()
         )
@@ -65,9 +65,9 @@ _og_tens(N, s, ℬ) = TensOrtho(
         @test !Tensors.ismajorsymmetric(_og_tens(_OG_N, _OG_S, CanonicalBasis{3, Float64}()))
         @test Tensors.isminorsymmetric(_og_tens(_OG_N, _OG_S, CanonicalBasis{3, Float64}()))
         # `rebuild` with twelve coefficients gives the general form.
-        @test rebuild(O, (get_data(O)..., 0.4, 0.5, 0.6)) isa TensOrtho{4, 3, Float64, 12}
+        @test rebuild(O, (coefficients(O)..., 0.4, 0.5, 0.6)) isa TensOrtho{4, 3, Float64, 12}
         @test length(param_norms(Os)) == 12
-        @test norm(Os) ≈ norm(param_norms(Os) .* get_data(Os))
+        @test norm(Os) ≈ norm(param_norms(Os) .* coefficients(Os))
     end
 
     @testsection "arithmetic" begin
@@ -97,7 +97,7 @@ _og_tens(N, s, ℬ) = TensOrtho(
     end
 
     @testsection "double contraction" begin
-        ref(A, B) = get_array(Tensors.dcontract(TensND.generic_tens(A), TensND.generic_tens(B)))
+        ref(A, B) = components(Tensors.dcontract(TensND.generic_tens(A), TensND.generic_tens(B)))
         for angles in ((0.0, 0.0, 0.0), (0.7, -0.4, 1.1), (-1.3, 2.2, 0.35))
             ℬ = RotatedBasis(angles...)
             A = _og_tens(_OG_N, _OG_S, ℬ)
@@ -115,7 +115,7 @@ _og_tens(N, s, ℬ) = TensOrtho(
             @test TensND.mandel_material(A ⊡ O) ≈ TensND.mandel_material(A) * TensND.mandel_material(O)
             # Two symmetric blocks that do not commute: no major symmetry.
             P = O ⊡ TensOrtho(160.0, 120.0, 95.0, 55.0, 48.0, 42.0, 33.0, 29.0, 27.0, ℬ)
-            p = get_array(P)
+            p = components(P)
             @test maximum(abs, p - permutedims(p, (3, 4, 1, 2))) > 1.0
             @test !Tensors.ismajorsymmetric(P)
             # Same frame or not is a run-time question: a two-member union.
@@ -151,7 +151,7 @@ _og_tens(N, s, ℬ) = TensOrtho(
             # The orthogonal projection on the nine-constant class is the
             # symmetric part: the skew part is orthogonal to every symmetric tensor.
             @test _og_rel(_og_dense(best_fit_ortho(A, ℬ)), _og_dense(S)) < 1.0e-12
-            @test _og_rel(get_array(isotropify(A)), get_array(isotropify(TensND.generic_tens(A)))) < 1.0e-13
+            @test _og_rel(components(isotropify(A)), components(isotropify(TensND.generic_tens(A)))) < 1.0e-13
         end
         # The adjoint conjugates, then transposes.
         Az = _og_tens(_OG_N .+ im .* _OG_N', _OG_S .+ (0.5im, 0.0im, 1.0im), CanonicalBasis{3, Float64}())
@@ -161,13 +161,13 @@ _og_tens(N, s, ℬ) = TensOrtho(
     @testsection "transversely isotropic operands about a frame axis" begin
         ℬ = RotatedBasis(0.7, -0.4, 1.1)
         E = _og_frame(ℬ)
-        ref(A, B) = get_array(Tensors.dcontract(TensND.generic_tens(A), TensND.generic_tens(B)))
+        ref(A, B) = components(Tensors.dcontract(TensND.generic_tens(A), TensND.generic_tens(B)))
         A = _og_tens(_OG_N, _OG_S, ℬ)
         for k in 1:3
             n = E[:, k]
             for W in (TensTI{4}(31.0, 39.0, 11.0, 23.0, 21.0, n), TensTI{4}(31.0, 39.0, 11.0, 6.0, 23.0, 21.0, n))
                 Wo = TensND.walpole_to_ortho(W, ℬ, k)
-                @test Wo isa TensOrtho{4, 3, Float64, length(get_data(W)) == 5 ? 9 : 12}
+                @test Wo isa TensOrtho{4, 3, Float64, length(coefficients(W)) == 5 ? 9 : 12}
                 @test _og_rel(_og_dense(Wo), _og_dense(W)) < 1.0e-13
                 for (l, r) in ((W, A), (A, W))
                     @test l + r isa TensOrtho{4, 3, Float64, 12}
@@ -233,16 +233,16 @@ _og_tens(N, s, ℬ) = TensOrtho(
         As = _og_tens(_OG_N .+ x .* [1 0 0; 2 0 0; 0 0 1], _OG_S, ℬ)
         O = TensOrtho(11.0, 7.0, 5.0, 3.0, 2.0, 1.5, 4.0, 3.5, 2.5, ℬ)
         An = _og_tens(_OG_N .+ 0.5 .* [1 0 0; 2 0 0; 0 0 1], _OG_S, ℬ)
-        sub(t) = [Float64(c.subs(x, 0.5)) for c in get_data(t)]
-        @test sub(As ⊡ O) ≈ collect(get_data(An ⊡ O)) rtol = 1.0e-13
-        @test sub(inv(As)) ≈ collect(get_data(inv(An))) rtol = 1.0e-12
-        @test sub(transpose(As)) ≈ collect(get_data(transpose(An)))
-        @test sub(Tensors.majorsymmetric(As)) ≈ collect(get_data(Tensors.majorsymmetric(An)))
+        sub(t) = [Float64(c.subs(x, 0.5)) for c in coefficients(t)]
+        @test sub(As ⊡ O) ≈ collect(coefficients(An ⊡ O)) rtol = 1.0e-13
+        @test sub(inv(As)) ≈ collect(coefficients(inv(An))) rtol = 1.0e-12
+        @test sub(transpose(As)) ≈ collect(coefficients(transpose(An)))
+        @test sub(Tensors.majorsymmetric(As)) ≈ collect(coefficients(Tensors.majorsymmetric(An)))
         TensND.Symbolics.@variables y
         Ay = _og_tens(_OG_N .+ y .* [1 0 0; 2 0 0; 0 0 1], _OG_S, ℬ)
-        val(t) = [TensND.Symbolics.value(TensND.Symbolics.substitute(c, Dict(y => 0.5); fold = Val(true))) for c in get_data(t)]
-        @test val(Ay ⊡ O) ≈ collect(get_data(An ⊡ O)) rtol = 1.0e-13
-        @test val(inv(Ay)) ≈ collect(get_data(inv(An))) rtol = 1.0e-12
+        val(t) = [TensND.Symbolics.value(TensND.Symbolics.substitute(c, Dict(y => 0.5); fold = Val(true))) for c in coefficients(t)]
+        @test val(Ay ⊡ O) ≈ collect(coefficients(An ⊡ O)) rtol = 1.0e-13
+        @test val(inv(Ay)) ≈ collect(coefficients(inv(An))) rtol = 1.0e-12
     end
 
     @testsection "averages over the orthotropic group: D₂ and D₂ₕ agree" begin
@@ -269,10 +269,10 @@ _og_tens(N, s, ℬ) = TensOrtho(
         M = transpose(E) * a2 * E
         @test M ≈ Diagonal(diag(M)) atol = 1.0e-14
         @test a2 ≈ transpose(a2)
-        @test get_array(TensOrtho{2}(diag(M)..., ℬ)) ≈ a2
+        @test components(TensOrtho{2}(diag(M)..., ℬ)) ≈ a2
         # Order 4, a minor-symmetric tensor without major symmetry: the average
         # has a 3×3 normal block and three shear moduli, the twelve constants.
-        G = get_array(TensND.generic_tens(Tens(SymmetricTensor{4, 3}((i, j, k, l) -> sin(i + 2j) * cos(3k - l) + i * j / (k + l)))))
+        G = components(TensND.generic_tens(Tens(SymmetricTensor{4, 3}((i, j, k, l) -> sin(i + 2j) * cos(3k - l) + i * j / (k + l)))))
         a4 = avg(rot4, Array(G), D2)
         @test a4 ≈ avg(rot4, Array(G), D2h)
         Km = mandel(express(Tens(a4), ℬ))
@@ -291,78 +291,78 @@ _og_tens(N, s, ℬ) = TensOrtho(
             B = TensOrtho{2}(2.0, -1.0, 0.5, ℬ)
             ref(a) = E * Diagonal(collect(a)) * transpose(E)
             @test A isa TensOrtho{2, 3, Float64, 3}
-            @test get_array(A) ≈ ref((3.0, 5.0, 7.0)) rtol = 1.0e-14
+            @test components(A) ≈ ref((3.0, 5.0, 7.0)) rtol = 1.0e-14
             @test _og_rel([A[i, j] for i in 1:3, j in 1:3], ref((3.0, 5.0, 7.0))) < 1.0e-14
             @test mandel(A) ≈ mandel(TensND.generic_tens(A))
             @test tr(A) == 15.0 && issymmetric(A) && transpose(A) === A && Tensors.symmetric(A) === A
             @test !isisotropic(A) && isisotropic(TensOrtho{2}(2.0, 2.0, 2.0, ℬ)) && isorthotropic(A) && symmetry(A) == :ORTHO
             # Algebra on a shared frame.
-            @test (A + B) isa TensOrtho{2, 3, Float64, 3} && get_array(A + B) ≈ get_array(A) + get_array(B)
-            @test get_array(A - B) ≈ get_array(A) - get_array(B)
-            @test get_array(2A) ≈ 2 * get_array(A) && get_array(-A) == -get_array(A)
-            @test inv(A) isa TensOrtho{2, 3} && get_array(inv(A)) ≈ inv(get_array(A))
+            @test (A + B) isa TensOrtho{2, 3, Float64, 3} && components(A + B) ≈ components(A) + components(B)
+            @test components(A - B) ≈ components(A) - components(B)
+            @test components(2A) ≈ 2 * components(A) && components(-A) == -components(A)
+            @test inv(A) isa TensOrtho{2, 3} && components(inv(A)) ≈ inv(components(A))
             @test A^-1 == inv(A)
-            @test (A ⋅ B) isa TensOrtho{2, 3} && get_array(A ⋅ B) ≈ get_array(A) * get_array(B)
-            @test Tensors.dcontract(A, B) ≈ sum(get_array(A) .* get_array(B))
+            @test (A ⋅ B) isa TensOrtho{2, 3} && components(A ⋅ B) ≈ components(A) * components(B)
+            @test Tensors.dcontract(A, B) ≈ sum(components(A) .* components(B))
             v = [1.0, -2.0, 0.5]
-            @test collect(A ⋅ v) ≈ get_array(A) * v
-            @test collect(get_array(A ⋅ Tens(v))) ≈ get_array(A) * v
+            @test collect(A ⋅ v) ≈ components(A) * v
+            @test collect(components(A ⋅ Tens(v))) ≈ components(A) * v
             # Isotropic and coaxial TI operands.
             I2 = TensISO{3}(4.0)
             for (l, r) in ((I2, A), (A, I2))
-                @test l + r isa TensOrtho{2, 3} && get_array(l + r) ≈ get_array(l) + get_array(r)
-                @test get_array(l - r) ≈ get_array(l) - get_array(r)
-                @test l ⋅ r isa TensOrtho{2, 3} && get_array(l ⋅ r) ≈ get_array(l) * get_array(r)
+                @test l + r isa TensOrtho{2, 3} && components(l + r) ≈ components(l) + components(r)
+                @test components(l - r) ≈ components(l) - components(r)
+                @test l ⋅ r isa TensOrtho{2, 3} && components(l ⋅ r) ≈ components(l) * components(r)
             end
             for k in 1:3
                 W = TensTI{2}(1.5, 9.0, E[:, k])
-                @test get_array(TensND.walpole_to_ortho(W, ℬ, k)) ≈ get_array(W)
+                @test components(TensND.walpole_to_ortho(W, ℬ, k)) ≈ components(W)
                 for (l, r) in ((W, A), (A, W))
-                    @test l + r isa TensOrtho{2, 3} && get_array(l + r) ≈ get_array(l) + get_array(r)
-                    @test get_array(l - r) ≈ get_array(l) - get_array(r)
-                    @test l ⋅ r isa TensOrtho{2, 3} && get_array(l ⋅ r) ≈ get_array(l) * get_array(r)
+                    @test l + r isa TensOrtho{2, 3} && components(l + r) ≈ components(l) + components(r)
+                    @test components(l - r) ≈ components(l) - components(r)
+                    @test l ⋅ r isa TensOrtho{2, 3} && components(l ⋅ r) ≈ components(l) * components(r)
                 end
             end
             Wo = TensTI{2}(1.5, 9.0, normalize([1.0, 2.0, 2.0]))
-            @test !(Wo ⋅ A isa TensOrtho) && get_array(Wo ⋅ A) ≈ get_array(Wo) * get_array(A)
-            @test !(A ⋅ Wo isa TensOrtho) && get_array(A ⋅ Wo) ≈ get_array(A) * get_array(Wo)
+            @test !(Wo ⋅ A isa TensOrtho) && components(Wo ⋅ A) ≈ components(Wo) * components(A)
+            @test !(A ⋅ Wo isa TensOrtho) && components(A ⋅ Wo) ≈ components(A) * components(Wo)
             T2 = TensTI{2}(1.5, 9.0, normalize([1.0, 2.0, 2.0]))
             @test !((T2 + A) isa TensOrtho) && canonical_components(T2 + A) ≈ canonical_components(T2) + canonical_components(A)
             @test canonical_components(A - T2) ≈ canonical_components(A) - canonical_components(T2)
             @test_throws "axis_idx must be 1, 2 or 3" TensND.walpole_to_ortho(TensTI{2}(1.0, 2.0, E[:, 1]), ℬ, 0)
             # Double contraction with the order-4 classes, against the generic route.
             C = _og_tens(_OG_N, _OG_S, ℬ)
-            refd(X, Y) = get_array(Tensors.dcontract(TensND.generic_tens(X), TensND.generic_tens(Y)))
+            refd(X, Y) = components(Tensors.dcontract(TensND.generic_tens(X), TensND.generic_tens(Y)))
             I4 = TensISO{3}(3.0, 2.0)
             Cu = TensCubic{3, Float64}((30.0, 10.0, 8.0), ℬ)
             W4 = TensTI{4}(31.0, 39.0, 11.0, 6.0, 23.0, 21.0, E[:, 2])
             for X in (C, Tensors.majorsymmetric(C), I4, Cu, W4)
-                @test X ⊡ A isa TensOrtho{2, 3} && _og_rel(get_array(X ⊡ A), refd(X, A)) < 1.0e-13
-                @test A ⊡ X isa TensOrtho{2, 3} && _og_rel(get_array(A ⊡ X), refd(A, X)) < 1.0e-13
+                @test X ⊡ A isa TensOrtho{2, 3} && _og_rel(components(X ⊡ A), refd(X, A)) < 1.0e-13
+                @test A ⊡ X isa TensOrtho{2, 3} && _og_rel(components(A ⊡ X), refd(A, X)) < 1.0e-13
             end
-            @test I2 ⊡ C isa TensOrtho{2, 3} && _og_rel(get_array(I2 ⊡ C), refd(I2, C)) < 1.0e-13
-            @test C ⊡ I2 isa TensOrtho{2, 3} && _og_rel(get_array(C ⊡ I2), refd(C, I2)) < 1.0e-13
+            @test I2 ⊡ C isa TensOrtho{2, 3} && _og_rel(components(I2 ⊡ C), refd(I2, C)) < 1.0e-13
+            @test C ⊡ I2 isa TensOrtho{2, 3} && _og_rel(components(C ⊡ I2), refd(C, I2)) < 1.0e-13
             # Tensor products: self product major-symmetric, general otherwise.
             @test Tensors.otimes(A) isa TensOrtho{4, 3, Float64, 9}
             @test _og_dense(Tensors.otimes(A)) ≈ _og_dense(A ⊗ A)
             @test A ⊗ B isa TensOrtho{4, 3, Float64, 12}
             @test I2 ⊗ A isa TensOrtho{4, 3, Float64, 12} && A ⊗ I2 isa TensOrtho{4, 3, Float64, 12}
             for (l, r) in ((A, A), (A, B), (I2, A), (A, I2))
-                @test _og_rel(_og_dense(l ⊗ r), get_array(Tensors.otimes(TensND.generic_tens(l), TensND.generic_tens(r)))) < 1.0e-14
+                @test _og_rel(_og_dense(l ⊗ r), components(Tensors.otimes(TensND.generic_tens(l), TensND.generic_tens(r)))) < 1.0e-14
             end
             # Change of basis in closed form.
             ℬ2 = RotatedBasis(0.3, 1.2, -0.8)
-            @test get_array(express(A, ℬ2)) ≈ get_array(express(TensND.generic_tens(A), ℬ2)) rtol = 1.0e-13
-            @test components(A, ℬ2, (:cov, :cov)) ≈ get_array(express(TensND.generic_tens(A), ℬ2)) rtol = 1.0e-13
+            @test components(express(A, ℬ2)) ≈ components(express(TensND.generic_tens(A), ℬ2)) rtol = 1.0e-13
+            @test components(A, ℬ2, (:cov, :cov)) ≈ components(express(TensND.generic_tens(A), ℬ2)) rtol = 1.0e-13
             # The order-2 projection returns the class.
-            P, d, _ = project(get_array(A) + [0 1 0; 1 0 0; 0 0 0], Val(:ORTHO), ℬ)
+            P, d, _ = project(components(A) + [0 1 0; 1 0 0; 0 0 0], Val(:ORTHO), ℬ)
             @test P isa TensOrtho{2, 3}
-            @test best_fit_ortho(A, ℬ) isa TensOrtho{2, 3} && get_array(best_fit_ortho(A, ℬ)) ≈ get_array(A)
+            @test best_fit_ortho(A, ℬ) isa TensOrtho{2, 3} && components(best_fit_ortho(A, ℬ)) ≈ components(A)
         end
         # Different frames: the generic route.
         A = TensOrtho{2}(3.0, 5.0, 7.0, RotatedBasis(0.7, -0.4, 1.1))
         B = TensOrtho{2}(2.0, -1.0, 0.5, RotatedBasis(0.1, 0.2, 0.3))
-        @test !(A ⋅ B isa TensOrtho) && get_array(A ⋅ B) ≈ get_array(A) * get_array(B)
+        @test !(A ⋅ B isa TensOrtho) && components(A ⋅ B) ≈ components(A) * components(B)
         @test !(A ⊗ B isa TensOrtho)
         @test !((A + B) isa TensOrtho) && canonical_components(A + B) ≈ canonical_components(A) + canonical_components(B)
         @test canonical_components(A - B) ≈ canonical_components(A) - canonical_components(B)
@@ -372,14 +372,14 @@ _og_tens(N, s, ℬ) = TensOrtho(
         @test_throws "a TensOrtho of order 2 stores 3 coefficients" TensOrtho{2, 3, Float64}((1.0, 2.0), CanonicalBasis{3, Float64}())
         # Derivatives and symbols.
         ℬ = RotatedBasis(0.7, -0.4, 1.1)
-        f(x) = get_data(inv(TensOrtho{2}(x, 2x, 3.0, ℬ) ⋅ TensOrtho{2}(1.0, x^2, 2.0, ℬ)))
+        f(x) = coefficients(inv(TensOrtho{2}(x, 2x, 3.0, ℬ) ⋅ TensOrtho{2}(1.0, x^2, 2.0, ℬ)))
         @test ForwardDiff.derivative(x -> f(x)[1], 1.5) ≈ -1 / 1.5^2
         @test ForwardDiff.derivative(x -> f(x)[2], 1.5) ≈ -3 / (2 * 1.5^4)
         @test (@inferred inv(TensOrtho{2}(ForwardDiff.Dual(1.0, 1.0), 2.0, 3.0, ℬ))) isa TensOrtho{2, 3}
         x = SymPyPythonCall.symbols("x", real = true)
         As = TensOrtho{2}(x, 2.0, 3.0, CanonicalBasis{3, Float64}())
-        @test Float64(get_data(inv(As))[1].subs(x, 0.5)) ≈ 2.0
-        @test Float64(get_data(As ⊡ _og_tens(_OG_N, _OG_S, CanonicalBasis{3, Float64}()))[1].subs(x, 0.5)) ≈ 0.5 * 160 + 2 * 31 + 3 * 22
+        @test Float64(coefficients(inv(As))[1].subs(x, 0.5)) ≈ 2.0
+        @test Float64(coefficients(As ⊡ _og_tens(_OG_N, _OG_S, CanonicalBasis{3, Float64}()))[1].subs(x, 0.5)) ≈ 0.5 * 160 + 2 * 31 + 3 * 22
     end
 
     @testsection "major transpose of the transversely isotropic shapes" begin
@@ -390,14 +390,14 @@ _og_tens(N, s, ℬ) = TensOrtho(
             )
             Wt = transpose(W)
             @test typeof(Wt) == typeof(W)
-            @test get_array(Wt) ≈ permutedims(get_array(W), (3, 4, 1, 2)) atol = 1.0e-13
+            @test components(Wt) ≈ permutedims(components(W), (3, 4, 1, 2)) atol = 1.0e-13
             @test transpose(Wt) == W
         end
         for w in (TensTI{2}(2.0, 5.0, n), TensTI{2}(2.0, 5.0, 1.5, n))
             @test typeof(transpose(w)) == typeof(w)
-            @test get_array(transpose(w)) ≈ transpose(get_array(w))
+            @test components(transpose(w)) ≈ transpose(components(w))
         end
         Wz = TensTI{4}(31.0 + 1im, 39.0, 11.0, 6.0im, 23.0, 21.0, n)
-        @test get_array(Wz') ≈ conj.(permutedims(get_array(Wz), (3, 4, 1, 2)))
+        @test components(Wz') ≈ conj.(permutedims(components(Wz), (3, 4, 1, 2)))
     end
 end

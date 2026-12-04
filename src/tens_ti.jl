@@ -109,10 +109,10 @@ Base.eltype(::Type{TensTI{order, T, N}}) where {order, T, N} = T
 Base.length(::TensTI{order}) where {order} = 3^order
 Base.size(::TensTI{order}) where {order} = ntuple(_ -> 3, Val(order))
 
-get_basis(::TensTI{order, T}) where {order, T} = CanonicalBasis{3, T}()
-get_var(::TensTI{order}) where {order} = ntuple(_ -> :cont, Val(order))
-get_var(::TensTI, ::Integer) = :cont
-get_data(t::TensTI) = t.data
+basis(::TensTI{order, T}) where {order, T} = CanonicalBasis{3, T}()
+variance(::TensTI{order}) where {order} = ntuple(_ -> :cont, Val(order))
+variance(::TensTI, ::Integer) = :cont
+coefficients(t::TensTI) = t.data
 """
     axis(t::TensTI)
 
@@ -320,14 +320,14 @@ function walpole_basis_sym(n)
     return W1s, W2s, W3s, W4s, W5s
 end
 
-# ── get_array ─────────────────────────────────────────────────────────────────
+# ── components ─────────────────────────────────────────────────────────────────
 
 """
-    get_array(t::TensTI{4, T}) → Array{T,4}
+    components(t::TensTI{4, T}) → Array{T,4}
 
 Compute the 3×3×3×3 component array from the Walpole coefficients and axis.
 """
-function get_array(t::TensTI{4, T}) where {T}
+function components(t::TensTI{4, T}) where {T}
     ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆ = walpole_coeffs(t)
     n = t.n
     sq2 = sqrt(T(2))
@@ -387,7 +387,7 @@ Product rule via 2×2 matrix product + scalar products for ℓ₅, ℓ₆.
 Always returns N=6 since the product of two symmetric tensors need not be symmetric.
 
 If the axes differ, the operation falls back to the generic (unstructured)
-`Tens` method via `get_array` — the product of two TI tensors with different
+`Tens` method via `components` — the product of two TI tensors with different
 axes is generally fully anisotropic.
 """
 function Tensors.dcontract(A::TensTI{4}, B::TensTI{4})
@@ -454,7 +454,7 @@ Formulas: ℓ₁=(α+2β)/3, ℓ₂=(2α+β)/3 (note: dim=3 → these are (3k,2�
 Here `α` = data[1] and `β` = data[2] in TensISO (coefficients of J and K).
 """
 function iso_to_ti(A::TensISO{4, 3, T}, n) where {T}
-    α, β = get_data(A)    # A = α*J + β*K
+    α, β = coefficients(A)    # A = α*J + β*K
     sq2 = sqrt(T(2))
     ℓ₁ = (α + 2β) / 3
     ℓ₂ = (2α + β) / 3   # Note: for 3D, 1-1/dim = 2/3 and 1/dim = 1/3
@@ -711,7 +711,7 @@ function hill_moduli end
 
 hill_moduli(t::TensTI{4}) = _hill_moduli(_major_symmetric_five(t))
 function _hill_moduli(t::TensTI{4, T, 5}) where {T}
-    ℓ₁, ℓ₂, ℓ₃, ℓ₅, ℓ₆ = get_data(t)
+    ℓ₁, ℓ₂, ℓ₃, ℓ₅, ℓ₆ = coefficients(t)
     return (k = ℓ₂ / 2, l = ℓ₃ / sqrt(T(2)), m = ℓ₅ / 2, n = ℓ₁, p = ℓ₆ / 2)
 end
 function hill_moduli(t::TensISO{4, 3})
@@ -741,10 +741,10 @@ hill_moduli(t::TensISO{4, 3}, ::Val{6}) = (h = hill_moduli(t); (; h..., lt = h.l
 
 # The six Walpole coefficients of a tensor invariant under the mirrors through
 # its axis, whatever the number of coefficients it is stored on.
-_mirror_invariant_six(t::TensTI{4, T, 5}) where {T} = (d = get_data(t); (d[1], d[2], d[3], d[3], d[4], d[5]))
-_mirror_invariant_six(t::TensTI{4, T, 6}) where {T} = get_data(t)
+_mirror_invariant_six(t::TensTI{4, T, 5}) where {T} = (d = coefficients(t); (d[1], d[2], d[3], d[3], d[4], d[5]))
+_mirror_invariant_six(t::TensTI{4, T, 6}) where {T} = coefficients(t)
 function _mirror_invariant_six(t::TensTI{4, T, 8}) where {T}
-    ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆, ℓ₇, ℓ₈ = get_data(t)
+    ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆, ℓ₇, ℓ₈ = coefficients(t)
     _major_symmetric_ti(zero(T), ℓ₇, ℓ₈, max(abs(ℓ₁), abs(ℓ₂), abs(ℓ₃), abs(ℓ₄), abs(ℓ₅), abs(ℓ₆))) || throw(
         ArgumentError(
             "hill_moduli: the tensor carries the couplings ℓ₇, ℓ₈ of the rotations about its axis alone; " *
@@ -926,17 +926,17 @@ end
 # Examples:
 #   n = [0., 0., 1.]
 #   A = TensTI{2}(5.0, 8.0, n)
-#   get_array(A) → [5 0 0; 0 5 0; 0 0 8]
+#   components(A) → [5 0 0; 0 5 0; 0 0 8]
 function TensTI{2}(a, b, n)
     T = promote_type(typeof(a), typeof(b), eltype(n))
     nv = _extract_vec(n)
     return TensTI{2, T, 2}((T(a), T(b)), (T(nv[1]), T(nv[2]), T(nv[3])))
 end
 
-# ── get_array (order 2) ──────────────────────────────────────────────────────
+# ── components (order 2) ──────────────────────────────────────────────────────
 
 """
-    get_array(t::TensTI{2,T,2}) → Array{T,2}
+    components(t::TensTI{2,T,2}) → Array{T,2}
 
 Compute the 3×3 component array: `a*(δᵢⱼ − nᵢnⱼ) + b*nᵢnⱼ`.
 
@@ -944,14 +944,14 @@ Compute the 3×3 component array: `a*(δᵢⱼ − nᵢnⱼ) + b*nᵢnⱼ`.
 ```jldoctest
 julia> A = TensTI{2}(5.0, 8.0, [0., 0., 1.]);
 
-julia> get_array(A)
+julia> components(A)
 3×3 Matrix{Float64}:
  5.0  0.0  0.0
  0.0  5.0  0.0
  0.0  0.0  8.0
 ```
 """
-function get_array(t::TensTI{2, T, 2}) where {T}
+function components(t::TensTI{2, T, 2}) where {T}
     a, b = t.data
     n = SVector(t.n)
     # Static algebra copied once into the result: faster than filling it entry
@@ -1001,7 +1001,7 @@ dimension and element type that a non-isotropic term can be added to, where
 generic_tens(t::AbstractTens) = Tens(_static_tensor(t))
 
 @inline _generic_binary(op, A::AbstractTens{order, dim}, B::AbstractTens{order, dim}) where {order, dim} =
-    Tens(_static_tensor(broadcast(op, get_array(A), get_array(B)), Val(dim), Val(order)))
+    Tens(_static_tensor(broadcast(op, components(A), components(B)), Val(dim), Val(order)))
 
 for OP in (:+, :-)
     @eval @inline function Base.$OP(A::TensTI{order, <:Any, N}, B::TensTI{order, <:Any, N}) where {order, N}
@@ -1037,7 +1037,7 @@ end
 # B written about n, parallel to its own axis: the terms odd in the axis (`c·w`
 # of `N = 3`, `ℓ₇`, `ℓ₈` of `N = 8`) change sign when n is opposite.
 _about_axis(B::TensTI{order, T, N}, n, c) where {order, T, N} =
-    TensTI{order, promote_type(T, eltype(n)), N}(c > 0 ? get_data(B) : _odd_in_axis_flipped(get_data(B)), n)
+    TensTI{order, promote_type(T, eltype(n)), N}(c > 0 ? coefficients(B) : _odd_in_axis_flipped(coefficients(B)), n)
 _odd_in_axis_flipped(d::NTuple{3}) = (d[1], d[2], -d[3])
 _odd_in_axis_flipped(d::NTuple{8}) = (d[1], d[2], d[3], d[4], d[5], d[6], -d[7], -d[8])
 _odd_in_axis_flipped(d::NTuple) = d
@@ -1057,7 +1057,7 @@ end
 # sharing their axis (not checked): an isotropic operand lifted onto the other's
 # axis goes straight here, so that the result is inferred as a `TensTI`.
 @inline _coaxial_binary(op::F, A::TensTI{order, <:Any, N}, B::TensTI{order, <:Any, N}) where {F, order, N} =
-    _rebuild(A, broadcast(op, get_data(A), get_data(B)))
+    _rebuild(A, broadcast(op, coefficients(A), coefficients(B)))
 
 # ── Inverse (order 2) ───────────────────────────────────────────────────────
 
@@ -1099,13 +1099,13 @@ isorthotropic(::TensTI) = false
 # ── Display ──────────────────────────────────────────────────────────────────
 
 function Base.show(io::IO, A::TensTI{2})
-    a, b = get_data(A)
+    a, b = coefficients(A)
     print(io, "(", a, ") nT + (", b, ") nₙ")
     return print(io, "\n  axis n = ", A.n)
 end
 
 function pprint(A::TensTI{2})
-    a, b = get_data(A)
+    a, b = coefficients(A)
     println("(", a, ") nT + (", b, ") nₙ")
     return println("  axis n = ", A.n)
 end
@@ -1114,7 +1114,7 @@ end
 # ── express / components for TensTI ──────────────────────────────────────
 #
 # A structured tensor keeps its Walpole/parametric components in the CANONICAL
-# frame — `get_basis(::TensTI) === CanonicalBasis` — with the symmetry axis
+# frame — `basis(::TensTI) === CanonicalBasis` — with the symmetry axis
 # stored separately. Re-expressing it in another orthonormal basis therefore
 # needs the very same multi-index rotation as any other tensor. Wrapping the
 # stored components in the new basis *without* rotating them relabels them, and
@@ -1134,8 +1134,7 @@ express(t::TensTI{2, T}, ℬ::OrthonormalBasis{3, T}) where {T} =
     express(_as_canonical_tens(t), ℬ)
 components(t::TensTI{2, T}, ℬ::OrthonormalBasis{3, T}, v::NTuple{2, Symbol}) where {T} =
     components(_as_canonical_tens(t), ℬ, v)
-components(t::TensTI{2}) = get_array(t)
-components(t::TensTI{2}, ::NTuple{2, Symbol}) = get_array(t)
+components(t::TensTI{2}, ::NTuple{2, Symbol}) = components(t)
 
 # ── otimes specializations (TensTI{2} → TensTI{4}) ───────────────────────
 

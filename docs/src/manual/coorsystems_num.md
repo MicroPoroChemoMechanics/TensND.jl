@@ -52,7 +52,7 @@ the vector of the two coordinates.
 ```@example csn
 Plane = coorsys_cartesian(PointwiseGeometry, Val(2))
 u = x -> x[1]^3 * x[2]
-laplacian(u, Plane)([1.0, 2.0]), get_array(grad(u, Plane)([1.0, 2.0]))
+laplacian(u, Plane)([1.0, 2.0]), components(grad(u, Plane)([1.0, 2.0]))
 ```
 
 ```@example csn
@@ -74,7 +74,7 @@ the uniform curl ``2\omega\,\underline{e}_3``:
 ω = 0.5
 v = x -> [0.0, ω * x[3] * sin(x[1]), 0.0]        # (v_θ, v_φ, v_r)
 w = curl(v, CS)(x₀)
-get_array(w), 2ω .* [-sin(x₀[1]), 0.0, cos(x₀[1])]
+components(w), 2ω .* [-sin(x₀[1]), 0.0, cos(x₀[1])]
 ```
 
 The formula on which it rests, without Christoffel symbols, is on
@@ -116,8 +116,8 @@ stored as closures rather than expressions:
 | `christoffel(CS)` | [`christoffel`](@ref)`(CS, x₀)` |
 | `normalized_basis(CS)` | [`normalized_basis`](@ref)`(CS, x₀)` |
 | `natural_basis(CS)` | [`natural_basis`](@ref)`(CS, x₀)` |
-| `unitvec(CS, i)` | [`unitvec`](@ref)`(CS, x₀, i)` |
-| `natvec(CS, i, var)` | [`natvec`](@ref)`(CS, x₀, i, var)` |
+| `unit_vectors(CS, i)` | [`unit_vectors`](@ref)`(CS, x₀, i)` |
+| `natural_vectors(CS, i, var)` | [`natural_vectors`](@ref)`(CS, x₀, i, var)` |
 
 The Christoffel array uses the same convention as the symbolic approach,
 ``\Gamma[i,j,k]=\Gamma^k_{ij}``.
@@ -147,7 +147,7 @@ ForwardDiff.derivative(α -> laplacian(x -> α * x[3]^2, CS)(x₀), 3.0)   # ∇
 
 ```@example csn2
 # d/dω of the curl of the rotation ω r sinθ e_φ: the vector 2 e₃ in the spherical basis
-ForwardDiff.derivative(ω -> get_array(curl(x -> [0, ω * x[3] * sin(x[1]), 0], CS)(x₀)), 0.5)
+ForwardDiff.derivative(ω -> components(curl(x -> [0, ω * x[3] * sin(x[1]), 0], CS)(x₀)), 0.5)
 ```
 
 This makes a sensitivity analysis of a field problem a one-liner: wrap the

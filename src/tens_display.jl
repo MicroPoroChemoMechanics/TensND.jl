@@ -7,16 +7,16 @@ function Base.show(io::IO, ::MIME"text/plain", t::AbstractTens)
     println(io, typeof(t))
     _show_components(io, t)
     print(io, "\n→ basis: ")
-    show(io, MIME"text/plain"(), vecbasis(get_basis(t)))
+    show(io, MIME"text/plain"(), basis_vectors(basis(t)))
     print(io, "\n→ var: ")
-    return show(io, get_var(t))
+    return show(io, variance(t))
 end
 
 function Base.show(io::IO, ::MIME"text/plain", t::TensOrthonormal)
     println(io, typeof(t))
     _show_components(io, t)
     print(io, "\n→ basis: ")
-    return show(io, MIME"text/plain"(), vecbasis(get_basis(t)))
+    return show(io, MIME"text/plain"(), basis_vectors(basis(t)))
 end
 
 function _show_components(io::IO, t::AbstractTens)
@@ -25,7 +25,7 @@ function _show_components(io::IO, t::AbstractTens)
         show(io, MIME"text/plain"(), mandel(t))
     else
         print(io, "→ array: ")
-        show(io, MIME"text/plain"(), get_array(t))
+        show(io, MIME"text/plain"(), components(t))
     end
     return nothing
 end
@@ -63,7 +63,7 @@ prints `𝐞ʳ`, `𝐞ᶿ`, … rather than `𝐞₁`, `𝐞₂`, ….
 
 # Examples
 ```jldoctest
-julia> Spherical = coorsys_spherical() ; 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical) ;
+julia> Spherical = coorsys_spherical() ; 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical) ;
 
 julia> @set_coorsys Spherical ;
 
@@ -77,7 +77,7 @@ rich `text/plain` display, which for a symbolic expression is SymPy's
 two-dimensional form:
 
 ```jldoctest
-Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ;
+Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ;
 laplacian(SymFunction("f", real = true)(r), Spherical) |> pprint
 
 # output
@@ -94,7 +94,7 @@ Tensor coefficients are deliberately *not* printed that way: a multi-line
 coefficient interpolated into `(…)𝐞ʳ⊗𝐞ʳ + (…)𝐞ᶿ⊗𝐞ᶿ` would destroy the layout
 that makes the expanded form readable in the first place.
 
-See also [`get_array`](@ref), [`components`](@ref).
+See also [`components`](@ref).
 """
 function pprint(t)
     # The three-argument `show`, not `println`: SymPy's two-dimensional form is
@@ -114,7 +114,7 @@ end
 # instead of capturing `stdout`.
 function _pprint_string(t::AbstractTens{order, dim, T}; vec = '𝐞', coords = ntuple(i -> i, dim)) where {order, dim, T}
     ind = CartesianIndices(t)
-    ℬ = get_basis(t)
+    ℬ = basis(t)
     firstprint = true
     s = ""
     for i in ind
@@ -128,7 +128,7 @@ function _pprint_string(t::AbstractTens{order, dim, T}; vec = '𝐞', coords = n
             end
             j = Tuple(i)
             for k in 1:order
-                s *= strvecbasis(ℬ, coords[j[k]], invvar(get_var(t, k)); vec = vec)
+                s *= strvecbasis(ℬ, coords[j[k]], invvar(variance(t, k)); vec = vec)
                 if k < order
                     s *= "⊗"
                 end

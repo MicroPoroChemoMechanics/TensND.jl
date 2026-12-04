@@ -225,7 +225,7 @@ term; the isotropic class is ``\beta = \gamma``.
 ```@example dims
 c₁₁, c₁₂, c₄₄ = symbols("c11 c12 c44", positive = true)
 ℚ = cubic_from_constants(c₁₁, c₁₂, c₄₄, Basis(θ))
-simplify.(mandel_material(ℚ)), get_data(inv(ℚ))
+simplify.(mandel_material(ℚ)), coefficients(inv(ℚ))
 ```
 
 !!! note "The plane has no transversely isotropic class"
@@ -330,9 +330,9 @@ a starting point.
 
 ```@example dims
 𝕆 = TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(0.7))          # orthotropic, in a frame at 0.7 rad
-t = Tens(get_array(𝕆))                                  # the same tensor, without its class
+t = Tens(components(𝕆))                                  # the same tensor, without its class
 𝔹, dist, = project(t, :ORTHO)
-dist, get_data(𝔹)
+dist, coefficients(𝔹)
 ```
 
 ## Average over the rotations of the plane

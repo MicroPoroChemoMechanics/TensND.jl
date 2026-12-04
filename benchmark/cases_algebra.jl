@@ -12,7 +12,7 @@ for (name, tensor, control) in (("iso", iso4, true), ("ti", ti4, false), ("ortho
         "algebra/getindex.$name"; group = :algebra, tags = [:components], control, setup = tensor,
         body = t -> t[1, 1, 1, 1] + t[1, 2, 1, 2] + t[3, 3, 3, 3], checksum = r -> Float64[r],
     )
-    bcase("algebra/get_array.$name"; group = :algebra, tags = [:components], setup = tensor, body = get_array)
+    bcase("algebra/components.$name"; group = :algebra, tags = [:components], setup = tensor, body = components)
     bcase("algebra/mandel.$name"; group = :algebra, tags = [:components, :km], setup = tensor, body = mandel)
     bcase("algebra/inv.$name"; group = :algebra, tags = [:inverse], control, setup = tensor, body = inv)
 end

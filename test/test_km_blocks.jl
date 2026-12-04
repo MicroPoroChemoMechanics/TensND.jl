@@ -21,16 +21,16 @@ using TensND.StaticArrays: SMatrix, SVector
     @testset "acoustic tensor: the (3,2,1) reversal on a triclinic stiffness" begin
         M = rand_km6(rng)
         C = from_mandel(Matrix(M))
-        arr = Array(get_array(C))
+        arr = Array(components(C))
         K_naive = SMatrix{3, 3}(arr[3, :, 3, :])                   # Kₐᵦ = C₃ₐ₃ᵦ
         @test acoustic_tensor(M) ≈ K_naive atol = 1.0e-12
         @test !isapprox(K_naive, Diagonal(K_naive); atol = 1.0e-6)  # the reversal is exercised
-        @test Array(get_array(acoustic_tensor(C, (0, 0, 1)))) ≈ K_naive atol = 1.0e-12
+        @test Array(components(acoustic_tensor(C, (0, 0, 1)))) ≈ K_naive atol = 1.0e-12
         # Any direction: the tensor form against the frame form.
         n = collect(random_axis(rng))
         ℬ = frame_from_axis(n)
         Kn = acoustic_tensor(SMatrix{6, 6}(mandel(C, ℬ)))
-        @test Array(get_array(express(acoustic_tensor(C, n), ℬ))) ≈ Kn atol = 1.0e-10
+        @test Array(components(express(acoustic_tensor(C, n), ℬ))) ≈ Kn atol = 1.0e-10
         k, μ = 2.0, 0.8
         λ = k - 2μ / 3
         @test acoustic_tensor(iso_km(k, μ)) ≈ Diagonal([μ, μ, λ + 2μ]) atol = 1.0e-12

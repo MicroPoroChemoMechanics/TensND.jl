@@ -29,7 +29,7 @@ _tensors() = (
 
 _vals(x::Number) = Float64[x]
 _vals(x::AbstractArray) = Float64.(vec(collect(x)))
-_vals(t::AbstractTens) = _vals(get_array(t))
+_vals(t::AbstractTens) = _vals(components(t))
 _canon(t) = _vals(express(t, _CANON))
 
 function golden_cases()

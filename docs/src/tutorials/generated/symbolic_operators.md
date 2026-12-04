@@ -40,8 +40,8 @@ called with one argument.
 
 ````@example symbolic_operators
 Polar = coorsys_polar()
-r, θ = get_coords(Polar)
-𝐞ʳ, 𝐞ᶿ = unitvec(Polar)
+r, θ = coordinates(Polar)
+𝐞ʳ, 𝐞ᶿ = unit_vectors(Polar)
 @set_coorsys Polar
 ````
 
@@ -94,8 +94,8 @@ anywhere in the field.
 
 ````@example symbolic_operators
 Cylindrical = coorsys_cylindrical()
-rc, θc, zc = get_coords(Cylindrical)
-𝐞ʳᶜ, 𝐞ᶿᶜ, 𝐞ᶻᶜ = unitvec(Cylindrical)
+rc, θc, zc = coordinates(Cylindrical)
+𝐞ʳᶜ, 𝐞ᶿᶜ, 𝐞ᶻᶜ = unit_vectors(Cylindrical)
 @set_coorsys Cylindrical
 
 ξʳ = SymFunction("ξʳ", real = true)(rc, zc)
@@ -108,7 +108,7 @@ rc, θc, zc = get_coords(Cylindrical)
 Read off the hoop component:
 
 ````@example symbolic_operators
-get_array(𝛆)[2, 2]
+components(𝛆)[2, 2]
 ````
 
 ## Cylindrical coordinates: the curl of two swirling flows
@@ -138,11 +138,11 @@ Recall the unusual ordering ``(\theta,\varphi,r)``, chosen so that
 
 ````@example symbolic_operators
 Spherical = coorsys_spherical()
-θs, ϕs, rs = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳˢ = unitvec(Spherical)
+θs, ϕs, rs = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳˢ = unit_vectors(Spherical)
 @set_coorsys Spherical
 
-get_coords(Spherical), lame_coefficients(Spherical)
+coordinates(Spherical), lame_coefficients(Spherical)
 ````
 
 The gradient of the radius is the radial unit vector, and the divergence of
@@ -191,12 +191,12 @@ read off:
 
 ````@example symbolic_operators
 Cartesian = coorsys_cartesian()
-X = get_coords(Cartesian)
-E = unitvec(Cartesian)
+X = coordinates(Cartesian)
+E = unit_vectors(Cartesian)
 @set_coorsys Cartesian
 
 v = sum(SymFunction("v$i", real = true)(X...) * E[i] for i in 1:3)
-Gv = get_array(grad(v))
+Gv = components(grad(v))
 
 (Gv[1, 2], diff(SymFunction("v1", real = true)(X...), X[2]))
 ````

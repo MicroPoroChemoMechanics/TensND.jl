@@ -55,7 +55,7 @@ physical components are read. For an *orthogonal* system the metric is
 ```
 
 `TensND` stores both bases: [`natural_basis`](@ref) and
-[`normalized_basis`](@ref), with [`natvec`](@ref) and [`unitvec`](@ref) for
+[`normalized_basis`](@ref), with [`natural_vectors`](@ref) and [`unit_vectors`](@ref) for
 individual vectors and [`lame_coefficients`](@ref) for the ``\chi_i``.
 
 ## Christoffel symbols

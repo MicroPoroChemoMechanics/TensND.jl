@@ -27,25 +27,19 @@ The concrete subtypes fall in two families:
 | structured | [`TensISO`](@ref), [`TensTI`](@ref), [`TensOrtho`](@ref) | a few scalars plus an orientation |
 
 The type follows the basis: only the non-orthonormal cases carry a variance
-tuple. Accessors common to all of them are [`get_order`](@ref),
-[`get_dim`](@ref), [`get_basis`](@ref), [`get_var`](@ref), [`get_data`](@ref)
-and [`get_array`](@ref).
+tuple. Its order is `ndims(t)`; the accessors common to all of them are
+[`dimension`](@ref), [`basis`](@ref), [`variance`](@ref), [`coefficients`](@ref)
+and [`components`](@ref).
 """
 abstract type AbstractTens{order, dim, T <: Number} <: AbstractArray{T, order} end
 
 """
-    get_order(t::AbstractTens) → Int
-
-Order (number of indices) of `t`.
-"""
-get_order(::AbstractTens{order, dim, T}) where {order, dim, T} = order
-"""
-    get_dim(t::AbstractTens) → Int
-    get_dim(ℬ::AbstractBasis) → Int
+    dimension(t::AbstractTens) → Int
+    dimension(ℬ::AbstractBasis) → Int
 
 Dimension of the underlying space.
 """
-get_dim(::AbstractTens{order, dim, T}) where {order, dim, T} = dim
+dimension(::AbstractTens{order, dim, T}) where {order, dim, T} = dim
 Base.eltype(::Type{AbstractTens{order, dim, T}}) where {order, dim, T} = T
 
 
@@ -97,11 +91,11 @@ julia> components(T, (:cont, :cov))
  0  0  1
 ```
 
-See also [`components`](@ref), [`express`](@ref), [`get_var`](@ref).
+See also [`components`](@ref), [`express`](@ref), [`variance`](@ref).
 """
 struct Tens{order, dim, T, A <: AbstractArray, B <: Basis} <: AbstractTens{order, dim, T}
     data::A
-    # A type parameter rather than an abstract field: every `get_basis`, and
+    # A type parameter rather than an abstract field: every `basis`, and
     # everything dispatched on its result, would otherwise be resolved at run
     # time.
     basis::B
@@ -205,9 +199,9 @@ TensOrthonormal(data::AbstractArray, ::CanonicalBasis) = TensCanonical(data)
 
 TensOrthonormal(t::TensOrthonormal) = t
 function TensOrthonormal(t::TensOrthogonal{order, dim, T}) where {order, dim, T}
-    ℬ = get_basis(t)
-    m = _narrow_eltype(_components_eltype(T, ℬ), Array(get_array(t)))
-    _scale_by_variance!(m, get_var(t), inv.(ℬ.λ), ℬ.λ)
+    ℬ = basis(t)
+    m = _narrow_eltype(_components_eltype(T, ℬ), Array(components(t)))
+    _scale_by_variance!(m, variance(t), inv.(ℬ.λ), ℬ.λ)
     return Tens(m, relevant_OrthonormalBasis(ℬ))
 end
 
@@ -224,10 +218,10 @@ end
 _pick_by_variance(cov, cont, ::Val{:cov}) = cov
 _pick_by_variance(cov, cont, ::Val{:cont}) = cont
 
-@inline Base.size(t::TensArray) = size(get_array(t))
-@inline Base.getindex(t::TensArray, ind...) = getindex(get_array(t), ind...)
+@inline Base.size(t::TensArray) = size(components(t))
+@inline Base.getindex(t::TensArray, ind...) = getindex(components(t), ind...)
 
-@inline Base.zero(t::AbstractTens) = Tens(zero.(get_array(t)), get_basis(t), get_var(t))
+@inline Base.zero(t::AbstractTens) = Tens(zero.(components(t)), basis(t), variance(t))
 
 # This function aims at storing the table of components in the `Tensor` type whenever possible
 # Convert a raw array into the best matching Tensors.jl type (Vec, Tensor, or
@@ -368,25 +362,25 @@ tensor_or_array(tab::AbstractArray) = tab
 @inline _static_tensor(a, ::Val{dim}, ::Val{order}) where {dim, order} =
     order in (2, 4) && dim in (2, 3) ? _to_tensor(a, Val(dim), Val(order)) : tensor_or_array(a)
 @inline _static_tensor(t::AbstractTens{order, dim}) where {order, dim} =
-    _static_tensor(get_array(t), Val(dim), Val(order))
+    _static_tensor(components(t), Val(dim), Val(order))
 
 ##############################
 # Utility/Accessor Functions #
 ##############################
 
-get_array(t::TensArray) = t.data
+components(t::TensArray) = t.data
 """
-    get_basis(t::AbstractTens) → AbstractBasis
+    basis(t::AbstractTens) → AbstractBasis
 
 Basis the components of `t` refer to. Structured types report the canonical
 basis, their orientation being carried separately by [`axis`](@ref) or
 [`frame`](@ref).
 """
-get_basis(t::TensBasis) = t.basis
-get_basis(::TensCanonical{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
+basis(t::TensBasis) = t.basis
+basis(::TensCanonical{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
 """
-    get_var(t::AbstractTens) → NTuple{order,Symbol}
-    get_var(t::AbstractTens, i::Integer) → Symbol
+    variance(t::AbstractTens) → NTuple{order,Symbol}
+    variance(t::AbstractTens, i::Integer) → Symbol
 
 Variance of each index of `t`, `:cov` (covariant) or `:cont` (contravariant).
 
@@ -394,10 +388,10 @@ On an orthonormal basis the two coincide, so tensors stored on one report a
 constant tuple and the distinction may be ignored. See
 [Bases and variance](@ref th-bases-variance).
 """
-get_var(::TensOrthonormal{order}) where {order} = ntuple(_ -> :cov, Val(order))
-get_var(::TensOrthonormal, i::Integer) = :cov
-get_var(t::TensVar) = t.var
-get_var(t::TensVar, i::Integer) = t.var[i]
+variance(::TensOrthonormal{order}) where {order} = ntuple(_ -> :cov, Val(order))
+variance(::TensOrthonormal, i::Integer) = :cov
+variance(t::TensVar) = t.var
+variance(t::TensVar, i::Integer) = t.var[i]
 
 
 """
@@ -428,4 +422,4 @@ storage, and its type is known before the values, where that of
     Tens(Tensors.symmetric(Tensor{order, dim, T}(a)), ℬ)
 
 export AbstractTens, Tens, static_tens, symmetric_tens
-export get_order, get_data, get_array, get_basis, get_var
+export coefficients, components, basis, variance

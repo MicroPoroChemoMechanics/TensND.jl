@@ -11,12 +11,12 @@
     # canonical ones, and the bridge must give the latter.
     S = randn(rng, 3, 3); S = S + transpose(S)
     σ = express(Tens(S), ℬ)
-    @test !(get_array(σ) ≈ S)
+    @test !(components(σ) ≈ S)
     @test Array(to_tensors(σ)) ≈ S
     @test to_tensors(σ) isa SymmetricTensor{2, 3}
-    C = express(Tens(get_array(TensCubic(3.0, 1.0, 0.5, CanonicalBasis{3, Float64}()))), ℬ)
+    C = express(Tens(components(TensCubic(3.0, 1.0, 0.5, CanonicalBasis{3, Float64}()))), ℬ)
     @test Array(to_tensors(C)) ≈ canonical_components(C)
-    @test to_tensors(TensISO{3}(3.0, 2.0)) ≈ SymmetricTensor{4, 3}((i, j, k, l) -> get_array(TensISO{3}(3.0, 2.0))[i, j, k, l])
+    @test to_tensors(TensISO{3}(3.0, 2.0)) ≈ SymmetricTensor{4, 3}((i, j, k, l) -> components(TensISO{3}(3.0, 2.0))[i, j, k, l])
     @test to_tensors(Tens([1.0 2.0; 2.0 4.0])) isa SymmetricTensor{2, 2}
     # A non-symmetric second-order tensor is symmetrized.
     @test Array(to_tensors(Tens([0.0 2.0 0.0; 0.0 0.0 0.0; 0.0 0.0 0.0]))) ≈ [0 1 0; 1 0 0; 0 0 0]

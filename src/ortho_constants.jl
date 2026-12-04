@@ -56,11 +56,11 @@ the plane. The inverse of [`ortho_from_constants`](@ref).
 ortho_constants(t::TensOrtho{4}; role::Symbol = :compliance) = _ortho_engineering(_of_role(_role(role), t))
 
 function _ortho_engineering(S::TensOrtho{4, 3, <:Any, 9})
-    S₁₁, S₂₂, S₃₃, S₁₂, S₁₃, S₂₃, S₄₄, S₅₅, S₆₆ = get_data(S)
+    S₁₁, S₂₂, S₃₃, S₁₂, S₁₃, S₂₃, S₄₄, S₅₅, S₆₆ = coefficients(S)
     return (inv(S₁₁), inv(S₂₂), inv(S₃₃), -S₁₂ / S₁₁, -S₁₃ / S₁₁, -S₂₃ / S₂₂, inv(4 * S₄₄), inv(4 * S₅₅), inv(4 * S₆₆))
 end
 function _ortho_engineering(S::TensOrtho{4, 2, <:Any, 4})
-    S₁₁, S₂₂, S₁₂, S₆₆ = get_data(S)
+    S₁₁, S₂₂, S₁₂, S₆₆ = coefficients(S)
     return (inv(S₁₁), inv(S₂₂), -S₁₂ / S₁₁, inv(4 * S₆₆))
 end
 _ortho_engineering(::TensOrtho{4}) = throw(

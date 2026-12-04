@@ -16,13 +16,13 @@
         # normalized_basis returns a CanonicalBasis (identity rotation)
         @test normalized_basis(CS, x₀) isa CanonicalBasis
 
-        # natvec and unitvec return AbstractTens
-        @test natvec(CS, x₀, 1, :cov) isa AbstractTens
-        @test natvec(CS, x₀, 2, :cont) isa AbstractTens
-        @test natvec(CS, x₀, 2, Val(:cont)) == natvec(CS, x₀, 2, :cont)
+        # natural_vectors and unit_vectors return AbstractTens
+        @test natural_vectors(CS, x₀, 1, :cov) isa AbstractTens
+        @test natural_vectors(CS, x₀, 2, :cont) isa AbstractTens
+        @test natural_vectors(CS, x₀, 2, Val(:cont)) == natural_vectors(CS, x₀, 2, :cont)
         # Any variance but `:cov` used to be taken for `:cont`.
-        @test_throws ArgumentError natvec(CS, x₀, 1, :covariant)
-        @test unitvec(CS, x₀, 3) isa AbstractTens
+        @test_throws ArgumentError natural_vectors(CS, x₀, 1, :covariant)
+        @test unit_vectors(CS, x₀, 3) isa AbstractTens
 
         # Gradient of scalar: ∇f = [∂f/∂x, ∂f/∂y, ∂f/∂z]
         f = x -> x[1]^2 + x[2] * x[3]
@@ -73,8 +73,8 @@
         @test ℬ isa RotatedBasis
         @test size(ℬ) == (2, 2)
 
-        # natvec: contravariant natural vector aʳ = eʳ/χʳ = eʳ (χ₁=1)
-        a1_cont = natvec(CS, x₀, 1, :cont)
+        # natural_vectors: contravariant natural vector aʳ = eʳ/χʳ = eʳ (χ₁=1)
+        a1_cont = natural_vectors(CS, x₀, 1, :cont)
         @test a1_cont isa AbstractTens
         @test abs(Array(a1_cont)[1] - 1.0) < tol   # χ₁=1 → 1/χ₁=1
 
@@ -123,15 +123,15 @@
         @test normalized_basis(CS, x₀) isa RotatedBasis
         OM(x) = x[3] * [sin(x[1]) * cos(x[2]), sin(x[1]) * sin(x[2]), cos(x[1])]
         Jac = ForwardDiff.jacobian(OM, x₀)
-        @test Matrix(vecbasis(normalized_basis(CS, x₀))) ≈ Jac ./ sqrt.(sum(abs2, Jac; dims = 1))
+        @test Matrix(basis_vectors(normalized_basis(CS, x₀))) ≈ Jac ./ sqrt.(sum(abs2, Jac; dims = 1))
 
-        # natvec: covariant aᵣ = χᵣ * 𝐞ʳ  (χ₃ = 1 for r-coord)
-        ar_cov = natvec(CS, x₀, 3, :cov)
+        # natural_vectors: covariant aᵣ = χᵣ * 𝐞ʳ  (χ₃ = 1 for r-coord)
+        ar_cov = natural_vectors(CS, x₀, 3, :cov)
         @test ar_cov isa AbstractTens
         @test Array(ar_cov)[3] ≈ 1.0  atol = tol   # 3rd component = χ₃ = 1
 
-        # natvec: contravariant aᶿ  (χ₁ = r)
-        at_cont = natvec(CS, x₀, 1, :cont)
+        # natural_vectors: contravariant aᶿ  (χ₁ = r)
+        at_cont = natural_vectors(CS, x₀, 1, :cont)
         @test at_cont isa AbstractTens
         @test Array(at_cont)[1] ≈ 1 / r₀  atol = tol
 

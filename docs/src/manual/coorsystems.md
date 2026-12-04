@@ -58,8 +58,8 @@ dimension 3.
 ```@example cs
 using TensND, SymPyPythonCall
 Plane = coorsys_cartesian(Val(2))
-x, y = get_coords(Plane)
-laplacian(x^3 * y^2, Plane), get_array(grad(x^3 * y^2, Plane))
+x, y = coordinates(Plane)
+laplacian(x^3 * y^2, Plane), components(grad(x^3 * y^2, Plane))
 ```
 
 See [Two dimensions, and any dimension](@ref man-dimensions) for the whole of
@@ -71,8 +71,8 @@ what is built in the plane and beyond.
 using TensND, SymPyPythonCall
 
 Polar = coorsys_polar()
-r, θ = get_coords(Polar)
-𝐞ʳ, 𝐞ᶿ = unitvec(Polar)
+r, θ = coordinates(Polar)
+𝐞ʳ, 𝐞ᶿ = unit_vectors(Polar)
 @set_coorsys Polar
 
 laplacian(SymFunction("f", real = true)(r, θ))
@@ -121,7 +121,7 @@ a number in the plane:
 ```@example cs
 ω = symbols("ω", real = true)
 v = ω * r * 𝐞ᶿ
-curl(v), get_array(skewgrad(v))
+curl(v), components(skewgrad(v))
 ```
 
 In dimension 3 the curl is a vector, returned in the basis of the field it is
@@ -132,10 +132,10 @@ same rotation, about ``\underline{e}_3``, in spherical coordinates
 ```@example cs2
 using TensND, SymPyPythonCall
 Sph = coorsys_spherical()
-θ, ϕ, r = get_coords(Sph)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Sph)
+θ, ϕ, r = coordinates(Sph)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Sph)
 w = curl(r * sin(θ) * 𝐞ᵠ, Sph)
-get_array(w)
+components(w)
 ```
 
 that is ``2\cos\theta\,\underline{e}_r-2\sin\theta\,\underline{e}_\theta=2\,\underline{e}_3``.
@@ -146,10 +146,10 @@ where the skew part of the gradient, `skewgrad`, remains the object to use.
 
 | Function | Returns |
 | :--- | :--- |
-| [`get_coords`](@ref) | the coordinate symbols |
+| [`coordinates`](@ref) | the coordinate symbols |
 | [`position_vector`](@ref) | the position vector |
-| [`unitvec`](@ref) | vectors of the normalized basis |
-| [`natvec`](@ref) | vectors of the natural basis (`:cov` or `:cont`) |
+| [`unit_vectors`](@ref) | vectors of the normalized basis |
+| [`natural_vectors`](@ref) | vectors of the natural basis (`:cov` or `:cont`) |
 | [`normalized_basis`](@ref), [`natural_basis`](@ref) | the two bases |
 | [`lame_coefficients`](@ref) | the ``\chi_i`` |
 | [`christoffel`](@ref) | the array ``\Gamma[i,j,k]=\Gamma^k_{ij}`` |

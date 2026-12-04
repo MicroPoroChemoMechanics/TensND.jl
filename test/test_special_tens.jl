@@ -19,7 +19,7 @@
         @test R'R ≈ I
         @test det(R) ≈ 1
         # The columns of R are the vectors of the corresponding RotatedBasis.
-        @test vecbasis(Basis(θ, ϕ, ψ), :cov) ≈ R
+        @test basis_vectors(Basis(θ, ϕ, ψ), :cov) ≈ R
     end
 
     @testset "rotation_matrix parametrization degeneracies" begin
@@ -33,8 +33,8 @@
 
     @testset "rotation_matrix" begin
         θ = 0.6
-        @test get_array(Tens(rotation_matrix(θ))) ≈ [cos(θ) -sin(θ); sin(θ) cos(θ)]
-        @test Matrix(get_array(Tens(rotation_matrix(θ)))) * Matrix(get_array(Tens(rotation_matrix(-θ)))) ≈ I
+        @test components(Tens(rotation_matrix(θ))) ≈ [cos(θ) -sin(θ); sin(θ) cos(θ)]
+        @test Matrix(components(Tens(rotation_matrix(θ)))) * Matrix(components(Tens(rotation_matrix(-θ)))) ≈ I
     end
 
     # ── Levi-Civita ──────────────────────────────────────────────────────────
@@ -63,7 +63,7 @@
     @testset "𝐞 (canonical)" begin
         for i in 1:3
             e = 𝐞(Val(i), Val(3), Val(Float64))
-            @test get_array(e) ≈ [j == i ? 1.0 : 0.0 for j in 1:3]
+            @test components(e) ≈ [j == i ? 1.0 : 0.0 for j in 1:3]
             # The documented integer form: it threw a `MethodError`.
             @test 𝐞(i, 3, Float64) == e
             @test eltype(𝐞(i, 3, Float64)) === Float64
@@ -117,7 +117,7 @@
             @test length(coords) == dim
             @test length(vecs) == dim
             @test ℬ isa TensND.AbstractBasis
-            @test get_dim(ℬ) == dim
+            @test dimension(ℬ) == dim
             @test isorthonormal(ℬ)
         end
 
@@ -130,10 +130,10 @@
         # canonical = false (default): components are given in the local frame,
         # so the i-th vector is the i-th column of the identity.
         _, (𝐞ʳ, 𝐞ᶿ), _ = init_polar()
-        @test get_array(𝐞ʳ) == [1, 0]
+        @test components(𝐞ʳ) == [1, 0]
         # canonical = true: components are given in the canonical basis.
         (r, θ), (𝐞ʳᶜ, _), _ = init_polar(; canonical = true)
-        @test tsimplify(get_array(𝐞ʳᶜ)) == [cos(θ), sin(θ)]
+        @test tsimplify(components(𝐞ʳᶜ)) == [cos(θ), sin(θ)]
     end
 
     @testset "init_spherical ordering is (θ, ϕ, r)" begin
@@ -150,6 +150,6 @@ end
     # The closed forms of `canonical = true` against the rotated frame.
     θ, ϕ, ψ = 0.4, 1.1, -0.7
     for i in 1:3
-        @test get_array(𝐞ˢ(Val(i), θ, ϕ, ψ; canonical = true)) ≈ canonical_components(𝐞ˢ(Val(i), θ, ϕ, ψ))
+        @test components(𝐞ˢ(Val(i), θ, ϕ, ψ; canonical = true)) ≈ canonical_components(𝐞ˢ(Val(i), θ, ϕ, ψ))
     end
 end

@@ -232,7 +232,7 @@ The product is ``p = -\sqrt{C_{11}/C_{22}}``. The components of `ℂₚ`
 substituted in the symbolic pair give the numeric one:
 
 ```@example interface
-at = Dict(zip((c₁₁, c₂₂, c₁₂, c₆₆), get_data(ℂₚ)))
+at = Dict(zip((c₁₁, c₂₂, c₁₂, c₆₆), coefficients(ℂₚ)))
 number(x) = Symbolics.value(substitute(x, at; fold = Val(true)))
 number(real(pₛ)) - real(characteristic_pair(ℂₚ)[2]), number(imag(sₛ)) - imag(characteristic_pair(ℂₚ)[1])
 ```

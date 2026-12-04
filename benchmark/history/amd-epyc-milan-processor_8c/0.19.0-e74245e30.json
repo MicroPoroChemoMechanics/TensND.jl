@@ -422,7 +422,7 @@
       },
       "spread": 0.007362494586401015
     },
-    "algebra/get_array.gen": {
+    "algebra/components.gen": {
       "group": "algebra",
       "tags": [
         "components"
@@ -453,7 +453,7 @@
       },
       "spread": 0.0
     },
-    "algebra/get_array.iso": {
+    "algebra/components.iso": {
       "group": "algebra",
       "tags": [
         "components"
@@ -484,7 +484,7 @@
       },
       "spread": 0.004313194911119055
     },
-    "algebra/get_array.ortho": {
+    "algebra/components.ortho": {
       "group": "algebra",
       "tags": [
         "components"
@@ -515,7 +515,7 @@
       },
       "spread": 0.0033941650448010095
     },
-    "algebra/get_array.ti": {
+    "algebra/components.ti": {
       "group": "algebra",
       "tags": [
         "components"
@@ -1388,7 +1388,7 @@
       },
       "spread": 0.0006239793548259
     },
-    "bases/get_array.ortho.rotated": {
+    "bases/components.ortho.rotated": {
       "group": "bases",
       "tags": [
         "components"

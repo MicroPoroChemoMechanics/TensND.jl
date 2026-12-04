@@ -97,7 +97,7 @@ direction of propagation ``\underline{s}/|\underline{s}|``:
 direction(w) = (s = real.(w.slowness); s / norm(s))
 along(w) = sum(direction(w) .* w.polarization)
 signed_PP(r, incident) = r.R[1] * along(r.reflected[1]) / along(incident)
-function coefficients(m₁, m₂, p; kw...)
+function reflection_coefficients(m₁, m₂, p; kw...)
     incident = incident_P(m₁, p)
     r = reflection_transmission(m₁.ℂ, m₁.ρ, m₂.ℂ, m₂.ρ, ν, incident; kw...)
     S(a, waves) = norm(a[2] * waves[2].polarization + a[3] * waves[3].polarization)
@@ -115,7 +115,7 @@ At normal incidence the sign is that of the impedance contrast,
 
 ````@example reflection_transmission
 Z₁, Z₂ = shale.ρ * shale.α, sandstone.ρ * sandstone.α
-coefficients(shale, sandstone, 0.0).PP, (Z₂ - Z₁) / (Z₂ + Z₁)
+reflection_coefficients(shale, sandstone, 0.0).PP, (Z₂ - Z₁) / (Z₂ + Z₁)
 ````
 
 The transmitted P wave is faster than the incident one: beyond a critical
@@ -125,11 +125,11 @@ bisection, and compares it with ``\arcsin(\alpha_1/\alpha_2)``:
 
 ````@example reflection_transmission
 θs = deg2rad.(0:0.5:89.5)
-results = [coefficients(shale, sandstone, sin(θ) / shale.α) for θ in θs]
+results = [reflection_coefficients(shale, sandstone, sin(θ) / shale.α) for θ in θs]
 function critical_angle(a, b)                       ## homogeneous at a, evanescent at b
     for _ in 1:12
         c = (a + b) / 2
-        coefficients(shale, sandstone, sin(c) / shale.α).homogeneous ? (a = c) : (b = c)
+        reflection_coefficients(shale, sandstone, sin(c) / shale.α).homogeneous ? (a = c) : (b = c)
     end
     return (a + b) / 2
 end
@@ -182,7 +182,7 @@ isotropic shale:
 
 ````@example reflection_transmission
 p_vti(θ) = sin(θ) / phase_velocities(vti.ℂ, vti.ρ, direction_from_angles(θ, 0.0))[1]
-results_vti = [coefficients(vti, sandstone, p_vti(θ)) for θ in θs]
+results_vti = [reflection_coefficients(vti, sandstone, p_vti(θ)) for θ in θs]
 precritical(c) = c.homogeneous ? real(c.PP) : NaN
 plot(
     deg, [precritical.(results) precritical.(results_vti)]; label = ["isotropic shale" "transversely isotropic shale"], lw = 2,
@@ -210,7 +210,7 @@ GPa, a compliance in m/Pa is multiplied by ``10^6``:
 Zₙ, Zₜ = 1.0e-10 * 1.0e6, 2.0e-10 * 1.0e6
 slip(f) = 2π * f * Diagonal([Zₜ, Zₜ, Zₙ])
 fs = range(0, 500; length = 101)
-R_slip(m₁, m₂, f) = abs(coefficients(m₁, m₂, 0.0; slip = slip(f)).PP)
+R_slip(m₁, m₂, f) = abs(reflection_coefficients(m₁, m₂, 0.0; slip = slip(f)).PP)
 nothing #hide
 ````
 

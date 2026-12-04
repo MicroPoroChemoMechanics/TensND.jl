@@ -138,9 +138,9 @@ end
 
 # Tuples, elementwise.
 #
-# This is not cosmetic. `get_data` of every structured tensor returns an
+# This is not cosmetic. `coefficients` of every structured tensor returns an
 # `NTuple` of coefficients, and `structured_tens_ops.jl` implements the whole
-# family as `_rebuild(A, OP(get_data(A)))`. A `Tuple` is not an `AbstractArray`,
+# family as `_rebuild(A, OP(coefficients(A)))`. A `Tuple` is not an `AbstractArray`,
 # so without these methods the generic identity fallback above caught it and
 # `tsimplify(::TensISO{4,3,Sym})`, `tsubs(::TensTI{4,Sym,5}, …)` and their
 # siblings were **silent no-ops** — they returned the tensor unchanged and
@@ -328,7 +328,7 @@ float_like(::Type{T}) where {T} = T
 # components, which its basis tensors make carry 1/2 and 1/3 (the isotropic and
 # cubic projectors, the Walpole tensors 𝕎₂ and 𝕎₅) or 1/√2 (𝕎₃ and 𝕎₄). An
 # integer coefficient stored as it is left a tensor whose components could not be
-# formed (`InexactError` on display, `get_array`, a product), and a rational one
+# formed (`InexactError` on display, `components`, a product), and a rational one
 # rounded 1/√2 into a rational silently. The type is the result type of the
 # operation, inferred (`Base.promote_op`) rather than evaluated, which costs a
 # symbolic type nothing; where inference gives no concrete type, `T` is kept.

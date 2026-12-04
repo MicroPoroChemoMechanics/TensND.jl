@@ -53,20 +53,20 @@ end
             TensTI{4}(1.3, 2.1, 0.7, -0.4, 1.7, 0.9, 0.55, -0.22, nax),
         )
         for t in cases
-            fast = get_data(isotropify(t))
-            gen = get_data(isotropify(Tens(get_array(t))))
+            fast = coefficients(isotropify(t))
+            gen = coefficients(isotropify(Tens(components(t))))
             @test fast[1] ≈ gen[1] atol = 1.0e-12
             @test fast[2] ≈ gen[2] atol = 1.0e-12
         end
 
         t2 = TensTI{2}(1.4, -0.6, nax)
-        @test get_data(isotropify(t2))[1] ≈ get_data(isotropify(Tens(get_array(t2))))[1]
+        @test coefficients(isotropify(t2))[1] ≈ coefficients(isotropify(Tens(components(t2))))[1]
         t2c = TensTI{2}(1.4, -0.6, 0.9, nax)      # antisymmetric part: traceless
-        @test get_data(isotropify(t2c))[1] ≈ get_data(isotropify(t2))[1]
+        @test coefficients(isotropify(t2c))[1] ≈ coefficients(isotropify(t2))[1]
 
         # An isotropic tensor is its own average, at either order.
-        @test get_data(isotropify(TensISO{3}(2.0, 5.0))) == (2.0, 5.0)
-        @test get_data(isotropify(TensISO{3}(3.0))) == (3.0,)
+        @test coefficients(isotropify(TensISO{3}(2.0, 5.0))) == (2.0, 5.0)
+        @test coefficients(isotropify(TensISO{3}(3.0))) == (3.0,)
     end
 
     @testset "isotropify — the two averages known by inspection" begin
@@ -74,7 +74,7 @@ end
                 (tens_Id4(Val(3), Val(Float64)), (1.0, 1.0)),
                 (tens_J4(Val(3), Val(Float64)), (1.0, 0.0)),
             )
-            d = get_data(isotropify(iso_to_ti(t, nax)))
+            d = coefficients(isotropify(iso_to_ti(t, nax)))
             @test d[1] ≈ want[1] atol = 1.0e-14
             @test d[2] ≈ want[2] atol = 1.0e-14
         end
@@ -89,41 +89,41 @@ end
         end
         avg ./= N
         got = transverse_isotropify(Tens(arr), nax)
-        @test maximum(abs, get_array(got) .- avg) < 1.0e-11
+        @test maximum(abs, components(got) .- avg) < 1.0e-11
     end
 
     @testset "ti8_params_from_mandel — exact read-off in the e₃ frame" begin
         t = TensTI{4}(1.3, 2.1, 0.7, -0.4, 1.7, 0.9, 0.55, -0.22, (0.0, 0.0, 1.0))
-        p = ti8_params_from_mandel(mandel(get_array(t); symmetrize = true))
+        p = ti8_params_from_mandel(mandel(components(t); symmetrize = true))
         @test all(p .≈ TensND.walpole_coeffs(t, Val(8)))
         # Round trip through the Kelvin-Mandel form.
-        @test maximum(abs, mandel_from_ti8_params(p) .- mandel(get_array(t); symmetrize = true)) < 1.0e-13
+        @test maximum(abs, mandel_from_ti8_params(p) .- mandel(components(t); symmetrize = true)) < 1.0e-13
         # It is a projection, not just a read-off: a matrix that is NOT axially
         # invariant comes back as its azimuthal average.
         arr = _rand_minor4(rng)
         q = ti8_params_from_mandel(mandel(arr; symmetrize = true))
         @test all(
             q .≈ ti8_params_from_mandel(
-                mandel(get_array(transverse_isotropify(Tens(arr), (0.0, 0.0, 1.0))); symmetrize = true)
+                mandel(components(transverse_isotropify(Tens(arr), (0.0, 0.0, 1.0))); symmetrize = true)
             )
         )
     end
 
     @testset "mandel(·; symmetrize = true) / from_mandel round trip" begin
         arr = _rand_minor4(rng)
-        @test maximum(abs, get_array(from_mandel(mandel(arr; symmetrize = true))) .- arr) < 1.0e-13
+        @test maximum(abs, components(from_mandel(mandel(arr; symmetrize = true))) .- arr) < 1.0e-13
     end
 
     @testset "the Mandel block forms agree with the tensor ones" begin
         arr = _rand_minor4(rng)
         M = mandel(arr; symmetrize = true)
         α, β = iso_average_mandel(M)
-        d = get_data(isotropify(Tens(arr)))
+        d = coefficients(isotropify(Tens(arr)))
         @test α ≈ d[1]
         @test β ≈ d[2]
         Mti = ti_average_mandel(M, nax)
         @test maximum(
-            abs, Mti .- mandel(get_array(transverse_isotropify(Tens(arr), nax)); symmetrize = true)
+            abs, Mti .- mandel(components(transverse_isotropify(Tens(arr), nax)); symmetrize = true)
         ) < 1.0e-11
     end
 
@@ -140,7 +140,7 @@ end
 
     @testset "ForwardDiff through the averages" begin
         arr = _rand_minor4(rng)
-        f = x -> get_data(transverse_isotropify(Tens(arr .* x), nax))[7]
+        f = x -> coefficients(transverse_isotropify(Tens(arr .* x), nax))[7]
         g = ForwardDiff.derivative(f, 2.0)
         h = 1.0e-6
         @test g ≈ (f(2.0 + h) - f(2.0 - h)) / 2h atol = 1.0e-6
@@ -149,23 +149,23 @@ end
     @testset "best-fit projections are the projection component of project" begin
         arr = _rand_minor4(rng)
         t = Tens(arr)
-        @test get_data(best_fit_iso(t)) == get_data(project(t, Val(:ISO))[1])
-        @test get_data(best_fit_ti(t, nax)) == get_data(project(t, Val(:TI), nax)[1])
+        @test coefficients(best_fit_iso(t)) == coefficients(project(t, Val(:ISO))[1])
+        @test coefficients(best_fit_ti(t, nax)) == coefficients(project(t, Val(:TI), nax)[1])
         # On a minor-symmetric tensor the isotropic fit IS the SO(3) average.
-        @test all(get_data(best_fit_iso(t)) .≈ get_data(isotropify(t)))
+        @test all(coefficients(best_fit_iso(t)) .≈ coefficients(isotropify(t)))
         # The TI fit is NOT the azimuthal average: it forces major symmetry.
         ti_avg = transverse_isotropify(t, nax)
         ℓ = TensND.walpole_coeffs(ti_avg)
         @test !(ℓ[3] ≈ ℓ[4])                      # the average keeps ℓ₃ ≠ ℓ₄
-        @test length(get_data(best_fit_ti(t, nax))) == 5   # the fit cannot
+        @test length(coefficients(best_fit_ti(t, nax))) == 5   # the fit cannot
     end
 
     @testset "an integer axis" begin
         # The normalized axis was converted back to the type of `n`, which
         # threw `InexactError` for an integer axis such as (1, 1, 1).
         t = TensISO{3}(3.0, 2.0)
-        @test get_data(transverse_isotropify(t, (1, 1, 1))) ==
-            get_data(transverse_isotropify(t, (1.0, 1.0, 1.0)))
+        @test coefficients(transverse_isotropify(t, (1, 1, 1))) ==
+            coefficients(transverse_isotropify(t, (1.0, 1.0, 1.0)))
         M = Matrix(mandel(t))
         @test TensND.ti_average_mandel(M, (1, 1, 1)) == TensND.ti_average_mandel(M, (1.0, 1.0, 1.0))
     end
@@ -184,7 +184,7 @@ end
     symmetrized(A) = mandel(A; symmetrize = true)
     M = @inferred symmetrized(A)
     @test M ≈ tomandel(minorsymmetric(Tensor{4, 3}(A)))
-    @test mandel(get_array(from_mandel(M)); symmetrize = true) ≈ M
+    @test mandel(components(from_mandel(M)); symmetrize = true) ≈ M
     # A tensor: in its own basis, or in the one given, as `mandel`.
     C = Tens(SymmetricTensor{4, 3}((i, j, k, l) -> randn(rng)), RotatedBasis(0.3, 0.2, 0.1))
     @test mandel(C; symmetrize = true) ≈ mandel(C)
@@ -201,23 +201,23 @@ end
     @test mandel(G2; symmetrize = true) ≈ tomandel(symmetric(Tensor{2, 2}(G2)))
     # 2-D: the Kelvin-Mandel matrix of an isotropic 2-D tensor, and the round trip.
     C2 = TensISO{2}(3.0, 2.0)
-    @test mandel(Array(get_array(C2)); symmetrize = true) ≈ mandel(C2)
+    @test mandel(Array(components(C2)); symmetrize = true) ≈ mandel(C2)
     B = randn(rng, 2, 2, 2, 2)
     @test mandel(B; symmetrize = true) ≈ tomandel(minorsymmetric(Tensor{4, 2}(B)))
-    @test get_array(from_mandel(mandel(C2))) ≈ Array(get_array(C2))
+    @test components(from_mandel(mandel(C2))) ≈ Array(components(C2))
     # No Kelvin-Mandel form in another dimension.
     # Beyond dimension 3 the form is that of the dimension: 10 slots in dimension 4.
     @test size(mandel(randn(rng, 4, 4, 4, 4); symmetrize = true)) == (10, 10)
     @test length(mandel(randn(rng, 4, 4); symmetrize = true)) == 10
     # TI average of a 3×3 block, against the tensor-level average.
     n = random_axis(rng)
-    @test ti_average_matrix(G, n) ≈ Array(get_array(transverse_isotropify(Tens(G), n)))
+    @test ti_average_matrix(G, n) ≈ Array(components(transverse_isotropify(Tens(G), n)))
     @test ti_average_matrix(ti_average_matrix(G, n), n) ≈ ti_average_matrix(G, n)
     # Duals and symbols.
     a = (A[2, 3, 2, 3] + A[3, 2, 2, 3] + A[2, 3, 3, 2] + A[3, 2, 3, 2]) / 2
     @test ForwardDiff.derivative(x -> mandel(A .* x; symmetrize = true)[4, 4], 2.0) ≈ a
     @syms s::real
-    @test mandel(Array(get_array(TensISO{2}(s, 2s))); symmetrize = true)[3, 3] == 2s
+    @test mandel(Array(components(TensISO{2}(s, 2s))); symmetrize = true)[3, 3] == 2s
 end
 
 @testsection "The average of a TI tensor about another axis" begin

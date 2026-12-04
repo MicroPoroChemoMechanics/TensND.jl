@@ -10,7 +10,7 @@ import Symbolics
     rng = Xoshiro(20261203)
     rot(d) = (Q = Matrix(qr(randn(rng, d, d)).Q); det(Q) < 0 && (Q[:, 1] .*= -1); RotatedBasis(Q))
     general(d) = Basis(randn(rng, d, d) + 3I(d))
-    inverse(d) = RotatedBasis(vecbasis(rot(d), :cov) * Diagonal([-1.0; ones(d - 1)]))
+    inverse(d) = RotatedBasis(basis_vectors(rot(d), :cov) * Diagonal([-1.0; ones(d - 1)]))
 
     @testset "Definition [u₁, …, u_{d-1}, x] = cross(u₁, …, u_{d-1}) ⋅ x, d = $d" for d in 2:5
         us = ntuple(_ -> randn(rng, d), d - 1)

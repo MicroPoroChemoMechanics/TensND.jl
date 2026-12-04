@@ -32,7 +32,7 @@ a variance tuple, because on an orthonormal basis the distinction collapses.
 
 ```@example tens
 ℬ = Basis(Sym[1 0 0; 0 1 0; 0 1 1])
-typeof(Tens(get_array(T), ℬ, (:cov, :cov)))
+typeof(Tens(components(T), ℬ, (:cov, :cov)))
 ```
 
 Data may come from a plain `Array`, or from a `Tensors.jl` container
@@ -48,7 +48,7 @@ an array symmetric by construction:
 ```@example tens
 ℬ₂ = Basis(π / 6)
 a₂ = [1.0 2.0; 0.0 3.0]
-static_tens(a₂, ℬ₂) == Tens(a₂, ℬ₂), get_array(symmetric_tens(a₂, ℬ₂))
+static_tens(a₂, ℬ₂) == Tens(a₂, ℬ₂), components(symmetric_tens(a₂, ℬ₂))
 ```
 
 ## In two dimensions
@@ -60,7 +60,7 @@ applies to it.
 
 ```@example tens
 ε₂ = Tens([1.0 0.2; 0.2 -0.5])
-get_order(ε₂), get_dim(ε₂), tr(ε₂)
+ndims(ε₂), dimension(ε₂), tr(ε₂)
 ```
 
 Its Kelvin–Mandel vector has the three components ``(11, 22, \sqrt2\,12)``, and
@@ -83,7 +83,7 @@ for the whole of what is built in the plane and beyond.
 | [`components`](@ref)`(t, var)` | components on the tensor's own basis |
 | [`components`](@ref)`(t, ℬ)` | keeps the tensor's variance |
 | [`canonical_components`](@ref)`(t)` | components in the canonical basis |
-| [`get_array`](@ref)`(t)` | the **stored** array, as is |
+| [`components`](@ref)`(t)` | the **stored** array, as is |
 
 ```@example tens
 components(V, ℬ, (:cont,))
@@ -93,10 +93,10 @@ components(V, ℬ, (:cont,))
 components(V, ℬ, (:cov,))
 ```
 
-!!! warning "`get_array` is not `components`"
-    [`get_array`](@ref) returns the array **as stored**, in the tensor's own
+!!! warning "`components` is not `components`"
+    [`components`](@ref) returns the array **as stored**, in the tensor's own
     basis and variance. Two tensors that are mathematically equal can have
-    completely different `get_array`s. Comparing raw arrays is therefore
+    completely different component arrays. Comparing raw arrays is therefore
     meaningless unless both tensors are known to share a basis *and* a variance —
     bring them to a common one with [`components`](@ref) or
     [`express`](@ref) first. This is a real source of bugs; a worked
@@ -122,7 +122,7 @@ components(V, ℬ, (:cov,))
 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = init_spherical()[2]
 ℬˢ = init_spherical()[3]
 a = Tens(Vec{3}((i,) -> symbols("a$i", real = true)))
-A = Tens(rotation_matrix(symbols("θ", real = true), symbols("ϕ", real = true)) * get_array(a))
+A = Tens(rotation_matrix(symbols("θ", real = true), symbols("ϕ", real = true)) * components(a))
 simplify(express(A, ℬˢ))
 ```
 
@@ -132,12 +132,12 @@ simplify(express(A, ℬˢ))
 
 | Function | Returns |
 | :--- | :--- |
-| [`get_order`](@ref) | the order |
-| [`get_dim`](@ref) | the dimension |
-| [`get_basis`](@ref) | the basis |
-| [`get_var`](@ref) | the variance tuple |
-| [`get_data`](@ref) | the stored data (coefficients, for structured types) |
-| [`get_array`](@ref) | the full component array |
+| `ndims` (of Base) | the order |
+| [`dimension`](@ref) | the dimension |
+| [`basis`](@ref) | the basis |
+| [`variance`](@ref) | the variance tuple |
+| [`coefficients`](@ref) | the stored data (coefficients, for structured types) |
+| [`components`](@ref) | the full component array |
 
 ## Products
 
@@ -155,7 +155,7 @@ using TensND, SymPyPythonCall, Tensors, LinearAlgebra
 ```@example tens2
 a = Tens(Vec{3}((i,) -> symbols("a$i", real = true)))
 b = Tens(Vec{3}((i,) -> symbols("b$i", real = true)))
-get_array(a ⊗ˢ b)
+components(a ⊗ˢ b)
 ```
 
 | Julia | Function | Contracted indices |
@@ -176,7 +176,7 @@ basis that is neither orthonormal nor direct:
 ```@example tens2
 ℬ = Basis(Sym[1 1 0; 0 1 1; 0 0 1])          # columns: the vectors of the basis
 c = express(a, ℬ) × express(b, ℬ)
-get_basis(c) == ℬ, simplify.(canonical_components(c) - cross(get_array(a), get_array(b)))
+basis(c) == ℬ, simplify.(canonical_components(c) - cross(components(a), components(b)))
 ```
 
 In dimension ``d`` the cross product takes ``d-1`` vectors, `cross(u₁, …, u_{d-1})`,
@@ -208,7 +208,7 @@ basis of volume ``V``, here an inverse one with ``V=-2``, its components are
 ```@example tens2
 ε = Tens(levi_civita(Sym))
 ℬ′ = Basis(Sym[1 1 0; 0 1 1; 0 0 -2])
-V = det(vecbasis(ℬ′, :cov))
+V = det(basis_vectors(ℬ′, :cov))
 εℬ = express(ε, ℬ′)
 V, components(εℬ, ℬ′, (:cov, :cov, :cov)) == V * levi_civita(Sym),
 components(εℬ, ℬ′, (:cont, :cont, :cont)) == levi_civita(Sym) / V
@@ -232,7 +232,7 @@ basis; so are its symmetric and skew parts, `symmetric(t) + skew(t) == t`
 
 ```@example tens2
 g = a ⊗ b
-get_array(skew(g)), skew(g) == (g - transpose(g)) / 2
+components(skew(g)), skew(g) == (g - transpose(g)) / 2
 ```
 
 The adjoint conjugates the components: on a symbolic tensor whose reality
@@ -272,7 +272,7 @@ symbolic results:
 
 ```@example tens2
 Spherical = coorsys_spherical()
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
 pprint(𝐞ʳ ⊗ 𝐞ʳ + 2 * 𝐞ᶿ ⊗ 𝐞ᶿ, Spherical)
 ```
 
@@ -280,7 +280,7 @@ Applied to a scalar it falls back to the rich `text/plain` display, so a
 symbolic expression comes out in SymPy's two-dimensional form:
 
 ```@example tens2
-laplacian(1 / get_coords(Spherical)[3], Spherical) |> pprint
+laplacian(1 / coordinates(Spherical)[3], Spherical) |> pprint
 ```
 
 Structured types print in their compact algebraic form instead — see

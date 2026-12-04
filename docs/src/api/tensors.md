@@ -14,11 +14,9 @@ canonical_vector
 express
 canonical
 generic_tens
-get_order
-get_basis
-get_var
-get_data
-get_array
+basis
+variance
+coefficients
 sqnorm
 pprint
 mandel

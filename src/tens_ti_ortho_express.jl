@@ -10,22 +10,20 @@
 # 81 canonical ones rotated index by index. The eight-coefficient form keeps the
 # generic route: its ℓ₇ and ℓ₈ terms change sign with the orientation of ℬ.
 express(t::TensTI{4, T}, ℬ::OrthonormalBasis{3, T}) where {T} =
-    Tens(_static_tensor(_with_axis_in(t, ℬ)), ℬ, get_var(t))
+    Tens(_static_tensor(_with_axis_in(t, ℬ)), ℬ, variance(t))
 express(t::TensTI{4, T, 8}, ℬ::OrthonormalBasis{3, T}) where {T} =
     express(_as_canonical_tens(t), ℬ)
 
 # The same tensor written about the components of its axis in ℬ.
 _with_axis_in(t::TensTI{4, T, N}, ℬ::OrthonormalBasis{3, T}) where {T, N} =
-    TensTI{4, T, N}(get_data(t), Tuple(transpose(SMatrix{3, 3, T}(vecbasis(ℬ, :cov))) * SVector(axis(t))))
+    TensTI{4, T, N}(coefficients(t), Tuple(transpose(SMatrix{3, 3, T}(basis_vectors(ℬ, :cov))) * SVector(axis(t))))
 components(t::TensTI{4, T}, ℬ::OrthonormalBasis{3, T}, v::NTuple{4, Symbol}) where {T} =
     components(_as_canonical_tens(t), ℬ, v)
-components(t::TensTI{4}) = get_array(t)
-components(t::TensTI{4}, ::NTuple{4, Symbol}) = get_array(t)
+components(t::TensTI{4}, ::NTuple{4, Symbol}) = components(t)
 
 # TensOrtho — same reasoning: stored in the canonical frame, so a rotated basis
 # needs a genuine change of components (`express` in `tens_cubic.jl`, shared
 # with `TensCubic`).
 components(t::TensOrtho{4, dim, T}, ℬ::OrthonormalBasis{dim, T}, v::NTuple{4, Symbol}) where {dim, T} =
     components(_as_canonical_tens(t), ℬ, v)
-components(t::TensOrtho{order}) where {order} = get_array(t)
-components(t::TensOrtho{order}, ::NTuple{order, Symbol}) where {order} = get_array(t)
+components(t::TensOrtho{order}, ::NTuple{order, Symbol}) where {order} = components(t)

@@ -26,7 +26,7 @@ using Printf
 using Random
 
 Random.seed!(20260804)
-arr(x) = get_array(x)
+arr(x) = components(x)
 𝕀, 𝕁, 𝕂 = iso_projectors(Val(3), Val(Float64))
 
 # ## The returned values

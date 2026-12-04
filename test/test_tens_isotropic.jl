@@ -137,11 +137,11 @@
             𝛆 = mk(b)
             for r in (ℂ ⊡ 𝛆, 𝛆 ⊡ ℂ)
                 @test r isa AbstractTens{2, 3}
-                @test get_basis(r) == b                     # basis preserved
+                @test basis(r) == b                     # basis preserved
             end
             # …and the value matches the dense route.
             dense = TensND.generic_tens(ℂ) ⊡ 𝛆
-            @test get_array(ℂ ⊡ 𝛆) ≈ get_array(dense) atol = 1.0e-14
+            @test components(ℂ ⊡ 𝛆) ≈ components(dense) atol = 1.0e-14
         end
 
         # Structured × structured keeps the structured type.
@@ -152,7 +152,7 @@
         𝐯₂ = Tens(Vec{3}((0.5, -1.0, 2.0)))
         d = dotdot(𝐯₁, ℂ, 𝐯₂)
         @test d isa AbstractTens{2, 3}
-        @test get_array(d) ≈ get_array(dotdot(𝐯₁, TensND.generic_tens(ℂ), 𝐯₂)) atol = 1.0e-12
+        @test components(d) ≈ components(dotdot(𝐯₁, TensND.generic_tens(ℂ), 𝐯₂)) atol = 1.0e-12
 
         # Symbolic and ForwardDiff element types must survive the same path —
         # the `UniformScaling` route had its own `SymType` patches, so this is
@@ -165,7 +165,7 @@
         @test eltype(rs) <: Sym
 
         gd = ForwardDiff.derivative(
-            x -> get_array(TensISO{3}(3x, 2 * 18.0) ⊡ mk(CanonicalBasis{3, Float64}()))[1, 1],
+            x -> components(TensISO{3}(3x, 2 * 18.0) ⊡ mk(CanonicalBasis{3, Float64}()))[1, 1],
             30.0,
         )
         @test isfinite(gd)
@@ -197,7 +197,7 @@ end
     # ForwardDiff still reaches through, and the round trip closes.
     @test ForwardDiff.derivative(x -> mandel(TensISO{3}(3.0, 2x))[4, 4], 1.5) ≈ 2.0
     A = TensISO{3}(3.3, 1.7)
-    @test maximum(abs, get_array(from_mandel(mandel(A))) .- get_array(A)) < 1.0e-14
+    @test maximum(abs, components(from_mandel(mandel(A))) .- components(A)) < 1.0e-14
 
     # SymPy and Symbolics both, at both orders, plus `show` — the actual trigger.
     @syms ka::positive mua::positive
@@ -220,8 +220,8 @@ end
         @test repr(MIME"text/latex"(), An) isa String
     end
     # TensND's symmetry predicates answer on a `Num` (Tensors.jl's compare with `==`).
-    @test TensND._ismajorsym(Tensor{4, 3}(get_array(An)))
-    @test TensND._isminorsym(Tensor{4, 3}(get_array(An)))
+    @test TensND._ismajorsym(Tensor{4, 3}(components(An)))
+    @test TensND._isminorsym(Tensor{4, 3}(components(An)))
 end
 
 @testsection "Isotropic tensors — exact and integer element types" begin
@@ -232,17 +232,17 @@ end
 
     # `isotropify` divided the deviatoric part by `5.0`, a float: rational
     # moduli came back as floats and symbolic ones as `2.0*μ`.
-    @test get_data(isotropify(get_array(TensISO{3}(3 // 1, 2 // 1)))) === (3 // 1, 2 // 1)
+    @test coefficients(isotropify(components(TensISO{3}(3 // 1, 2 // 1)))) === (3 // 1, 2 // 1)
     @syms k::positive μ::positive
-    β = get_data(isotropify(get_array(TensISO{3}(3k, 2μ))))[2]
+    β = coefficients(isotropify(components(TensISO{3}(3k, 2μ))))[2]
     @test string(β) == "2*μ"
 end
 
 @testsection "isotropify in dimensions 2 and 4" begin
     # Exact on an isotropic array of any dimension: the moduli come back.
     for d in (2, 4)
-        A = get_array(TensISO{d}(3 // 1, 2 // 1))
-        @test get_data(isotropify(A)) === (3 // 1, 2 // 1)
+        A = components(TensISO{d}(3 // 1, 2 // 1))
+        @test coefficients(isotropify(A)) === (3 // 1, 2 // 1)
         @test isotropify(A) isa TensISO{4, d}
     end
 end
@@ -250,11 +250,11 @@ end
 @testsection "TensISO with a UniformScaling, and the double contraction of two" begin
     A = TensISO{3}(2.0, 5.0)
     𝕀 = Array(one(SymmetricTensor{4, 3}))
-    @test Array(get_array(A + 3I)) ≈ Array(get_array(A)) .+ 3 .* 𝕀
-    @test Array(get_array(A - 3I)) ≈ Array(get_array(A)) .- 3 .* 𝕀
-    @test Array(get_array(A * 3I)) ≈ 3 .* Array(get_array(A))
+    @test Array(components(A + 3I)) ≈ Array(components(A)) .+ 3 .* 𝕀
+    @test Array(components(A - 3I)) ≈ Array(components(A)) .- 3 .* 𝕀
+    @test Array(components(A * 3I)) ≈ 3 .* Array(components(A))
     a, b = TensISO{3}(4.0), TensISO{3}(5.0)
-    @test dcontract(a, b) ≈ dcontract(get_array(a), get_array(b)) ≈ 60
+    @test dcontract(a, b) ≈ dcontract(components(a), components(b)) ≈ 60
 end
 
 @testsection "Isotropic elastic moduli" begin
@@ -270,7 +270,7 @@ end
     @test ν ≈ λ / (2 * (λ + μ))
     @test iso_stiffness_young_poisson(E, ν) ≈ ℂ
     # The stiffness is 3k 𝕁 + 2μ 𝕂, component by component.
-    @test get_array(ℂ) ≈ 3k * get_array(tens_J4(Val(3), Val(Float64))) + 2μ * get_array(tens_K4(Val(3), Val(Float64)))
+    @test components(ℂ) ≈ 3k * components(tens_J4(Val(3), Val(Float64))) + 2μ * components(tens_K4(Val(3), Val(Float64)))
     # A compliance: the moduli of its inverse.
     @test all(bulk_shear(inv(inv(ℂ))) .≈ (k, μ))
 
@@ -296,14 +296,14 @@ end
     # α = C₁₁₁₁ + C₁₁₂₂, β = C₁₁₁₁ − C₁₁₂₂. Its moduli are those of the 3-D
     # material: ν, E and μ, and the in-plane bulk modulus λ + μ.
     for (k, μ) in ((12.0, 5.0), (3.0, 2.5), (40.0, 1.0))
-        C3 = get_array(iso_stiffness(k, μ))
+        C3 = components(iso_stiffness(k, μ))
         C2 = TensISO{2}(C3[1, 1, 1, 1] + C3[1, 1, 2, 2], C3[1, 1, 1, 1] - C3[1, 1, 2, 2])
         @test C2 isa TensISO{4, 2}
         @test all(young_poisson(C2) .≈ young_poisson(iso_stiffness(k, μ)))
         @test all(shear_poisson(C2) .≈ shear_poisson(iso_stiffness(k, μ)))
         @test all(bulk_shear(C2) .≈ (k - 2μ / 3 + μ, μ))
         # The 2-D tensor is the restriction, component by component.
-        @test get_array(C2) ≈ C3[1:2, 1:2, 1:2, 1:2]
+        @test components(C2) ≈ C3[1:2, 1:2, 1:2, 1:2]
     end
     # Derivatives along k, through the restriction; symbols, exactly.
     ν2(k) = shear_poisson(TensISO{2}(2 * (k + 5.0 / 3), 10.0))[2]
@@ -322,8 +322,8 @@ end
             (TensISO{3}(3 * 7.0, 2 * 3.0), (:cov, :cont, :cov, :cont)),
             (TensISO{3}(2.0), (:cov, :cont)),
         )
-        @test components(A, var) == get_array(A)
-        @test components(A, var) ≈ components(Tens(get_array(A)), var)
+        @test components(A, var) == components(A)
+        @test components(A, var) ≈ components(Tens(components(A)), var)
     end
 
     # ── Isotropic with a minor-symmetric generic tensor ──────────────────────
@@ -339,8 +339,8 @@ end
             for op in (+, -, ⊡)
                 for (A, B) in ((𝕀, G), (G, 𝕀))
                     R = @inferred op(A, B)
-                    @test get_array(R) isa SymmetricTensor{4, 3, Float64}
-                    @test get_basis(R) == get_basis(G)
+                    @test components(R) isa SymmetricTensor{4, 3, Float64}
+                    @test basis(R) == basis(G)
                     @test canon(R) ≈ canon(op(TensND.generic_tens(A), TensND.generic_tens(B)))
                 end
             end

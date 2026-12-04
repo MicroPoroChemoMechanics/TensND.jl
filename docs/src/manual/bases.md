@@ -55,7 +55,7 @@ single angle of a rotated basis of the plane.
 
 ```@example bases
 ℬ₂ = Basis(π / 6)
-vecbasis(ℬ₂, :cov), angles(ℬ₂)
+basis_vectors(ℬ₂, :cov), angles(ℬ₂)
 ```
 
 In any dimension ``d``, `Basis(Q)` with an orthogonal ``d\times d`` matrix is a
@@ -67,12 +67,12 @@ is built in the plane and beyond.
 
 | Function | Returns |
 | :--- | :--- |
-| [`vecbasis`](@ref)`(ℬ, :cov)` | matrix of the ``\underline{e}_i`` |
-| [`vecbasis`](@ref)`(ℬ, :cont)` | matrix of the dual ``\underline{e}^i`` |
+| [`basis_vectors`](@ref)`(ℬ, :cov)` | matrix of the ``\underline{e}_i`` |
+| [`basis_vectors`](@ref)`(ℬ, :cont)` | matrix of the dual ``\underline{e}^i`` |
 | [`metric`](@ref)`(ℬ, :cov)` | ``[g_{ij}]`` |
 | [`metric`](@ref)`(ℬ, :cont)` | ``[g^{ij}]`` |
 | [`angles`](@ref)`(ℬ)` | the angle (plane) or the Euler angles (space) of a rotated basis |
-| [`get_dim`](@ref)`(ℬ)` | the dimension |
+| [`dimension`](@ref)`(ℬ)` | the dimension |
 | [`isorthogonal`](@ref), [`isorthonormal`](@ref) | predicates |
 
 ```@example bases

@@ -128,10 +128,10 @@ Base.eltype(::Type{<:TensOrtho{order, dim, T}}) where {order, dim, T} = T
 Base.length(::TensOrtho{order, dim}) where {order, dim} = dim^order
 Base.size(::TensOrtho{order, dim}) where {order, dim} = ntuple(_ -> dim, Val(order))
 
-get_basis(::TensOrtho{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
-get_var(::TensOrtho{order}) where {order} = ntuple(_ -> :cont, Val(order))
-get_var(::TensOrtho, ::Integer) = :cont
-get_data(t::TensOrtho) = t.data
+basis(::TensOrtho{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
+variance(::TensOrtho{order}) where {order} = ntuple(_ -> :cont, Val(order))
+variance(::TensOrtho, ::Integer) = :cont
+coefficients(t::TensOrtho) = t.data
 """
     frame(t::TensOrtho)
 
@@ -200,7 +200,7 @@ The nine-constant form reads the upper triangle of the normal block; with
 TensOrtho(KMmat::AbstractMatrix, frame::OrthonormalBasis{3}, ::Val{9}) = TensOrtho(KMmat, frame)
 function TensOrtho(KMmat::AbstractMatrix, frame::OrthonormalBasis{3}, ::Val{12})
     O = TensOrtho(KMmat, frame)
-    return TensOrtho{4, 3, eltype(O)}((get_data(O)..., KMmat[2, 1], KMmat[3, 1], KMmat[3, 2]), frame)
+    return TensOrtho{4, 3, eltype(O)}((coefficients(O)..., KMmat[2, 1], KMmat[3, 1], KMmat[3, 2]), frame)
 end
 function TensOrtho(KMmat::AbstractMatrix, frame::OrthonormalBasis{3})
     T = eltype(KMmat)
@@ -217,13 +217,13 @@ function TensOrtho(KMmat::AbstractMatrix, frame::OrthonormalBasis{3})
     )
 end
 
-# ── get_array ─────────────────────────────────────────────────────────────────
+# ── components ─────────────────────────────────────────────────────────────────
 
 # One entry of the canonical-frame component array.  Factored out of
-# `get_array` so that `getindex` can evaluate a SINGLE component without
+# `components` so that `getindex` can evaluate a SINGLE component without
 # materializing all 81 — see the comment on `getindex(::TensOrtho, …)`.
 #
-# `E` is `vecbasis(frame, :cov)`, whose column `m` is the frame vector `eₘ`;
+# `E` is `basis_vectors(frame, :cov)`, whose column `m` is the frame vector `eₘ`;
 # `Pₘ[i,j] = E[i,m] * E[j,m]`.  The factor 2 in `2Cₘₘ(Pₘ⊠ˢPₙ + Pₙ⊠ˢPₘ)` is the
 # standard Voigt-to-tensor conversion for the shear moduli.
 @inline function _ortho_entry(
@@ -284,11 +284,11 @@ end
 # the 81 evaluated one by one, and exactly minor-symmetric. (The TI forms keep
 # their loops, measured faster: `getindex` repeats a setup the loop shares.)
 """
-    get_array(t::TensOrtho{4, 3,T}) → Array{T,4}
+    components(t::TensOrtho{4, 3,T}) → Array{T,4}
 
 Compute the 3×3×3×3 component array in the canonical frame.
 """
-get_array(t::TensOrtho{4}) = Array(_static_tensor(t))
+components(t::TensOrtho{4}) = Array(_static_tensor(t))
 
 """
     getindex(t::TensOrtho, i, j, k, l)
@@ -300,7 +300,7 @@ access per element would make an O(81) traversal cost O(81²).
 """
 Base.@propagate_inbounds Base.getindex(
     t::TensOrtho{4}, i::Integer, j::Integer, k::Integer, l::Integer
-) = _ortho_entry(vecbasis(t.frame, :cov), get_data(t)..., i, j, k, l)
+) = _ortho_entry(basis_vectors(t.frame, :cov), coefficients(t)..., i, j, k, l)
 
 Base.IndexStyle(::Type{<:TensOrtho}) = IndexCartesian()
 
@@ -339,14 +339,14 @@ end
 # moduli `(C₄₄, C₅₅, C₆₆)`; every closed form below works on them, whatever the
 # number of stored constants.
 function _ortho_normal_block(t::TensOrtho{4, 3, T, 9}) where {T}
-    C11, C22, C33, C12, C13, C23 = get_data(t)
+    C11, C22, C33, C12, C13, C23 = coefficients(t)
     return SMatrix{3, 3, T}(C11, C12, C13, C12, C22, C23, C13, C23, C33)
 end
 function _ortho_normal_block(t::TensOrtho{4, 3, T, 12}) where {T}
-    C11, C22, C33, C12, C13, C23, _, _, _, C21, C31, C32 = get_data(t)
+    C11, C22, C33, C12, C13, C23, _, _, _, C21, C31, C32 = coefficients(t)
     return SMatrix{3, 3, T}(C11, C21, C31, C12, C22, C32, C13, C23, C33)
 end
-_ortho_shears(t::TensOrtho{4, 3}) = (get_data(t)[7], get_data(t)[8], get_data(t)[9])
+_ortho_shears(t::TensOrtho{4, 3}) = (coefficients(t)[7], coefficients(t)[8], coefficients(t)[9])
 
 # The general tensor of normal block `M` and shear moduli `s` on `frame`.
 # Its element type spans the frame's as well, as the positional constructor's
@@ -364,14 +364,14 @@ _ortho_from_blocks(M::SMatrix{3, 3}, s, frame) =
 # not enter, and with ρ = π⁻¹ the normal block becomes N[ρ(i), ρ(k)] and the
 # shear modulus of the axis i (the one its plane leaves out) that of ρ(i).
 @noinline function _ortho_on_frame(B::TensOrtho{4, 3, T, 9}, π, ℱ) where {T}
-    ρ, d = invperm(π), get_data(B)
+    ρ, d = invperm(π), coefficients(B)
     n(a, b) = _ortho_normal(d, a, b)
     return TensOrtho{4, 3, T}(
         (n(ρ[1], ρ[1]), n(ρ[2], ρ[2]), n(ρ[3], ρ[3]), n(ρ[1], ρ[2]), n(ρ[1], ρ[3]), n(ρ[2], ρ[3]), d[6 + ρ[1]], d[6 + ρ[2]], d[6 + ρ[3]]), ℱ
     )
 end
 @noinline function _ortho_on_frame(B::TensOrtho{4, 3, T, 12}, π, ℱ) where {T}
-    ρ, d = invperm(π), get_data(B)
+    ρ, d = invperm(π), coefficients(B)
     n(a, b) = _ortho_normal(d, a, b)
     return TensOrtho{4, 3, T}(
         (
@@ -380,7 +380,7 @@ end
         ), ℱ
     )
 end
-_ortho_on_frame(B::TensOrtho{2, 3, T, 3}, π, ℱ) where {T} = (ρ = invperm(π); d = get_data(B); TensOrtho{2, 3, T}((d[ρ[1]], d[ρ[2]], d[ρ[3]]), ℱ))
+_ortho_on_frame(B::TensOrtho{2, 3, T, 3}, π, ℱ) where {T} = (ρ = invperm(π); d = coefficients(B); TensOrtho{2, 3, T}((d[ρ[1]], d[ρ[2]], d[ρ[3]]), ℱ))
 
 # The entry (a, b) of the normal block: C₁₂ at 4, C₁₃ at 5, C₂₃ at 6 (a + b + 1),
 # the twelve-constant form holding the lower triangle three places further on.
@@ -390,7 +390,7 @@ _ortho_normal(d::NTuple{12}, a, b) = a == b ? d[a] : d[a + b + 1 + (a > b ? 6 : 
 # The twelve-constant form of a nine-constant tensor, `Cₙₘ = Cₘₙ` written out.
 _ortho_general(t::TensOrtho{4, 3, <:Any, 12}) = t
 _ortho_general(t::TensOrtho{4, 3, T, 9}) where {T} =
-    (d = get_data(t); TensOrtho{4, 3, T}((d..., d[4], d[5], d[6]), frame(t)))
+    (d = coefficients(t); TensOrtho{4, 3, T}((d..., d[4], d[5], d[6]), frame(t)))
 
 # ── Kelvin-Mandel congruence of the material frame ────────────────────────────
 #
@@ -462,7 +462,7 @@ end
 _km_in_frame(t) = _km_in_frame(Val(is_hard_numeric(eltype(t))), t)
 _km_in_frame(::Val{false}, t) = _km_by_entries(t)
 function _km_in_frame(::Val{true}, t::AbstractTens{4, dim}) where {dim}
-    E = vecbasis(frame(t), :cov)
+    E = basis_vectors(frame(t), :cov)
     T = promote_type(eltype(t), eltype(E))
     Q = _km_congruence(SMatrix{dim, dim, T}(E))
     return Q * mandel_material(t) * transpose(Q)
@@ -503,8 +503,8 @@ on `TensOrtho`. The inverse keeps the form: nine constants (the inverse of a
 symmetric block is symmetric) or twelve.
 """
 function Base.inv(t::TensOrtho{4, 3, T, 9}) where {T}
-    a, b, c, d, e, f = get_data(t)[1:6]   # a=C₁₁, b=C₂₂, c=C₃₃, d=C₁₂, e=C₁₃, f=C₂₃
-    C44, C55, C66 = get_data(t)[7:9]
+    a, b, c, d, e, f = coefficients(t)[1:6]   # a=C₁₁, b=C₂₂, c=C₃₃, d=C₁₂, e=C₁₃, f=C₂₃
+    C44, C55, C66 = coefficients(t)[7:9]
     det = a * b * c + 2 * d * e * f - a * f * f - b * e * e - c * d * d
     inv_det = one(T) / det
     C11_inv = (b * c - f * f) * inv_det
@@ -548,7 +548,7 @@ end
 
 @inline Base.transpose(A::TensOrtho{4, 3, <:Any, 9}) = A
 @inline function Base.transpose(A::TensOrtho{4, 3, <:Any, 12})
-    C11, C22, C33, C12, C13, C23, C44, C55, C66, C21, C31, C32 = get_data(A)
+    C11, C22, C33, C12, C13, C23, C44, C55, C66, C21, C31, C32 = coefficients(A)
     return _rebuild(A, (C11, C22, C33, C21, C31, C32, C44, C55, C66, C12, C13, C23))
 end
 @inline Base.adjoint(A::TensOrtho) = transpose(conj(A))
@@ -591,7 +591,7 @@ end
 LinearAlgebra.issymmetric(::TensOrtho{4, 3, <:Any, 9}) = true
 # The twelve-constant form is major-symmetric when its normal block is symmetric.
 function LinearAlgebra.issymmetric(t::TensOrtho{4, 3, <:Any, 12})
-    _, _, _, C12, C13, C23, _, _, _, C21, C31, C32 = get_data(t)
+    _, _, _, C12, C13, C23, _, _, _, C21, C31, C32 = coefficients(t)
     return isequal(C12, C21) && isequal(C13, C31) && isequal(C23, C32)
 end
 Tensors.isminorsymmetric(::TensOrtho{4}) = true
@@ -665,22 +665,22 @@ reference(::Any) = nothing
 
 function Base.show(io::IO, A::TensOrtho)
     _show_ortho_terms(io, A)
-    return print(io, "\n  frame: ", vecbasis(A.frame, :cov))
+    return print(io, "\n  frame: ", basis_vectors(A.frame, :cov))
 end
 
 function pprint(A::TensOrtho)
     _show_ortho_terms(stdout, A)
-    return println("\n  frame: ", vecbasis(A.frame, :cov))
+    return println("\n  frame: ", basis_vectors(A.frame, :cov))
 end
 
 function _show_ortho_terms(io::IO, A::TensOrtho{4, 3, <:Any, 9})
-    C11, C22, C33, C12, C13, C23, C44, C55, C66 = get_data(A)
+    C11, C22, C33, C12, C13, C23, C44, C55, C66 = coefficients(A)
     print(io, "(", C11, ") P₁⊗P₁ + (", C22, ") P₂⊗P₂ + (", C33, ") P₃⊗P₃")
     print(io, "\n  + (", C12, ")(P₁⊗P₂+P₂⊗P₁) + (", C13, ")(P₁⊗P₃+P₃⊗P₁) + (", C23, ")(P₂⊗P₃+P₃⊗P₂)")
     return print(io, "\n  + 2(", C44, ")(P₂⊠ˢP₃) + 2(", C55, ")(P₁⊠ˢP₃) + 2(", C66, ")(P₁⊠ˢP₂)")
 end
 function _show_ortho_terms(io::IO, A::TensOrtho{4, 3, <:Any, 12})
-    C11, C22, C33, C12, C13, C23, C44, C55, C66, C21, C31, C32 = get_data(A)
+    C11, C22, C33, C12, C13, C23, C44, C55, C66, C21, C31, C32 = coefficients(A)
     print(io, "(", C11, ") P₁⊗P₁ + (", C22, ") P₂⊗P₂ + (", C33, ") P₃⊗P₃")
     print(io, "\n  + (", C12, ") P₁⊗P₂ + (", C21, ") P₂⊗P₁ + (", C13, ") P₁⊗P₃ + (", C31, ") P₃⊗P₁")
     print(io, "\n  + (", C23, ") P₂⊗P₃ + (", C32, ") P₃⊗P₂")
@@ -704,54 +704,54 @@ end
     @inbounds a1 * E[i, 1] * E[j, 1] + a2 * E[i, 2] * E[j, 2] + a3 * E[i, 3] * E[j, 3]
 
 Base.@propagate_inbounds Base.getindex(t::TensOrtho{2}, i::Integer, j::Integer) =
-    _ortho2_entry(vecbasis(t.frame, :cov), get_data(t)..., i, j)
+    _ortho2_entry(basis_vectors(t.frame, :cov), coefficients(t)..., i, j)
 
 @inline _static_tensor(t::TensOrtho{2, dim}) where {dim} = SymmetricTensor{2, dim, eltype(t)}((i, j) -> @inbounds t[i, j])
 
 """
-    get_array(t::TensOrtho{2, 3,T}) → Array{T,2}
+    components(t::TensOrtho{2, 3,T}) → Array{T,2}
 
 The 3×3 component array in the canonical frame, `Σₘ aₘ eₘ⊗eₘ`.
 """
-get_array(t::TensOrtho{2}) = Array(_static_tensor(t))
+components(t::TensOrtho{2}) = Array(_static_tensor(t))
 
 _mandel(t::TensOrtho{2}) = tomandel(_static_tensor(t))
 
 # The same tensor on another frame (geometry only): what the projections rotate.
 _rebuild_frame(t::TensOrtho{order, dim}, frame::OrthonormalBasis{dim}) where {order, dim} =
-    TensOrtho{order, dim, eltype(t)}(get_data(t), frame)
+    TensOrtho{order, dim, eltype(t)}(coefficients(t), frame)
 
 """
     inv(t::TensOrtho{2, 3,T,3}) → TensOrtho{2, 3,T,3}
 
 Inverse: `(a₁P₁ + a₂P₂ + a₃P₃)⁻¹ = (1/a₁)P₁ + (1/a₂)P₂ + (1/a₃)P₃`.
 """
-@inline Base.inv(t::TensOrtho{2}) = _rebuild(t, map(inv, get_data(t)))
+@inline Base.inv(t::TensOrtho{2}) = _rebuild(t, map(inv, coefficients(t)))
 
 """
     tr(t::TensOrtho{2, 3}) → scalar
 
 Trace: `a₁ + a₂ + a₃`.
 """
-LinearAlgebra.tr(t::TensOrtho{2}) = sum(get_data(t))
+LinearAlgebra.tr(t::TensOrtho{2}) = sum(coefficients(t))
 
 LinearAlgebra.issymmetric(::TensOrtho{2}) = true
 @inline Base.transpose(A::TensOrtho{2}) = A
-isisotropic(t::TensOrtho{2, 3}) = ((a1, a2, a3) = get_data(t); a1 == a2 && a2 == a3)
+isisotropic(t::TensOrtho{2, 3}) = ((a1, a2, a3) = coefficients(t); a1 == a2 && a2 == a3)
 
 # The components in an orthonormal basis ℬ in closed form: the same
 # coefficients with the frame written in ℬ, as for the order-4 tensor.
 function express(t::TensOrtho{2, dim, T}, ℬ::OrthonormalBasis{dim, T}) where {dim, T}
-    F = vecbasis(frame(t), :cov)
+    F = basis_vectors(frame(t), :cov)
     Tf = promote_type(T, eltype(F))
-    E = transpose(SMatrix{dim, dim, Tf}(vecbasis(ℬ, :cov))) * SMatrix{dim, dim, Tf}(F)
-    S = SymmetricTensor{2, dim}((i, j) -> _ortho2_entry(E, get_data(t)..., i, j))
-    return Tens(S, ℬ, get_var(t))
+    E = transpose(SMatrix{dim, dim, Tf}(basis_vectors(ℬ, :cov))) * SMatrix{dim, dim, Tf}(F)
+    S = SymmetricTensor{2, dim}((i, j) -> _ortho2_entry(E, coefficients(t)..., i, j))
+    return Tens(S, ℬ, variance(t))
 end
 components(t::TensOrtho{2, dim, T}, ℬ::OrthonormalBasis{dim, T}, v::NTuple{2, Symbol}) where {dim, T} =
     components(_as_canonical_tens(t), ℬ, v)
 
 function _show_ortho_terms(io::IO, A::TensOrtho{2, 3})
-    a1, a2, a3 = get_data(A)
+    a1, a2, a3 = coefficients(A)
     return print(io, "(", a1, ") P₁ + (", a2, ") P₂ + (", a3, ") P₃")
 end

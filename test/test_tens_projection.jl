@@ -8,13 +8,13 @@
     frame_canon = CanonicalBasis{3, Float64}()
 
     # ═══════════════════════════════════════════════════════════════════════════
-    @testsection "TensTI{2} — construction & get_array" begin
+    @testsection "TensTI{2} — construction & components" begin
         A = TensTI{2}(5.0, 8.0, n_e3)
         @test A isa TensTI{2, Float64, 2}
         @test A.data == (5.0, 8.0)
         @test A.n == (0.0, 0.0, 1.0)
 
-        M = get_array(A)
+        M = components(A)
         @test size(M) == (3, 3)
         @test M[1, 1] ≈ 5.0  atol = atol_num
         @test M[2, 2] ≈ 5.0  atol = atol_num
@@ -63,7 +63,7 @@
     @testsection "TensTI{2} — rotated axis" begin
         # TI tensor with axis along e₁
         A = TensTI{2}(5.0, 8.0, n_e1)
-        M = get_array(A)
+        M = components(A)
         @test M[1, 1] ≈ 8.0  atol = atol_num   # axial
         @test M[2, 2] ≈ 5.0  atol = atol_num   # transverse
         @test M[3, 3] ≈ 5.0  atol = atol_num   # transverse
@@ -71,7 +71,7 @@
         # General axis
         n45 = [1 / √2, 0.0, 1 / √2]
         A45 = TensTI{2}(3.0, 7.0, n45)
-        M45 = get_array(A45)
+        M45 = components(A45)
         # diagonal entries:
         # M[1,1] = 3*(1-0.5) + 7*0.5 = 1.5 + 3.5 = 5.0
         @test M45[1, 1] ≈ 5.0  atol = atol_num
@@ -83,7 +83,7 @@
     # ═══════════════════════════════════════════════════════════════════════════
     @testsection "project :TI order 4 — round-trip (n=e₃)" begin
         C = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n_e3)
-        A = get_array(C)
+        A = components(C)
         B, d, drel = project(A, :TI, n_e3)
         @test d < atol_num
         @test drel < atol_num
@@ -96,7 +96,7 @@
         𝕀, 𝕁, 𝕂 = iso_projectors(Val(3), Val(Float64))
         k, μ = 10.0, 5.0
         C_iso = 3k * 𝕁 + 2μ * 𝕂
-        A = get_array(C_iso)
+        A = components(C_iso)
         # Any axis should give distance ≈ 0 for an isotropic tensor
         B, d, drel = project(A, :TI, n_e3)
         @test drel < 1.0e-10
@@ -105,7 +105,7 @@
     @testsection "project :TI order 4 — rotated axis" begin
         n45 = [1 / √2, 0.0, 1 / √2]
         C = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n45)
-        A = get_array(C)
+        A = components(C)
         B, d, drel = project(A, :TI, n45)
         @test drel < 1.0e-8
     end
@@ -113,7 +113,7 @@
     @testsection "project :TI order 4 — non-trivial projection" begin
         # Random anisotropic tensor → project to TI → should have TI structure
         C = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n_e3)
-        A_TI = get_array(C)
+        A_TI = components(C)
         # Add a perturbation that breaks TI symmetry
         A_pert = copy(A_TI)
         A_pert[1, 1, 1, 1] += 1.0
@@ -121,14 +121,14 @@
         @test d > 0  # non-zero distance (perturbation was applied)
         @test drel < 0.1  # but not too far from TI
         # Re-projecting should give distance 0
-        B2, d2, _ = project(get_array(B), :TI, n_e3)
+        B2, d2, _ = project(components(B), :TI, n_e3)
         @test d2 < atol_num
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
     @testsection "project :TI order 2 — round-trip (n=e₃)" begin
         A_TI = TensTI{2}(5.0, 8.0, n_e3)
-        M = get_array(A_TI)
+        M = components(A_TI)
         B, d, drel = project(M, :TI, n_e3)
         @test d < atol_num
         @test B isa TensTI{2}
@@ -139,7 +139,7 @@
     @testsection "project :TI order 2 — rotated axis" begin
         n45 = [1 / √2, 0.0, 1 / √2]
         A_TI = TensTI{2}(5.0, 8.0, n45)
-        M = get_array(A_TI)
+        M = components(A_TI)
         B, d, drel = project(M, :TI, n45)
         @test drel < 1.0e-8
         @test B.data[1] ≈ 5.0  atol = 1.0e-8
@@ -156,16 +156,16 @@
     # ═══════════════════════════════════════════════════════════════════════════
     @testsection "project :ORTHO order 4 — round-trip" begin
         t = TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, frame_canon)
-        A = get_array(t)
+        A = components(t)
         B, d, drel = project(A, :ORTHO, frame_canon)
         @test drel < atol_num
         @test B isa TensOrtho
-        @test collect(get_data(B)) ≈ collect(get_data(t))  atol = atol_num
+        @test collect(coefficients(B)) ≈ collect(coefficients(t))  atol = atol_num
     end
 
     @testsection "project :ORTHO order 4 — TI tensor → ORTHO distance ≈ 0" begin
         C = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n_e3)
-        A = get_array(C)
+        A = components(C)
         B, d, drel = project(A, :ORTHO, frame_canon)
         @test drel < 1.0e-8
     end
@@ -173,7 +173,7 @@
     @testsection "project :ORTHO order 4 — rotated frame" begin
         frame_rot = RotatedBasis(0.3, 0.5, 0.7)
         t = TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, frame_rot)
-        A = get_array(t)
+        A = components(t)
         B, d, drel = project(A, :ORTHO, frame_rot)
         @test drel < 1.0e-8
     end
@@ -258,17 +258,17 @@
     @testsection "Value-level predicates — isisotropic / istransverselyisotropic / isorthotropic" begin
         # ── isisotropic on arrays
         I4 = TensISO{3}(2.0, 3.0)
-        @test isisotropic(get_array(I4))
+        @test isisotropic(components(I4))
         @test !isisotropic(Float64[10 3 2.5; 3 8 1.5; 2.5 1.5 12])
 
         # ── istransverselyisotropic (fixed axis)
         C = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n_e3)
-        @test istransverselyisotropic(get_array(C), n_e3)
-        @test !istransverselyisotropic(get_array(C), n_e1)
+        @test istransverselyisotropic(components(C), n_e3)
+        @test !istransverselyisotropic(components(C), n_e1)
 
         # ── isorthotropic (fixed frame)
         O = TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, frame_canon)
-        @test isorthotropic(get_array(O), frame_canon)
+        @test isorthotropic(components(O), frame_canon)
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -408,11 +408,11 @@ end
     n = (0.0, 0.0, 1.0)
     # A null tensor projects onto the null tensor of each class, at distance 0.
     B4, d4, r4 = project(zeros(3, 3, 3, 3), :TI, n)
-    @test B4 isa TensTI{4} && iszero(get_array(B4)) && d4 == 0 && r4 == 0
+    @test B4 isa TensTI{4} && iszero(components(B4)) && d4 == 0 && r4 == 0
     B2, d2, r2 = project(zeros(3, 3), :TI, n)
-    @test B2 isa TensTI{2} && iszero(get_array(B2)) && d2 == 0 && r2 == 0
+    @test B2 isa TensTI{2} && iszero(components(B2)) && d2 == 0 && r2 == 0
     O4, e4, s4 = project(zeros(3, 3, 3, 3), :ORTHO, frame)
-    @test O4 isa TensOrtho && iszero(get_array(O4)) && e4 == 0 && s4 == 0
+    @test O4 isa TensOrtho && iszero(components(O4)) && e4 == 0 && s4 == 0
     O2, e2, s2 = project(zeros(3, 3), :ORTHO, frame)
     @test iszero(O2) && e2 == 0 && s2 == 0
     I4, f4, t4 = project(zeros(3, 3, 3, 3), :ISO)
@@ -420,9 +420,9 @@ end
     # The axis search finds the axis of a TI tensor off the frame, and no axis
     # makes an orthotropic tensor with three distinct axial moduli TI.
     W = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, (0.6, 0.0, 0.8))
-    @test istransverselyisotropic(get_array(W); optimize_angles = true)
+    @test istransverselyisotropic(components(W); optimize_angles = true)
     O = TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, frame)
-    @test !istransverselyisotropic(get_array(O); optimize_angles = true)
+    @test !istransverselyisotropic(components(O); optimize_angles = true)
 end
 
 @testsection "Second-order projections: symbols are not conjugated, frames read exactly" begin
@@ -430,7 +430,7 @@ end
     @syms a b
     n = (0.0, 0.0, 1.0)
     P, _, _ = project(Sym[a b 0; b a 0; 0 0 a], :TI, n)
-    @test !occursin("conjugate", string(get_data(P)))
+    @test !occursin("conjugate", string(coefficients(P)))
     B, _, _ = project(Sym[a b 0; b a 0; 0 0 a], :ORTHO, CanonicalBasis{3, Sym}())
     @test !occursin("conjugate", string(B))
     @test B == Sym[a 0 0; 0 a 0; 0 0 a]

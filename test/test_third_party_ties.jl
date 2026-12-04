@@ -11,9 +11,9 @@ import Symbolics
     # The structured tensors are compared on their own coefficients, which are
     # what the division acts on (the components of a `TensTI` carry a symbolic
     # √2 that substitution does not fold).
-    coefficients(t::Union{TensISO, TensTI, TensOrtho, TensCubic}) = collect(get_data(t))
-    coefficients(t) = collect(get_array(t))
-    at(t) = Float64.(Symbolics.value.(Symbolics.substitute.(coefficients(t), Ref(Dict(x => 2.0)))))
+    stored(t::Union{TensISO, TensTI, TensOrtho, TensCubic}) = collect(coefficients(t))
+    stored(t) = collect(components(t))
+    at(t) = Float64.(Symbolics.value.(Symbolics.substitute.(stored(t), Ref(Dict(x => 2.0)))))
     n3 = 𝐞(Val(3), Val(3), Val(Float64))
     can = CanonicalBasis{3, Float64}()
 
@@ -28,14 +28,14 @@ import Symbolics
             B = A / x
             @test nameof(typeof(B)) == nameof(typeof(A)) || A isa Tens
             @test eltype(B) == Symbolics.Num
-            @test at(B) ≈ coefficients(A) / 2
+            @test at(B) ≈ stored(A) / 2
         end
         # Entries that are themselves symbolic, the call that MeanFieldHomogenization
         # makes when it closes an average by a symbolic volume fraction.
         Symbolics.@variables k μ
         A = TensISO{3}(3k, 2μ) / x
         @test A isa TensISO{4, 3, Symbolics.Num}
-        @test all(isequal.(Symbolics.simplify.(collect(get_data(A)) .* x .- [3k, 2μ]), 0))
+        @test all(isequal.(Symbolics.simplify.(collect(coefficients(A)) .* x .- [3k, 2μ]), 0))
     end
 
     @testsection "an isotropic tensor contracted with a Diagonal" begin
@@ -48,8 +48,8 @@ import Symbolics
 
     @testsection "normalize takes a variance, LinearAlgebra a p-norm" begin
         ℬ = Basis(Float64[2 0 0; 0 3 0; 0 0 4])
-        @test vecbasis(normalize(ℬ), :cov) ≈ Matrix(1.0I, 3, 3)
-        @test vecbasis(normalize(ℬ, :cov), :cov) ≈ Matrix(1.0I, 3, 3)
+        @test basis_vectors(normalize(ℬ), :cov) ≈ Matrix(1.0I, 3, 3)
+        @test basis_vectors(normalize(ℬ, :cov), :cov) ≈ Matrix(1.0I, 3, 3)
         @test which(normalize, Tuple{typeof(ℬ), Float64}).module === LinearAlgebra
     end
 end

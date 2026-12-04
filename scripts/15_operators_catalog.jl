@@ -39,8 +39,8 @@ using Plots
 # functions:
 
 Polar = coorsys_polar()
-r, θ = get_coords(Polar)
-𝐞ʳ, 𝐞ᶿ = unitvec(Polar)
+r, θ = coordinates(Polar)
+𝐞ʳ, 𝐞ᶿ = unit_vectors(Polar)
 ℬ = normalized_basis(Polar)
 f = SymFunction("f", real = true)(r, θ)
 vᵣ, vθ = (SymFunction("v$i", real = true)(r, θ) for i in ("r", "θ"))
@@ -106,8 +106,8 @@ simplify.(ε - ε_formula)
 # The fields depend on the three coordinates:
 
 Cyl = coorsys_cylindrical()
-rc, θc, zc = get_coords(Cyl)
-𝐞ʳᶜ, 𝐞ᶿᶜ, 𝐞ᶻᶜ = unitvec(Cyl)
+rc, θc, zc = coordinates(Cyl)
+𝐞ʳᶜ, 𝐞ᶿᶜ, 𝐞ᶻᶜ = unit_vectors(Cyl)
 ℬᶜ = normalized_basis(Cyl)
 fᶜ = SymFunction("f", real = true)(rc, θc, zc)
 uᵣ, uθ, u_z = (SymFunction("u$i", real = true)(rc, θc, zc) for i in ("r", "θ", "z"))
@@ -199,8 +199,8 @@ simplify.(
 # ``(r,\,r\sin\theta,\,1)``.
 
 Sph = coorsys_spherical()
-θs, ϕs, rs = get_coords(Sph)
-𝐞ᶿˢ, 𝐞ᵠˢ, 𝐞ʳˢ = unitvec(Sph)
+θs, ϕs, rs = coordinates(Sph)
+𝐞ᶿˢ, 𝐞ᵠˢ, 𝐞ʳˢ = unit_vectors(Sph)
 ℬˢ = normalized_basis(Sph)
 fˢ = SymFunction("f", real = true)(θs, ϕs, rs)
 wθ, wϕ, wᵣ = (SymFunction("w$i", real = true)(θs, ϕs, rs) for i in ("θ", "ϕ", "r"))

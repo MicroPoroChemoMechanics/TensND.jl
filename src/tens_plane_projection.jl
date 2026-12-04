@@ -68,7 +68,7 @@ function project(A::AbstractArray{T, 4}, ::Val{:ORTHO}, frame::OrthonormalBasis{
     end
     M = _plane_km_in_frame(A, frame)
     B = TensOrtho(M[1, 1], M[2, 2], (M[1, 2] + M[2, 1]) / 2, M[3, 3] / 2, frame)
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 function project(A::AbstractArray{T, 4}, ::Val{:CUBIC}, frame::OrthonormalBasis{2}) where {T}
@@ -79,7 +79,7 @@ function project(A::AbstractArray{T, 4}, ::Val{:CUBIC}, frame::OrthonormalBasis{
     end
     M = _plane_km_in_frame(A, frame)
     B = cubic_from_constants((M[1, 1] + M[2, 2]) / 2, (M[1, 2] + M[2, 1]) / 2, M[3, 3] / 2, frame)
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 function project(A::AbstractArray{T, 2}, ::Val{:ORTHO}, frame::OrthonormalBasis{2}) where {T}
@@ -91,7 +91,7 @@ function project(A::AbstractArray{T, 2}, ::Val{:ORTHO}, frame::OrthonormalBasis{
     R = _frame_matrix(frame)
     M = transpose(R) * SMatrix{2, 2}(A) * R
     B = TensOrtho{2}(M[1, 1], M[2, 2], frame)
-    d = _frobenius(get_array(B) - A)
+    d = _frobenius(components(B) - A)
     return B, d, d / nA
 end
 project(A::AbstractArray{T, 2}, ::Val{:CUBIC}, ::OrthonormalBasis{2}) where {T} = project(A, Val(:ISO))
@@ -179,20 +179,20 @@ for order in (2, 4)
                 t::AbstractTens{$order, 2, T}; proj = (:ISO, :CUBIC, :ORTHO), ε = 1.0e-6, optimize_angles::Bool = false
             ) where {T}
             :TI in proj && _no_plane_ti()
-            basis = relevant_OrthonormalBasis(get_basis(t))
-            newt = express(t, basis)
-            A = Array(get_array(newt))
-            Q = _rotation_to_canon(basis)
+            ℬ = relevant_OrthonormalBasis(basis(t))
+            newt = express(t, ℬ)
+            A = Array(components(newt))
+            Q = _rotation_to_canon(ℬ)
             return _best_sym_loop(newt, proj, ε, sym -> _from_frame(Q, project(A, sym)))
         end
         function best_sym_tens(
                 t::AbstractTens{$order, 2, T}, frame::OrthonormalBasis{2}; proj = (:ISO, :CUBIC, :ORTHO), ε = 1.0e-6
             ) where {T}
             :TI in proj && _no_plane_ti()
-            basis = relevant_OrthonormalBasis(get_basis(t))
-            newt = express(t, basis)
-            A = Array(get_array(newt))
-            Q = _rotation_to_canon(basis)
+            ℬ = relevant_OrthonormalBasis(basis(t))
+            newt = express(t, ℬ)
+            A = Array(components(newt))
+            Q = _rotation_to_canon(ℬ)
             local_frame = _to_frame(Q, frame)
             return _best_sym_loop(
                 newt, proj, ε, sym -> sym == :ISO ? project(A, sym) : _from_frame(Q, project(A, sym, local_frame))

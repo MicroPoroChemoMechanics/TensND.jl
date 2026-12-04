@@ -91,7 +91,7 @@ _carried(t::TensISO, Q) = t
 function _carried(t::TensTI{order, T, N}, Q) where {order, T, N}
     S = promote_type(T, eltype(Q))
     n = Q * SVector{3}(axis(t))
-    return TensTI{order, S, N}(map(S, get_data(t)), (S(n[1]), S(n[2]), S(n[3])))
+    return TensTI{order, S, N}(map(S, coefficients(t)), (S(n[1]), S(n[2]), S(n[3])))
 end
 _carried(t::AbstractTens, Q) = Tens(canonical_components(t), RotatedBasis(Q))
 
@@ -147,7 +147,7 @@ end
 radial_ti(chart::AbstractChart{3}; n, l, k, m, p) = ChartTens(_ti_from_hill(k, l, m, n, p, radial_axis(chart)), chart)
 radial_ti(chart::AbstractChart{3}, aₜ, aᵣ) = ChartTens(TensTI{2}(aₜ, aᵣ, radial_axis(chart)), chart)
 radial_ti(chart::AbstractChart{3}, t::TensISO{4, 3}) = ChartTens(t + TensTI{4}(0, 0, 0, 0, 0, radial_axis(chart)), chart)
-radial_ti(chart::AbstractChart{3}, t::TensISO{2, 3}) = (a = first(get_data(t)); radial_ti(chart, a, a))
+radial_ti(chart::AbstractChart{3}, t::TensISO{2, 3}) = (a = first(coefficients(t)); radial_ti(chart, a, a))
 
 hill_moduli(F::ChartTens{4}) = hill_moduli(F.pattern)
 

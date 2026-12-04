@@ -18,9 +18,9 @@ const _SK = TensND.Tensors
         B = Basis(Matrix(random_rotation(rng)) + randn(rng, 3, 3), Val(:cov))
         P = rand(rng, Tens{4, 3}; definite = true)
         δC = express(rand(rng, Tens{4, 3}; definite = true), B)
-        @test get_array(express(δC, CanonicalBasis{3, Float64}())) isa _SK.SymmetricTensor{4, 3}
+        @test components(express(δC, CanonicalBasis{3, Float64}())) isa _SK.SymmetricTensor{4, 3}
         M = I4 + P ⊡ δC
-        @test get_array(M) isa _SK.SymmetricTensor{4, 3}
+        @test components(M) isa _SK.SymmetricTensor{4, 3}
         # The inverse is the inverse: M⁻¹ : M is the symmetric identity.
         @test canonical_components(inv(M) ⊡ M) ≈ canonical_components(I4) atol = 1.0e-10
     end
@@ -29,17 +29,17 @@ const _SK = TensND.Tensors
         B = Basis(Matrix(random_rotation(rng)) + randn(rng, 3, 3), Val(:cov))
         K = rand(rng, Tens{2, 3}; definite = true)
         KB = express(K, B)
-        @test get_array(KB) isa _SK.SymmetricTensor{2, 3}
+        @test components(KB) isa _SK.SymmetricTensor{2, 3}
         @test canonical_components(KB) ≈ canonical_components(K)
     end
     # A pair of different variances is not symmetrized.
     T2 = express(rand(rng, Tens{2, 3}; definite = true), Basis(Matrix(random_rotation(rng)) + 0.3 * randn(rng, 3, 3), Val(:cov)), (:cont, :cov))
-    @test get_var(T2) == (:cont, :cov)
+    @test variance(T2) == (:cont, :cov)
 end
 
 @testset "inverse of a minor-symmetric tensor in full storage" begin
     rng = Xoshiro(3)
-    S = get_array(rand(rng, Tens{4, 3}; definite = true))
+    S = components(rand(rng, Tens{4, 3}; definite = true))
     full = _SK.Tensor{4, 3}(S)                        # the same components, 81 of them
     @test_throws SingularException inv(full)          # as a 9×9 matrix: singular
     @test TensND._inv_array(full) ≈ _SK.Tensor{4, 3}(inv(S))

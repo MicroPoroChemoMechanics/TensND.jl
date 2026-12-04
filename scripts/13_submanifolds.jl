@@ -69,16 +69,16 @@ tsimplify.(canonical_components(normal(Sphere)))
 # +R^2\sin^2\theta\,\mathrm{d}\varphi^2``:
 
 𝐚 = submetric(Sphere)
-get_array(𝐚)
+components(𝐚)
 
 # Second fundamental form:
 
 𝐛 = curvature(Sphere)
-tsimplify.(get_array(𝐛))
+tsimplify.(components(𝐛))
 
 # For a sphere with the **outward** normal, ``\boldsymbol{b}=-\boldsymbol{a}/R``:
 
-tsimplify.(get_array(𝐛) + get_array(𝐚) / R)
+tsimplify.(components(𝐛) + components(𝐚) / R)
 
 # ## Curvatures
 #
@@ -87,10 +87,10 @@ tsimplify.(get_array(𝐛) + get_array(𝐚) / R)
 # its trace the mean curvature.
 
 function curvatures(SM)
-    dim = length(get_array(submetric(SM))[1, :])
+    dim = length(components(submetric(SM))[1, :])
     tang = 1:(dim - 1)
-    a = tsimplify.(get_array(submetric(SM))[tang, tang])
-    b = tsimplify.(get_array(curvature(SM))[tang, tang])
+    a = tsimplify.(components(submetric(SM))[tang, tang])
+    b = tsimplify.(components(curvature(SM))[tang, tang])
     S = tsimplify.(inv(a) * b)
     return (K = tsimplify(det(S)), H = tsimplify(tr(S) / (dim - 1)), shape = tsimplify.(diag(S)))
 end
@@ -109,7 +109,7 @@ println("sphere : K = ", cs.K, "   H = ", cs.H, "   principal curvatures = ", cs
 
 Cylinder = Submanifold(Tens([R * cos(ϕ), R * sin(ϕ), z]), (ϕ, z), (), (R,))
 
-tsimplify.(get_array(submetric(Cylinder))), tsimplify.(get_array(curvature(Cylinder)))
+tsimplify.(components(submetric(Cylinder))), tsimplify.(components(curvature(Cylinder)))
 
 #-
 
@@ -124,7 +124,7 @@ println("cylinder : K = ", cc.K, "   H = ", cc.H, "   principal curvatures = ", 
 x, y = symbols("x y", real = true)
 Plane = Submanifold(Tens([x, y, zero(x)]), (x, y))
 
-tsimplify.(get_array(curvature(Plane)))
+tsimplify.(components(curvature(Plane)))
 
 #-
 
@@ -173,11 +173,11 @@ G = grad(normal(Sphere), Sphere)
 
 # !!! warning "Compare tensors, not stored arrays"
 #     The two sides are stored on different bases and variances, so subtracting
-#     their `get_array`s gives a nonzero — and rather convincing — wrong answer.
+#     their `components` gives a nonzero — and rather convincing — wrong answer.
 #     On a sphere of radius ``R`` the raw arrays differ by a factor ``R^2``, so
 #     the discrepancy even vanishes for ``R=1``.
 
-tsimplify.(get_array(G)), tsimplify.(get_array(𝐛))
+tsimplify.(components(G)), tsimplify.(components(𝐛))
 
 # Brought to a **common** basis and variance the difference is exactly zero, in
 # every variance:

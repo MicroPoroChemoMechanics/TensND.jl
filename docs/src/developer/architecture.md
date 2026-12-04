@@ -52,7 +52,7 @@ component conversion a property of the data rather than of the call site.
 **Structured types.** `tens_isotropic.jl` and `tens_anisotropic.jl` store
 coefficients instead of components and override the generic operations with
 closed forms. `structured_tens_ops.jl` holds the metaprogramming they share —
-every structured type exposes `get_data` and a `_rebuild`, and the shared code
+every structured type exposes `coefficients` and a `_rebuild`, and the shared code
 generates the scalar arithmetic and the symbolic passes from those two.
 `structured_tens_promotion.jl` handles mixed-class operations.
 

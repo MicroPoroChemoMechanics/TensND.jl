@@ -10,8 +10,8 @@
         @test C isa TensCubic{3, Float64}
         @test size(C) == (3, 3, 3, 3)
         @test length(C) == 81
-        @test get_basis(C) isa CanonicalBasis{3, Float64}
-        @test get_var(C) == (:cont, :cont, :cont, :cont)
+        @test basis(C) isa CanonicalBasis{3, Float64}
+        @test variance(C) == (:cont, :cont, :cont, :cont)
         @test frame(C) === can
         @test reference(C) === can
         @test symmetry(C) == :CUBIC
@@ -26,7 +26,7 @@
         @test isorthotropic(TensISO{3}(1.0, 1.0), can)
 
         # (α, β, γ) = (C₁₁+2C₁₂, C₁₁-C₁₂, 2C₄₄)
-        @test get_data(C) == (18.0, 6.0, 4.0)
+        @test coefficients(C) == (18.0, 6.0, 4.0)
         @test cubic_constants(C) == (10.0, 4.0, 2.0)
         @test all(cubic_constants(cubic_from_constants(cubic_constants(C)..., can)) .≈ cubic_constants(C))
 
@@ -38,7 +38,7 @@
         d = ForwardDiff.Dual{:t}(10.0, 1.0)
         Cd = cubic_from_constants(d, 4.0, 2.0, can)
         @test eltype(Cd) <: ForwardDiff.Dual
-        @test eltype(vecbasis(frame(Cd), :cov)) === Float64
+        @test eltype(basis_vectors(frame(Cd), :cov)) === Float64
 
         @test occursin("𝕁", sprint(show, C))
         @test occursin("cube frame", sprint(show, C))
@@ -58,13 +58,13 @@
         # On a rotated cube frame they are related by the Kelvin-Mandel
         # congruence of the frame — the same identity `TensOrtho` asserts.
         Cr = cubic_from_constants(10.0, 4.0, 2.0, rot)
-        Q = Matrix(TensND._km_congruence(Matrix(vecbasis(rot, :cov))))
+        Q = Matrix(TensND._km_congruence(Matrix(basis_vectors(rot, :cov))))
         @test Matrix(mandel(Cr)) ≈ Q * Matrix(mandel_material(Cr)) * transpose(Q) atol = atol_num
         # ...and they are genuinely different, or the test above says nothing.
         @test norm(Matrix(mandel(Cr)) - Matrix(mandel(C))) > 0.5
 
-        # `getindex` is the closed form `get_array` uses, component by component.
-        A = get_array(Cr)
+        # `getindex` is the closed form `components` uses, component by component.
+        A = components(Cr)
         @test size(A) == (3, 3, 3, 3)
         @test all(A[i, j, k, l] ≈ Cr[i, j, k, l] for i in 1:3, j in 1:3, k in 1:3, l in 1:3)
         @test Array(Cr) ≈ A atol = atol_num
@@ -91,21 +91,21 @@
         A = TensCubic(18.0, 6.0, 4.0, can)
         B = TensCubic(3.0, -1.0, 2.0, can)
 
-        @test get_data(A + B) == (21.0, 5.0, 6.0)
-        @test get_data(A - B) == (15.0, 7.0, 2.0)
-        @test get_data(2A) == (36.0, 12.0, 8.0)
-        @test get_data(A * 2) == (36.0, 12.0, 8.0)
-        @test get_data(A / 2) == (9.0, 3.0, 2.0)
-        @test get_data(-A) == (-18.0, -6.0, -4.0)
+        @test coefficients(A + B) == (21.0, 5.0, 6.0)
+        @test coefficients(A - B) == (15.0, 7.0, 2.0)
+        @test coefficients(2A) == (36.0, 12.0, 8.0)
+        @test coefficients(A * 2) == (36.0, 12.0, 8.0)
+        @test coefficients(A / 2) == (9.0, 3.0, 2.0)
+        @test coefficients(-A) == (-18.0, -6.0, -4.0)
         @test (A + B) isa TensCubic
 
         # The inverse is componentwise, and it really is an inverse.
-        @test get_data(inv(A)) == (1 / 18, 1 / 6, 1 / 4)
+        @test coefficients(inv(A)) == (1 / 18, 1 / 6, 1 / 4)
         @test Matrix(mandel(A ⊡ inv(A))) ≈ Matrix(1.0I, 6, 6) atol = atol_num
-        @test get_data(A^-1) == get_data(inv(A))
-        @test get_data(A^2) == get_data(A) .^ 2
-        @test get_data(A^1) == get_data(A)
-        @test get_data(A^0) == (1.0, 1.0, 1.0)
+        @test coefficients(A^-1) == coefficients(inv(A))
+        @test coefficients(A^2) == coefficients(A) .^ 2
+        @test coefficients(A^1) == coefficients(A)
+        @test coefficients(A^0) == (1.0, 1.0, 1.0)
         @test transpose(A) === A
         @test adjoint(A) === A
 
@@ -115,7 +115,7 @@
         @test Matrix(mandel(one(A))) ≈ Matrix(1.0I, 6, 6) atol = atol_num
         @test zero(A) isa TensCubic
         @test frame(zero(A)) === can
-        @test all(iszero, get_data(zero(A)))
+        @test all(iszero, coefficients(zero(A)))
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -126,11 +126,11 @@
         B = TensCubic(3.0, 2.0, 5.0, rot)
         P = A ⊡ B
         @test P isa TensCubic
-        @test get_data(P) == (54.0, 12.0, 20.0)
+        @test coefficients(P) == (54.0, 12.0, 20.0)
         @test frame(P) === rot
         @test ismajorsymmetric(P)
         # ...and it agrees with the dense route it replaces.
-        @test Matrix(mandel(P)) ≈ Matrix(mandel(Tens(get_array(A)) ⊡ Tens(get_array(B)))) atol =
+        @test Matrix(mandel(P)) ≈ Matrix(mandel(Tens(components(A)) ⊡ Tens(components(B)))) atol =
             1.0e-10
         # Cubic tensors on the same cube commute, which is what makes the
         # product stay in the class.
@@ -149,7 +149,7 @@
         @test TensND._same_cube_frame(C, Cp)
         @test Matrix(mandel(Cp)) ≈ Matrix(mandel(C)) atol = 1.0e-10
         @test (C + Cp) isa TensCubic
-        @test get_data(C + Cp) == 2 .* get_data(C)
+        @test coefficients(C + Cp) == 2 .* coefficients(C)
 
         # A general rotation is not, and the sum takes the generic route: the
         # sum of the canonical arrays, which no cubic tensor holds.
@@ -160,7 +160,7 @@
         # The product falls back to the dense route instead of pretending.
         @test !((C ⊡ Cr) isa TensCubic)
         @test Matrix(mandel(C ⊡ Cr)) ≈
-            Matrix(mandel(Tens(get_array(C)) ⊡ Tens(get_array(Cr)))) atol = 1.0e-10
+            Matrix(mandel(Tens(components(C)) ⊡ Tens(components(Cr)))) atol = 1.0e-10
 
         # The hard case for the test, and the reason it is written with two
         # thresholds rather than one: a frame that is *almost* a signed
@@ -177,9 +177,9 @@
         @test !((C + Cn) isa TensCubic) && canonical_components(C + Cn) ≈ canonical_components(C) + canonical_components(Cn)
         @test !((C ⊡ Cn) isa TensCubic)
         # And the fallback is not an approximation of the structured route: it
-        # is the dense answer, which differs from `2 .* get_data(C)` here.
+        # is the dense answer, which differs from `2 .* coefficients(C)` here.
         @test Matrix(mandel(C ⊡ Cn)) ≈
-            Matrix(mandel(Tens(get_array(C)) ⊡ Tens(get_array(Cn)))) atol = 1.0e-10
+            Matrix(mandel(Tens(components(C)) ⊡ Tens(components(Cn)))) atol = 1.0e-10
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -189,22 +189,22 @@
 
         # An isotropic tensor is cubic about *every* cube: α𝕁 + β𝕂 = α𝕁 + β𝔼 + β𝕋.
         Ci = iso_to_cubic(iso, rot)
-        @test get_data(Ci) == (18.0, 6.0, 6.0)
+        @test coefficients(Ci) == (18.0, 6.0, 6.0)
         @test Matrix(mandel(Ci)) ≈ Matrix(mandel(iso)) atol = atol_num
         @test cubic_anisotropy(Ci) ≈ 0 atol = atol_num
 
         @test (iso + C) isa TensCubic
         @test (C + iso) isa TensCubic
-        @test get_data(C + iso) == (36.0, 12.0, 10.0)
+        @test coefficients(C + iso) == (36.0, 12.0, 10.0)
         @test Matrix(mandel(C - iso)) ≈ Matrix(mandel(C)) - Matrix(mandel(iso)) atol = atol_num
         @test (iso ⊡ C) isa TensCubic
-        @test get_data(iso ⊡ C) == (18.0 * 18.0, 36.0, 24.0)
+        @test coefficients(iso ⊡ C) == (18.0 * 18.0, 36.0, 24.0)
         @test (C ⊡ iso) isa TensCubic
 
         # A cubic tensor is orthotropic with the three families equal.
         O = cubic_to_ortho(C)
         @test O isa TensOrtho
-        @test get_data(O) == (10.0, 10.0, 10.0, 4.0, 4.0, 4.0, 2.0, 2.0, 2.0)
+        @test coefficients(O) == (10.0, 10.0, 10.0, 4.0, 4.0, 4.0, 2.0, 2.0, 2.0)
         @test Matrix(mandel(O)) ≈ Matrix(mandel(C)) atol = atol_num
         @test (C + O) isa TensOrtho
         @test (O - C) isa TensOrtho
@@ -225,30 +225,30 @@
     # ═══════════════════════════════════════════════════════════════════════════
     @testsection "Projection onto the cubic class" begin
         C = cubic_from_constants(10.0, 4.0, 2.0, rot)
-        B, d, drel = project(get_array(C), :CUBIC, rot)
+        B, d, drel = project(components(C), :CUBIC, rot)
         @test B isa TensCubic
         @test drel < 1.0e-14
-        @test all(isapprox.(get_data(B), get_data(C); atol = 1.0e-10))
+        @test all(isapprox.(coefficients(B), coefficients(C); atol = 1.0e-10))
 
         # An isotropic tensor is exactly cubic; a TI one is not.
-        _, _, dri = project(get_array(TensISO{3}(18.0, 6.0)), :CUBIC, can)
+        _, _, dri = project(components(TensISO{3}(18.0, 6.0)), :CUBIC, can)
         @test dri < 1.0e-14
         ti = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0])
-        _, _, drt = project(get_array(ti), :CUBIC, can)
+        _, _, drt = project(components(ti), :CUBIC, can)
         @test drt > 1.0e-2
 
         # The projection is orthogonal: the residual is orthogonal to the class.
-        Araw = get_array(ti)
+        Araw = components(ti)
         Bti, _, _ = project(Araw, :CUBIC, can)
-        R = Araw .- get_array(Bti)
-        @test abs(sum(R .* get_array(Bti))) < 1.0e-10 * sum(abs2, Araw)
+        R = Araw .- components(Bti)
+        @test abs(sum(R .* components(Bti))) < 1.0e-10 * sum(abs2, Araw)
         # ...and idempotent.
-        _, d2, _ = project(get_array(Bti), :CUBIC, can)
+        _, d2, _ = project(components(Bti), :CUBIC, can)
         @test d2 < 1.0e-12
 
         # `best_fit_cubic` is the projection component, and at order two the
         # cubic class *is* the isotropic class.
-        @test best_fit_cubic(Tens(get_array(C)), rot) isa TensCubic
+        @test best_fit_cubic(Tens(components(C)), rot) isa TensCubic
         A2 = Tens([2.0 0.3 0.0; 0.3 1.0 0.0; 0.0 0.0 0.5])
         @test best_fit_cubic(A2, can) isa TensISO
         # `mandel` of a 2nd-order tensor is the 6-vector, not a matrix.
@@ -262,7 +262,7 @@
 
         # A zero tensor projects to zero without dividing by it.
         Bz, dz, drz = project(zeros(3, 3, 3, 3), :CUBIC, can)
-        @test all(iszero, get_data(Bz))
+        @test all(iszero, coefficients(Bz))
         @test dz == 0
         @test drz == 0
     end
@@ -270,14 +270,14 @@
     # ═══════════════════════════════════════════════════════════════════════════
     @testsection "Value-level predicates, and why cubic has no eigencandidate" begin
         C = cubic_from_constants(10.0, 4.0, 2.0, rot)
-        A = get_array(C)
+        A = components(C)
 
         # With the frame given: exact, and no optimizer involved.
         @test iscubic(A, rot)
         @test iscubic(C, rot)
         @test !iscubic(A, can)                    # not cubic about *that* cube
         @test iscubic(TensISO{3}(18.0, 6.0), can) # isotropic ⊂ cubic
-        @test !iscubic(get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0])), can)
+        @test !iscubic(components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0])), can)
 
         # The reason there is no cheap free-frame route, pinned rather than
         # asserted: **every second-order contraction of a cubic tensor is
@@ -299,7 +299,7 @@
         @test !istransverselyisotropic(A)
         @test isorthotropic(A, rot)          # cubic ⊂ orthotropic, frame given
         @test !isisotropic(A)
-        @test isisotropic(get_array(TensISO{3}(18.0, 6.0)))
+        @test isisotropic(components(TensISO{3}(18.0, 6.0)))
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -308,7 +308,7 @@
         # by inclusion, which it cannot be: CUBIC and TI are incomparable.
         _, _, _, sym = best_sym_tens(TensISO{3}(18.0, 6.0))
         @test sym == :ISO
-        _, _, drel, sym = best_sym_tens(Tens(get_array(cubic_from_constants(10.0, 4.0, 2.0, can))))
+        _, _, drel, sym = best_sym_tens(Tens(components(cubic_from_constants(10.0, 4.0, 2.0, can))))
         @test sym == :CUBIC
         @test drel < 1.0e-8
         _, _, _, sym = best_sym_tens(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0]))
@@ -326,30 +326,30 @@
         # dropped rather than raising a `MethodError` from inside `project`:
         # an axis leaves ISO and TI, a frame leaves ISO, CUBIC and ORTHO.
         _, _, _, sym = best_sym_tens(
-            Tens(get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0]))),
+            Tens(components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0]))),
             [0.0, 0.0, 1.0],
         )
         @test sym == :TI
-        _, _, _, sym = best_sym_tens(Tens(get_array(cubic_from_constants(10.0, 4.0, 2.0, can))), can)
+        _, _, _, sym = best_sym_tens(Tens(components(cubic_from_constants(10.0, 4.0, 2.0, can))), can)
         @test sym == :CUBIC
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
     @testsection "express / components" begin
-        # Stored with `get_basis` canonical and the cube frame kept separately,
+        # Stored with `basis` canonical and the cube frame kept separately,
         # so re-expressing in another basis is a genuine rotation of the
         # components -- relabeling them would return a different tensor.
         C = cubic_from_constants(10.0, 4.0, 2.0, rot)
-        @test components(C) == get_array(C)
-        @test components(C, (:cont, :cont, :cont, :cont)) == get_array(C)
+        @test components(C) == components(C)
+        @test components(C, (:cont, :cont, :cont, :cont)) == components(C)
         # Into a rotated basis: the components change, and they change the way
         # the generic path changes them.
         b = RotatedBasis(0.7, -0.2, 0.4)
         moved = express(C, b)
-        ref = express(Tens(get_array(C)), b)
-        @test Array(get_array(moved)) ≈ Array(get_array(ref)) atol = 1.0e-12
+        ref = express(Tens(components(C)), b)
+        @test Array(components(moved)) ≈ Array(components(ref)) atol = 1.0e-12
         @test Array(components(C, b, (:cont, :cont, :cont, :cont))) ≈
-            Array(components(Tens(get_array(C)), b, (:cont, :cont, :cont, :cont))) atol =
+            Array(components(Tens(components(C)), b, (:cont, :cont, :cont, :cont))) atol =
             1.0e-12
         # The physical tensor is unchanged, which is the point of rotating
         # rather than relabeling — compared in a common basis, since `mandel` of a
@@ -357,7 +357,7 @@
         # basis*.
         @test Matrix(mandel(canonical(moved))) ≈ Matrix(mandel(C)) atol = 1.0e-12
         # And the canonical target is a no-op.
-        @test Array(get_array(express(C, can))) ≈ Array(get_array(C)) atol = 1.0e-12
+        @test Array(components(express(C, can))) ≈ Array(components(C)) atol = 1.0e-12
     end
 
     # ═══════════════════════════════════════════════════════════════════════════
@@ -366,9 +366,9 @@
         a = isotropify(C)
         @test a isa TensISO{4, 3}
         # α𝕁 + ((2β + 3γ)/5)𝕂, the weighted mean over the dimensions of Eg and T2g.
-        @test get_data(a) == (18.0, (2 * 6.0 + 3 * 4.0) / 5)
+        @test coefficients(a) == (18.0, (2 * 6.0 + 3 * 4.0) / 5)
         # Exactly the generic route, which goes through all 81 components.
-        @test Matrix(mandel(a)) ≈ Matrix(mandel(isotropify(Tens(get_array(C))))) atol = atol_num
+        @test Matrix(mandel(a)) ≈ Matrix(mandel(isotropify(Tens(components(C))))) atol = atol_num
         # The average cannot depend on where the cube points.
         Cr = cubic_from_constants(10.0, 4.0, 2.0, rot)
         @test Matrix(mandel(isotropify(Cr))) ≈ Matrix(mandel(a)) atol = 1.0e-10
@@ -396,7 +396,7 @@
     @testsection "ForwardDiff through the class" begin
         # d/dC₄₄ of the inverse's γ coefficient: γ = 2C₄₄, so 1/γ has slope
         # -2/γ² = -1/(2C₄₄²).
-        f = C44 -> get_data(inv(cubic_from_constants(10.0, 4.0, C44, can)))[3]
+        f = C44 -> coefficients(inv(cubic_from_constants(10.0, 4.0, C44, can)))[3]
         @test ForwardDiff.derivative(f, 2.0) ≈ -1 / (2 * 2.0^2)
         # Through a product and the Kelvin-Mandel matrix.
         g = C11 -> Matrix(
@@ -409,10 +409,10 @@
         @test ForwardDiff.derivative(g, 10.0) != 0
         # Through the projection, on a plain Float64 frame — the case that used
         # to return NaN for ORTHO by forcing the frame to the data's type.
-        h = C11 -> get_data(project(get_array(cubic_from_constants(C11, 4.0, 2.0, can)), Val(:CUBIC), can)[1])[1]
+        h = C11 -> coefficients(project(components(cubic_from_constants(C11, 4.0, 2.0, can)), Val(:CUBIC), can)[1])[1]
         @test ForwardDiff.derivative(h, 10.0) ≈ 1        # α = C₁₁ + 2C₁₂
         # And through the rotational average.
-        k = C44 -> get_data(isotropify(cubic_from_constants(10.0, 4.0, C44, can)))[2]
+        k = C44 -> coefficients(isotropify(cubic_from_constants(10.0, 4.0, C44, can)))[2]
         @test ForwardDiff.derivative(k, 2.0) ≈ 6 / 5     # (2β + 3γ)/5, γ = 2C₄₄
     end
 
@@ -423,14 +423,14 @@
         # `Sym` is parametric (`Sym{Py}`), so match on the eltype.
         @test Cs isa TensCubic
         @test eltype(Cs) <: Sym
-        @test eltype(vecbasis(frame(Cs), :cov)) === Float64
+        @test eltype(basis_vectors(frame(Cs), :cov)) === Float64
         # The shared symbolic operations reach the data through `_rebuild`.
         Cn = tsubs(Cs, C11 => 10, C12 => 4, C44 => 2)
         @test all(isapprox.(Float64.(cubic_constants(Cn)), (10.0, 4.0, 2.0); atol = atol_num))
         # The algebra is exact in the symbols.
-        @test tsimplify(get_data(Cs ⊡ inv(Cs))[1] - 1) == 0
-        @test tsimplify(get_data(Cs ⊡ inv(Cs))[3] - 1) == 0
+        @test tsimplify(coefficients(Cs ⊡ inv(Cs))[1] - 1) == 0
+        @test tsimplify(coefficients(Cs ⊡ inv(Cs))[3] - 1) == 0
         # The isotropic average, symbolically.
-        @test tsimplify(get_data(isotropify(Cs))[1] - (C11 + 2C12)) == 0
+        @test tsimplify(coefficients(isotropify(Cs))[1] - (C11 + 2C12)) == 0
     end
 end

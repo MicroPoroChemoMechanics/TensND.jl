@@ -14,8 +14,8 @@ const _WO_ATOL = 1.0e-12
     @test W1 isa TensTI{4, Float64, 6}
     @test W2 isa TensTI{4, Float64, 6}
     @test size(W1) == (3, 3, 3, 3)
-    @test get_basis(W1) isa CanonicalBasis{3, Float64}
-    @test get_var(W1) == (:cont, :cont, :cont, :cont)
+    @test basis(W1) isa CanonicalBasis{3, Float64}
+    @test variance(W1) == (:cont, :cont, :cont, :cont)
 
     # N=5 (symmetric) basis
     W1s, W2s, W3s, W4s, W5s = walpole_basis_sym(_WO_N3)
@@ -31,12 +31,12 @@ const _WO_ATOL = 1.0e-12
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
-@testsection "Walpole & Ortho tensors: TensTI{4} — get_array & KM (n=e₃, Float64)" begin
+@testsection "Walpole & Ortho tensors: TensTI{4} — components & KM (n=e₃, Float64)" begin
     W1, W2, W3, W4, W5, W6 = walpole_basis(_WO_N3)
     sq2 = sqrt(2.0)
 
     # W₁ = nₙ⊗nₙ  →  only entry [3,3,3,3] = 1
-    A1 = get_array(W1)
+    A1 = components(W1)
     @test A1[3, 3, 3, 3] ≈ 1.0   atol = _WO_ATOL
     @test all(
         abs.(A1[i, j, k, l]) < _WO_ATOL
@@ -46,31 +46,31 @@ end
 
     # W₂ = (nT⊗nT)/2 with n=e₃ → nT = diag(1,1,0)
     # so W₂[i,j,k,l] = δᵢⱼ(1-δᵢ₃)δₖₗ(1-δₖ₃)/2
-    A2 = get_array(W2)
+    A2 = components(W2)
     @test A2[1, 1, 1, 1] ≈ 0.5   atol = _WO_ATOL
     @test A2[1, 1, 2, 2] ≈ 0.5   atol = _WO_ATOL
     @test A2[2, 2, 2, 2] ≈ 0.5   atol = _WO_ATOL
     @test A2[3, 3, 3, 3] ≈ 0.0   atol = _WO_ATOL
 
     # W₃[3,3,1,1] = 1/√2
-    A3 = get_array(W3)
+    A3 = components(W3)
     @test A3[3, 3, 1, 1] ≈ 1.0 / sq2   atol = _WO_ATOL
     @test A3[3, 3, 2, 2] ≈ 1.0 / sq2   atol = _WO_ATOL
     @test A3[3, 3, 3, 3] ≈ 0.0       atol = _WO_ATOL
 
     # W₄[1,1,3,3] = 1/√2
-    A4 = get_array(W4)
+    A4 = components(W4)
     @test A4[1, 1, 3, 3] ≈ 1.0 / sq2   atol = _WO_ATOL
 
     # W₅: shear in transverse plane (e₁,e₂)
     # W₅[1,2,1,2] = W₅[2,1,1,2] = W₅[1,2,2,1] = W₅[2,1,2,1] = 1/2
-    A5 = get_array(W5)
+    A5 = components(W5)
     @test A5[1, 2, 1, 2] ≈ 0.5   atol = _WO_ATOL
     @test A5[1, 1, 1, 1] ≈ 0.5   atol = _WO_ATOL
     @test A5[3, 3, 3, 3] ≈ 0.0   atol = _WO_ATOL
 
     # W₆: shear between transverse and axial
-    A6 = get_array(W6)
+    A6 = components(W6)
     @test A6[1, 3, 1, 3] ≈ 0.5   atol = _WO_ATOL
     @test A6[2, 3, 2, 3] ≈ 0.5   atol = _WO_ATOL
     @test A6[1, 1, 1, 1] ≈ 0.0   atol = _WO_ATOL
@@ -91,27 +91,27 @@ end
     W1, W2, W3, W4, W5, W6 = walpole_basis(_WO_N3)
 
     # Idempotents: W₁⊡W₁=W₁, W₂⊡W₂=W₂, W₅⊡W₅=W₅, W₆⊡W₆=W₆
-    @test opequal(get_array(W1 ⊡ W1), get_array(W1))
-    @test opequal(get_array(W2 ⊡ W2), get_array(W2))
-    @test opequal(get_array(W5 ⊡ W5), get_array(W5))
-    @test opequal(get_array(W6 ⊡ W6), get_array(W6))
+    @test opequal(components(W1 ⊡ W1), components(W1))
+    @test opequal(components(W2 ⊡ W2), components(W2))
+    @test opequal(components(W5 ⊡ W5), components(W5))
+    @test opequal(components(W6 ⊡ W6), components(W6))
 
     # Cross products
-    @test opequal(get_array(W3 ⊡ W4), get_array(W1))
-    @test opequal(get_array(W4 ⊡ W3), get_array(W2))
+    @test opequal(components(W3 ⊡ W4), components(W1))
+    @test opequal(components(W4 ⊡ W3), components(W2))
 
     # Zero cross products between incompatible blocks
     zero4 = zeros(3, 3, 3, 3)
-    @test opequal(get_array(W1 ⊡ W2), zero4)
-    @test opequal(get_array(W1 ⊡ W5), zero4)
-    @test opequal(get_array(W5 ⊡ W6), zero4)
-    @test opequal(get_array(W6 ⊡ W5), zero4)
+    @test opequal(components(W1 ⊡ W2), zero4)
+    @test opequal(components(W1 ⊡ W5), zero4)
+    @test opequal(components(W5 ⊡ W6), zero4)
+    @test opequal(components(W6 ⊡ W5), zero4)
 
     # General product: Walpole vs direct array contraction
     L = TensTI{4}(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, _WO_N3)
     M = TensTI{4}(0.5, 1.5, 2.0, 0.3, 0.8, 1.2, _WO_N3)
-    LM_walpole = get_array(L ⊡ M)
-    LM_direct = Tensor{4, 3}(get_array(L)) ⊡ Tensor{4, 3}(get_array(M))
+    LM_walpole = components(L ⊡ M)
+    LM_direct = Tensor{4, 3}(components(L)) ⊡ Tensor{4, 3}(components(M))
     @test opequal(LM_walpole, Array(LM_direct))
 end
 
@@ -124,15 +124,15 @@ end
     L5 = TensTI{4}(2.0, 3.0, 1.0, 4.0, 5.0, n)
     Li5 = inv(L5)
     @test Li5 isa TensTI{4, Float64, 5}
-    LLi5 = get_array(L5 ⊡ Li5)
-    𝕀arr = get_array(𝕀)
+    LLi5 = components(L5 ⊡ Li5)
+    𝕀arr = components(𝕀)
     @test opequal(LLi5, 𝕀arr)
 
     # N=6 (general)
     L6 = TensTI{4}(2.0, 3.0, 1.0, 0.5, 4.0, 5.0, n)
     Li6 = inv(L6)
     @test Li6 isa TensTI{4, Float64, 6}
-    LLi6 = get_array(L6 ⊡ Li6)
+    LLi6 = components(L6 ⊡ Li6)
     @test opequal(LLi6, 𝕀arr)
 end
 
@@ -150,7 +150,7 @@ end
         Wiso = iso_to_ti(ℂiso, n)
         @test Wiso isa TensTI{4, Float64, 5}
         @test istransverselyisotropic(Wiso)
-        @test opequal(get_array(Wiso), get_array(ℂiso))
+        @test opequal(components(Wiso), components(ℂiso))
     end
 
     # Symbolic — use Sym ISO tensors to avoid Float64/Sym residuals
@@ -159,7 +159,7 @@ end
     ℂisos = αs * 𝕁s + βs * 𝕂s
     Wisos = iso_to_ti(ℂisos, _WO_N3S)
     @test Wisos isa TensTI{4, <:Any, 5}
-    @test all(==(0), simplify.(get_array(Wisos) .- get_array(ℂisos)))
+    @test all(==(0), simplify.(components(Wisos) .- components(ℂisos)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -228,7 +228,7 @@ end
     t = TensOrtho(10.0, 8.0, 9.0, 3.0, 2.0, 4.0, 2.5, 3.0, 1.5, frame3)
     ts = tsimplify(t)
     @test ts isa TensOrtho   # _rebuild preserves type
-    @test get_data(ts)[1] ≈ 10.0
+    @test coefficients(ts)[1] ≈ 10.0
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -237,16 +237,16 @@ end
     L = TensTI{4}(1.0, 2.0, 0.5, 0.5, 3.0, 4.0, _WO_N3)   # N=6
     M = TensTI{4}(0.5, 1.0, 0.25, 0.25, 1.5, 2.0, _WO_N3)
 
-    @test opequal(get_array(L + M), get_array(L) .+ get_array(M))
-    @test opequal(get_array(L - M), get_array(L) .- get_array(M))
-    @test opequal(get_array(2.0 * L), 2.0 .* get_array(L))
-    @test opequal(get_array(-L), .-get_array(L))
+    @test opequal(components(L + M), components(L) .+ components(M))
+    @test opequal(components(L - M), components(L) .- components(M))
+    @test opequal(components(2.0 * L), 2.0 .* components(L))
+    @test opequal(components(-L), .-components(L))
 
     # Symmetric N=5
     Ls = TensTI{4}(1.0, 2.0, 0.5, 3.0, 4.0, _WO_N3)
     Ms = TensTI{4}(0.5, 1.0, 0.25, 1.5, 2.0, _WO_N3)
     @test (Ls + Ms) isa TensTI{4, Float64, 5}
-    @test opequal(get_array(Ls + Ms), get_array(Ls) .+ get_array(Ms))
+    @test opequal(components(Ls + Ms), components(Ls) .+ components(Ms))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -258,7 +258,7 @@ end
     # L⊡inv(L) should be identity
     𝕀 = tens_Id4(Val(3), Val(Sym))
     prod = L ⊡ Li
-    @test all(==(0), simplify.(get_array(prod) .- get_array(𝕀)))
+    @test all(==(0), simplify.(components(prod) .- components(𝕀)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -270,8 +270,8 @@ end
     t = TensOrtho(C11, C22, C33, C12, C13, C23, C44, C55, C66, frame3)
     @test t isa TensOrtho{4, 3, Float64}
     @test size(t) == (3, 3, 3, 3)
-    @test get_basis(t) isa CanonicalBasis{3, Float64}
-    @test get_var(t) == (:cont, :cont, :cont, :cont)
+    @test basis(t) isa CanonicalBasis{3, Float64}
+    @test variance(t) == (:cont, :cont, :cont, :cont)
     @test frame(t) === frame3
 end
 
@@ -318,7 +318,7 @@ end
     t1 = TensOrtho(C11, C22, C33, C12, C13, C23, C44, C55, C66, frame3)
     Km = mandel_material(t1)
     t2 = TensOrtho(Km, frame3)
-    @test opequal(get_array(t1), get_array(t2))
+    @test opequal(components(t1), components(t2))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -331,10 +331,10 @@ end
     ti = inv(t)
     @test ti isa TensOrtho{4, 3, Float64}
     𝕀 = tens_Id4(Val(3), Val(Float64))
-    A = Tensor{4, 3}(get_array(t))
-    Ai = Tensor{4, 3}(get_array(ti))
+    A = Tensor{4, 3}(components(t))
+    Ai = Tensor{4, 3}(components(ti))
     prod = Array(A ⊡ Ai)
-    𝕀arr = get_array(𝕀)
+    𝕀arr = components(𝕀)
     @test opequal(prod, 𝕀arr)
 end
 
@@ -377,7 +377,7 @@ end
     ℓ₃ = C13 * sq2
     ℓ₆ = C44 * 2
     tw = TensTI{4}(ℓ₁, ℓ₂, ℓ₃, ℓ₅, ℓ₆, _WO_N3)
-    @test opequal(get_array(to), get_array(tw))
+    @test opequal(components(to), components(tw))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -391,8 +391,8 @@ end
     res_w = L ⊡ ℂiso
     @test res_w isa TensTI{4}
     # Compare with direct array contraction
-    res_direct = Tensor{4, 3}(get_array(L)) ⊡ Tensor{4, 3}(get_array(ℂiso))
-    @test opequal(get_array(res_w), Array(res_direct))
+    res_direct = Tensor{4, 3}(components(L)) ⊡ Tensor{4, 3}(components(ℂiso))
+    @test opequal(components(res_w), Array(res_direct))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -419,7 +419,7 @@ end
         C₂₃₂₃, C₂₃₂₃, C₆₆, frame3
     )
     tw = ti_from_constants(C₁₁₁₁, C₁₁₂₂, C₁₁₃₃, C₃₃₃₃, C₂₃₂₃, _WO_N3)
-    @test opequal(get_array(to), get_array(tw))
+    @test opequal(components(to), components(tw))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -452,7 +452,7 @@ end
     ℂ = inv(𝕊)
     𝕀 = tens_Id4(Val(3), Val(Float64))
     prod = ℂ ⊡ 𝕊
-    @test opequal(get_array(prod), get_array(𝕀))
+    @test opequal(components(prod), components(𝕀))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -498,7 +498,7 @@ end
     G₃₁ = E * Γ / (2 * (1 + ν₁))
     𝕊e = ti_from_constants(E₁, E₃, ν₁₂, ν₃₁, G₃₁, _WO_N3; form = :engineering)
 
-    @test opequal(get_array(𝕊h), get_array(𝕊e))
+    @test opequal(components(𝕊h), components(𝕊e))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -510,7 +510,7 @@ end
     μ = E / (2 * (1 + ν))
     𝕁, 𝕂 = tens_J4(Val(3), Val(Float64)), tens_K4(Val(3), Val(Float64))
     𝕊iso = (1 / (3k)) * 𝕁 + (1 / (2μ)) * 𝕂
-    @test opequal(get_array(𝕊), get_array(𝕊iso))
+    @test opequal(components(𝕊), components(𝕊iso))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -520,8 +520,8 @@ end
     R = otimes(A)
     @test R isa TensTI{4, Float64, 5}
     sq2 = sqrt(2.0)
-    @test get_data(R) == (64.0, 50.0, sq2 * 40.0, 0.0, 0.0)
-    @test opequal(get_array(R), otimes(get_array(A), get_array(A)))
+    @test coefficients(R) == (64.0, 50.0, sq2 * 40.0, 0.0, 0.0)
+    @test opequal(components(R), otimes(components(A), components(A)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -539,7 +539,7 @@ end
     @test R.data[4] ≈ sq2 * 10.0 atol = _WO_ATOL   # √2*5*2
     @test R.data[5] ≈ 0.0      atol = _WO_ATOL
     @test R.data[6] ≈ 0.0      atol = _WO_ATOL
-    @test opequal(get_array(R), otimes(get_array(A), get_array(B)))
+    @test opequal(components(R), otimes(components(A), components(B)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -549,10 +549,10 @@ end
     B = TensTI{2}(5.0, 8.0, n)
     R1 = I2 ⊗ B
     @test R1 isa TensTI{4, Float64, 6}
-    @test opequal(get_array(R1), otimes(get_array(I2), get_array(B)))
+    @test opequal(components(R1), otimes(components(I2), components(B)))
     R2 = B ⊗ I2
     @test R2 isa TensTI{4, Float64, 6}
-    @test opequal(get_array(R2), otimes(get_array(B), get_array(I2)))
+    @test opequal(components(R2), otimes(components(B), components(I2)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -562,7 +562,7 @@ end
     A = TensTI{2}(λ, λ, n)        # isotropic: a == b
     Rw = otimes(A)                  # → TensTI{4, T, 5}
     Riso = otimes(TensISO{3}(λ))   # → TensISO{4,3}
-    @test opequal(get_array(Rw), get_array(Riso))
+    @test opequal(components(Rw), components(Riso))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -572,10 +572,10 @@ end
     B = TensTI{2}(2.0, 5.0, n)
     R = A ⊗ B
     @test R isa TensTI{4, Float64, 6}
-    @test opequal(get_array(R), otimes(get_array(A), get_array(B)))
+    @test opequal(components(R), otimes(components(A), components(B)))
     Rs = otimes(A)
     @test Rs isa TensTI{4, Float64, 5}
-    @test opequal(get_array(Rs), otimes(get_array(A), get_array(A)))
+    @test opequal(components(Rs), otimes(components(A), components(A)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -587,7 +587,7 @@ end
     R = A ⊗ B
     # Different axes → generic fallback → Tens (not TensTI{4})
     @test !(R isa TensTI{4})
-    @test opequal(get_array(R), otimes(get_array(A), get_array(B)))
+    @test opequal(components(R), otimes(components(A), components(B)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -606,14 +606,14 @@ end
     @test O - I4 isa TensOrtho{4, 3, Float64}
 
     # Numerical agreement with generic array arithmetic
-    @test opequal(get_array(I4 + O), get_array(I4) + get_array(O))
-    @test opequal(get_array(O - I4), get_array(O) - get_array(I4))
+    @test opequal(components(I4 + O), components(I4) + components(O))
+    @test opequal(components(O - I4), components(O) - components(I4))
 
     # ── + / − between Walpole(N=5) and Ortho (aligned axis) ─────────────
     @test W + O isa TensOrtho{4, 3, Float64}
     @test O - W isa TensOrtho{4, 3, Float64}
-    @test opequal(get_array(W + O), get_array(W) + get_array(O))
-    @test opequal(get_array(O - W), get_array(O) - get_array(W))
+    @test opequal(components(W + O), components(W) + components(O))
+    @test opequal(components(O - W), components(O) - components(W))
 
     # Reference mismatch → the generic route, the sum of the canonical arrays
     n_mis = (1.0, 1.0, 1.0) ./ sqrt(3.0)
@@ -626,14 +626,14 @@ end
     W6 = TensTI{4}(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, n)  # N=6
     @test (W5 + W6) isa TensTI{4, Float64, 6}
     @test (W6 - W5) isa TensTI{4, Float64, 6}
-    @test opequal(get_array(W5 + W6), get_array(W5) + get_array(W6))
+    @test opequal(components(W5 + W6), components(W5) + components(W6))
 
     # ── TensISO{2,3} ± TensTI{2} ────────────────────────────────────────
     I2 = TensISO{3}(5.0)
     T2 = TensTI{2}(3.0, 7.0, n)
     @test (I2 + T2) isa TensTI{2, Float64, 2}
     @test (T2 - I2) isa TensTI{2, Float64, 2}
-    @test opequal(get_array(I2 + T2), get_array(I2) + get_array(T2))
+    @test opequal(components(I2 + T2), components(I2) + components(T2))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -646,20 +646,20 @@ end
     # ── TensISO{4} ⊡ TensTI{2} / reverse ─────────────────────────────────
     R1 = I4 ⊡ T2
     @test R1 isa TensTI{2, Float64, 2}
-    @test opequal(get_array(R1), dcontract(get_array(I4), get_array(T2)))
+    @test opequal(components(R1), dcontract(components(I4), components(T2)))
 
     R2 = T2 ⊡ I4
     @test R2 isa TensTI{2, Float64, 2}
-    @test opequal(get_array(R2), dcontract(get_array(T2), get_array(I4)))
+    @test opequal(components(R2), dcontract(components(T2), components(I4)))
 
     # ── TensTI{4} ⊡ TensTI{2} (same axis) ──────────────────────────────
     R3 = W ⊡ T2
     @test R3 isa TensTI{2, Float64, 2}
-    @test opequal(get_array(R3), dcontract(get_array(W), get_array(T2)))
+    @test opequal(components(R3), dcontract(components(W), components(T2)))
 
     R4 = T2 ⊡ W
     @test R4 isa TensTI{2, Float64, 2}
-    @test opequal(get_array(R4), dcontract(get_array(T2), get_array(W)))
+    @test opequal(components(R4), dcontract(components(T2), components(W)))
 
     # Axis mismatch → generic fallback (no assertion), values exact
     n2 = (1.0, 0.0, 0.0)
@@ -667,7 +667,7 @@ end
     T2m = TensTI{2}(4.0, 7.0, n)
     Rm = Wm ⊡ T2m
     @test !(Rm isa TensTI)
-    @test opequal(Array(get_array(Rm)), dcontract(get_array(Wm), get_array(T2m)))
+    @test opequal(Array(components(Rm)), dcontract(components(Wm), components(T2m)))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -679,13 +679,13 @@ end
     # TensTI{2} · TensTI{2} (same axis)
     R = A ⋅ B
     @test R isa TensTI{2, Float64, 2}
-    @test opequal(get_array(R), get_array(A) * get_array(B))
+    @test opequal(components(R), components(A) * components(B))
 
     # TensTI{2} · TensISO{2,3}
     I2 = TensISO{3}(3.0)
     @test (A ⋅ I2) isa TensTI{2, Float64, 2}
     @test (I2 ⋅ A) isa TensTI{2, Float64, 2}
-    @test opequal(get_array(A ⋅ I2), get_array(A) * get_array(I2))
+    @test opequal(components(A ⋅ I2), components(A) * components(I2))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -696,15 +696,15 @@ end
 
     # TensTI{4}
     W = ti_from_constants(100.0, 30.0, 25.0, 120.0, 20.0, n)
-    @test opequal(get_array(inv(W) ⊡ W), get_array(Id4))
+    @test opequal(components(inv(W) ⊡ W), components(Id4))
 
     # TensOrtho
     O = TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, frame)
-    @test opequal(get_array(inv(O)) ⊡ get_array(O), get_array(Id4))
+    @test opequal(components(inv(O)) ⊡ components(O), components(Id4))
 
     # TensISO{4}
     I4 = TensISO{3}(2.0, 3.0)
-    @test opequal(get_array(inv(I4) ⊡ I4), get_array(Id4))
+    @test opequal(components(inv(I4) ⊡ I4), components(Id4))
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -715,7 +715,7 @@ end
     I4 = TensISO{3}(2.5, 4.0)
     O_from_iso = iso_to_ortho(I4, frame)
     @test O_from_iso isa TensOrtho{4, 3, Float64}
-    @test opequal(get_array(I4), get_array(O_from_iso))
+    @test opequal(components(I4), components(O_from_iso))
 
     # ── walpole_to_ortho (aligned axis)
     n = (0.0, 0.0, 1.0)
@@ -724,24 +724,24 @@ end
     @test k == 3
     O_from_w = walpole_to_ortho(W, frame, k)
     @test O_from_w isa TensOrtho{4, 3, Float64}
-    @test opequal(get_array(W), get_array(O_from_w))
+    @test opequal(components(W), components(O_from_w))
 
     # Axis along e₁
     n1 = (1.0, 0.0, 0.0)
     W1 = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n1)
     O_from_w1 = walpole_to_ortho(W1, frame, 1)
-    @test opequal(get_array(W1), get_array(O_from_w1))
+    @test opequal(components(W1), components(O_from_w1))
 
     # Axis along e₂, and an index that names no axis of the frame
     n2 = (0.0, 1.0, 0.0)
     W2 = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n2)
-    @test opequal(get_array(W2), get_array(walpole_to_ortho(W2, frame, 2)))
+    @test opequal(components(W2), components(walpole_to_ortho(W2, frame, 2)))
     @test_throws ErrorException walpole_to_ortho(W2, frame, 4)
 
     # A TI tensor is stored in the canonical frame, so its components there,
     # whatever the variance, are its array; an axis given as a 1×3 matrix
     # reads as the vector it holds.
-    @test components(W, (:cont, :cont, :cont, :cont)) == get_array(W)
+    @test components(W, (:cont, :cont, :cont, :cont)) == components(W)
     @test TensND._extract_vec([0.0 0.0 1.0]) == (0.0, 0.0, 1.0)
 end
 
@@ -778,36 +778,36 @@ end
     B8 = TensTI{4}(0.8, -1.2, 0.1, 0.9, 2.0, 0.4, -0.6, 1.1, nax)
     C8 = A8 ⊡ B8
     @test C8 isa TensTI{4, Float64, 8}
-    Ca = Tensor{4, 3}(get_array(A8)) ⊡ Tensor{4, 3}(get_array(B8))
-    @test maximum(abs, get_array(C8) .- Array(Ca)) < 1.0e-12
+    Ca = Tensor{4, 3}(components(A8)) ⊡ Tensor{4, 3}(components(B8))
+    @test maximum(abs, components(C8) .- Array(Ca)) < 1.0e-12
     Id = A8 ⊡ inv(A8)
     @test maximum(abs, mandel(Id) .- I(6)) < 1.0e-12
 
     # minor symmetry of the array is exact (6×6 Mandel route preserved)
-    @test Tensors.issymmetric(Tensor{4, 3}(get_array(A8)))
+    @test Tensors.issymmetric(Tensor{4, 3}(components(A8)))
 
     # mixed-N ± lift
     S = A5 + A8
     @test S isa TensTI{4, Float64, 8}
-    @test maximum(abs, get_array(S) .- (get_array(A5) .+ get_array(A8))) < 1.0e-12
+    @test maximum(abs, components(S) .- (components(A5) .+ components(A8))) < 1.0e-12
     ISO4 = TensISO{3}(2.0, 3.0)
     SI = ISO4 + A8
     @test SI isa TensTI{4, Float64, 8}
-    @test maximum(abs, get_array(SI) .- (get_array(ISO4) .+ get_array(A8))) < 1.0e-12
+    @test maximum(abs, components(SI) .- (components(ISO4) .+ components(A8))) < 1.0e-12
 
     # mixed-axis fallback (no assertion, generic result, values exact)
     B8b = TensTI{4}(0.8, -1.2, 0.1, 0.9, 2.0, 0.4, -0.6, 1.1, ez)
     S2 = A8 + B8b
     @test !(S2 isa TensTI)
-    @test maximum(abs, Array(get_array(S2)) .- (get_array(A8) .+ get_array(B8b))) < 1.0e-12
+    @test maximum(abs, Array(components(S2)) .- (components(A8) .+ components(B8b))) < 1.0e-12
     P2 = A8 ⊡ B8b
-    Pref = Tensor{4, 3}(get_array(A8)) ⊡ Tensor{4, 3}(get_array(B8b))
-    @test maximum(abs, Array(get_array(P2)) .- Array(Pref)) < 1.0e-12
+    Pref = Tensor{4, 3}(components(A8)) ⊡ Tensor{4, 3}(components(B8b))
+    @test maximum(abs, Array(components(P2)) .- Array(Pref)) < 1.0e-12
 
     # W₇, W₈ annihilate symmetric 2nd-order tensors
     tsym = TensTI{2}(1.3, -0.4, nax)
-    @test maximum(abs, get_array(tens_W7(nax) ⊡ tsym)) < 1.0e-13
-    @test maximum(abs, get_array(tens_W8(nax) ⊡ tsym)) < 1.0e-13
+    @test maximum(abs, components(tens_W7(nax) ⊡ tsym)) < 1.0e-13
+    @test maximum(abs, components(tens_W8(nax) ⊡ tsym)) < 1.0e-13
 
     # ForwardDiff genericity through the closed algebra
     FD = TensND.ForwardDiff
@@ -828,7 +828,7 @@ end
     @test tr(t3) ≈ 9.0
 
     # w convention: w·p = n×p → arr[1,2] = −c, arr[2,1] = +c for n = e₃
-    arr = get_array(TensTI{2}(0.0, 0.0, 1.0, ez))
+    arr = components(TensTI{2}(0.0, 0.0, 1.0, ez))
     @test arr[1, 2] ≈ -1.0
     @test arr[2, 1] ≈ 1.0
 
@@ -836,20 +836,20 @@ end
     t3b = TensTI{2}(1.5, -1.0, -0.3, nax)
     d = t3 ⋅ t3b
     @test d isa TensTI{2, Float64, 3}
-    @test maximum(abs, get_array(d) .- (get_array(t3) * get_array(t3b))) < 1.0e-12
+    @test maximum(abs, components(d) .- (components(t3) * components(t3b))) < 1.0e-12
 
     # inverse
-    @test maximum(abs, (get_array(t3) * get_array(inv(t3))) .- I(3)) < 1.0e-12
+    @test maximum(abs, (components(t3) * components(inv(t3))) .- I(3)) < 1.0e-12
 
     # lifts and ISO interplay
     t2 = TensTI{2}(1.0, 2.0, nax)
     s = t2 + t3
     @test s isa TensTI{2, Float64, 3}
-    @test maximum(abs, get_array(s) .- (get_array(t2) .+ get_array(t3))) < 1.0e-12
+    @test maximum(abs, components(s) .- (components(t2) .+ components(t3))) < 1.0e-12
     iso2 = TensISO{3}(4.0)
     s2 = iso2 + t3
     @test s2 isa TensTI{2, Float64, 3}
-    @test maximum(abs, get_array(s2) .- (get_array(iso2) .+ get_array(t3))) < 1.0e-12
+    @test maximum(abs, components(s2) .- (components(iso2) .+ components(t3))) < 1.0e-12
 
     # 4th ⊡ 2nd drops the antisymmetric part
     A5 = TensTI{4}(1.0, 2.0, 0.5, 3.0, 4.0, nax)
@@ -861,7 +861,7 @@ end
     t3c = TensTI{2}(1.5, -1.0, -0.3, ez)
     dm = t3 ⋅ t3c
     @test !(dm isa TensTI)
-    @test maximum(abs, Array(get_array(dm)) .- (get_array(t3) * get_array(t3c))) < 1.0e-12
+    @test maximum(abs, Array(components(dm)) .- (components(t3) * components(t3c))) < 1.0e-12
 end
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -877,7 +877,7 @@ end
     @test frame isa TensND.OrthonormalBasis{3, Float64}   # frame stays Float64
     # ∂C₁₁₁₁/∂C₁₁ = 1
     g = FD.derivative(
-        c11 -> get_array(
+        c11 -> components(
             TensOrtho(c11, 250.0e3, 250.0e3, 100.0e3, 100.0e3, 100.0e3, 80.0e3, 80.0e3, 80.0e3, frame)
         )[1, 1, 1, 1],
         250.0e3
@@ -885,13 +885,13 @@ end
     @test g ≈ 1.0
     # inverse is also differentiable (∂ over the KM block inverse)
     gi = FD.derivative(
-        c11 -> get_array(
+        c11 -> components(
             inv(TensOrtho(c11, 250.0e3, 250.0e3, 100.0e3, 100.0e3, 100.0e3, 80.0e3, 80.0e3, 80.0e3, frame))
         )[1, 1, 1, 1],
         250.0e3
     )
     h = 1.0
-    cc(x) = get_array(
+    cc(x) = components(
         inv(TensOrtho(x, 250.0e3, 250.0e3, 100.0e3, 100.0e3, 100.0e3, 80.0e3, 80.0e3, 80.0e3, frame))
     )[1, 1, 1, 1]
     @test gi ≈ (cc(250.0e3 + h) - cc(250.0e3 - h)) / 2h atol = 1.0e-9
@@ -911,12 +911,12 @@ end
     @test isconcretetype(fieldtype(typeof(O), :frame))
     @test typeof(O) === TensOrtho{4, 3, Float64, 9, CanonicalBasis{3, Float64}}
 
-    # get_array/getindex must not allocate wildly more than the necessary
+    # components/getindex must not allocate wildly more than the necessary
     # 81-Float64 array (~650 B). The boxed-frame regression allocated
     # 283 264 B per call (≈440×) because every field access on the
     # abstract `frame` triggered dynamic dispatch.
-    get_array(O)  # warm up
-    @test (@allocated get_array(O)) < 2000
+    components(O)  # warm up
+    @test (@allocated components(O)) < 2000
     O[1, 1, 1, 1]
     @test (@allocated O[1, 1, 1, 1]) < 2000
 
@@ -938,7 +938,7 @@ end
     for angles in ((0.0, 0.0, 0.0), (0.7, -0.4, 1.1), (-1.3, 2.2, 0.35))
         ℬ = RotatedBasis(angles...)
         O = TensOrtho(160.0, 120.0, 95.0, 55.0, 48.0, 42.0, 33.0, 29.0, 27.0, ℬ)
-        E = TensND.vecbasis(TensND.frame(O), :cov)
+        E = TensND.basis_vectors(TensND.frame(O), :cov)
         Q = TensND._km_congruence(E)
         @test maximum(abs, Q * transpose(Q) - I) < 1.0e-14      # orthogonal
         @test maximum(abs, mandel(O) - Q * TensND.mandel_material(O) * transpose(Q)) < 1.0e-12
@@ -982,7 +982,7 @@ end
     B = TensOrtho(11.0, 7.0, 5.0, 3.0, 2.0, 1.5, 4.0, 3.5, 2.5, ℬ)
     P = A ⊡ B
     @test P isa TensOrtho{4, 3, Float64, 12}
-    p = get_array(P)
+    p = components(P)
     @test maximum(abs, p - permutedims(p, (3, 4, 1, 2))) > 1.0
     @test Tensors.isminorsymmetric(P)
     @test p ≈ permutedims(p, (2, 1, 3, 4)) && p ≈ permutedims(p, (1, 2, 4, 3))
@@ -1002,8 +1002,8 @@ end
     @test ForwardDiff.derivative(y -> ForwardDiff.derivative(g, y), 0.0) ≈ 2 * Array(B)
     # a dual tensor symmetric in value and derivatives keeps the symmetric storage
     h(x) = Tens(S₀ + x * Tensor{4, 3}(Tensors.symmetric(B)))
-    @test get_array(h(ForwardDiff.Dual(0.0, 1.0))) isa SymmetricTensor
-    @test get_array(Tens(S₀ + ForwardDiff.Dual(0.0, 1.0) * B)) isa Tensor
+    @test components(h(ForwardDiff.Dual(0.0, 1.0))) isa SymmetricTensor
+    @test components(Tens(S₀ + ForwardDiff.Dual(0.0, 1.0) * B)) isa Tensor
     # A derivative that vanishes in exact arithmetic but carries the round-off of
     # the others (as another processor leaves it) does not decide the storage:
     # its asymmetry is noise at the scale of the derivatives.
@@ -1011,19 +1011,19 @@ end
     noise = zeros(3, 3, 3, 3)
     noise[1, 2, 1, 1] = eps(maximum(abs, A))
     duals = ForwardDiff.Dual.(Array(S₀), A, noise)
-    @test get_array(Tens(Tensor{4, 3}(duals))) isa SymmetricTensor
+    @test components(Tens(Tensor{4, 3}(duals))) isa SymmetricTensor
     # nested duals: the same judgment at every order
     nested = ForwardDiff.Dual.(ForwardDiff.Dual.(Array(S₀), A), ForwardDiff.Dual.(noise, A))
-    @test get_array(Tens(Tensor{4, 3}(nested))) isa SymmetricTensor
+    @test components(Tens(Tensor{4, 3}(nested))) isa SymmetricTensor
     nested_asym = ForwardDiff.Dual.(ForwardDiff.Dual.(Array(S₀), A), ForwardDiff.Dual.(noise, Array(B)))
-    @test get_array(Tens(Tensor{4, 3}(nested_asym))) isa Tensor
+    @test components(Tens(Tensor{4, 3}(nested_asym))) isa Tensor
     # exact derivatives are compared exactly
     Q = Array(Tensor{4, 3}(Tensors.symmetric(Tensor{4, 3}(rand(rng, -3:3, 3, 3, 3, 3) .// 2))))
-    @test get_array(Tens(Tensor{4, 3}(ForwardDiff.Dual.(Q, Q)))) isa SymmetricTensor
+    @test components(Tens(Tensor{4, 3}(ForwardDiff.Dual.(Q, Q)))) isa SymmetricTensor
     Qa = copy(Q); Qa[1, 2, 1, 1] += 1 // 1000
-    @test get_array(Tens(Tensor{4, 3}(ForwardDiff.Dual.(Q, Qa)))) isa Tensor
+    @test components(Tens(Tensor{4, 3}(ForwardDiff.Dual.(Q, Qa)))) isa Tensor
     # a dual number without partials
-    @test get_array(Tens(Tensor{4, 3}(ForwardDiff.Dual.(Array(S₀))))) isa SymmetricTensor
+    @test components(Tens(Tensor{4, 3}(ForwardDiff.Dual.(Array(S₀))))) isa SymmetricTensor
 end
 
 @testsection "Walpole & Ortho tensors: minor-symmetry storage does not hinge on round-off" begin
@@ -1040,13 +1040,13 @@ end
     # which of the two a model got depended on the axis it happened to use.
     for θ in range(0, π; length = 13), ϕ in (0.0, 0.7, 2.1)
         ℬ = RotatedBasis(θ, ϕ, 0.0)
-        n = vecbasis(ℬ)[:, 3]
+        n = basis_vectors(ℬ)[:, 3]
         for t in (
                 TensTI{4}(31.0, 39.0, 11.313708498984763, 23.0, 23.0, n),
                 TensTI{4}(2.0, 3.0, 1.0, 1.5, 4.0, 5.0, n),
                 TensOrtho(160.0, 120.0, 95.0, 55.0, 48.0, 42.0, 33.0, 29.0, 27.0, ℬ),
             )
-            @test get_array(TensND.generic_tens(t)) isa Tensors.SymmetricTensor
+            @test components(TensND.generic_tens(t)) isa Tensors.SymmetricTensor
         end
     end
 
@@ -1056,14 +1056,14 @@ end
     # way rather than raise.
     δ(n) = TensTI{4}(-31.0, -39.0, -11.313708498984763, -23.0, -23.0, n)
     e₃ = (0.0, 0.0, 1.0)
-    tilted = vecbasis(RotatedBasis(0.4, 0.7, 0.0))[:, 3]
-    @test get_array(δ(e₃)) ≈ get_array(δ(tilted)) atol = 1.0e-12
+    tilted = basis_vectors(RotatedBasis(0.4, 0.7, 0.0))[:, 3]
+    @test components(δ(e₃)) ≈ components(δ(tilted)) atol = 1.0e-12
 
     𝕀 = TensISO{3}(1.0, 1.0)
     ℙ = TensND.generic_tens(TensISO{3}(0.05, 0.03))
     for n in (e₃, tilted)
         S = 𝕀 + ℙ ⊡ δ(n)
-        @test get_array(TensND.generic_tens(S)) isa Tensors.SymmetricTensor
+        @test components(TensND.generic_tens(S)) isa Tensors.SymmetricTensor
         A = inv(S)                      # this is what used to throw
         @test A ⊡ S ≈ 𝕀 atol = 1.0e-10
     end
@@ -1093,27 +1093,27 @@ end
     )
 
     for (name, t) in structured
-        generic = Tens(get_array(t))                 # same tensor, generic storage
-        @test get_array(generic) ≈ get_array(t) atol = _WO_ATOL
+        generic = Tens(components(t))                 # same tensor, generic storage
+        @test components(generic) ≈ components(t) atol = _WO_ATOL
 
         rot_struct = express(t, ℬrot)
         rot_generic = express(generic, ℬrot)
 
         # The two storages must agree component by component.
-        @test get_array(rot_struct) ≈ get_array(rot_generic) atol = _WO_ATOL
+        @test components(rot_struct) ≈ components(rot_generic) atol = _WO_ATOL
 
         # …and the rotation must be a real one: a non-trivial basis change
         # cannot leave the components untouched, which is exactly what the
         # bug did.
-        @test !isapprox(get_array(rot_struct), get_array(t); atol = 1.0e-8)
+        @test !isapprox(components(rot_struct), components(t); atol = 1.0e-8)
 
         # Round trip back to the canonical basis restores the tensor.
         back = express(rot_struct, CanonicalBasis{3, Float64}())
-        @test get_array(back) ≈ get_array(t) atol = 1.0e-10
+        @test components(back) ≈ components(t) atol = 1.0e-10
 
         # A canonical target stays a no-op.
-        @test get_array(express(t, CanonicalBasis{3, Float64}())) ≈
-            get_array(t) atol = _WO_ATOL
+        @test components(express(t, CanonicalBasis{3, Float64}())) ≈
+            components(t) atol = _WO_ATOL
 
         # `components(t, ℬ, var)` is the primitive behind `express` and
         # must tell the same story.
@@ -1124,7 +1124,7 @@ end
     # `TensISO` is genuinely invariant — its fast path is legitimate and must
     # be preserved.
     for iso in (TensISO{3}(2.0), TensISO{3}(3.0, 4.0))
-        @test get_array(express(iso, ℬrot)) ≈ get_array(iso) atol = _WO_ATOL
+        @test components(express(iso, ℬrot)) ≈ components(iso) atol = _WO_ATOL
     end
 end
 
@@ -1162,7 +1162,7 @@ end
         for form in (:engineering, :hoenig)
             @test all(isapprox.(ti_constants(C; form, role = :stiffness), ti_constants(S; form); rtol = 1.0e-9))
             c = ti_constants(S; form)
-            @test all(isapprox.(get_data(ti_from_constants(c..., n; form, role = :stiffness)), get_data(C); rtol = 1.0e-9))
+            @test all(isapprox.(coefficients(ti_from_constants(c..., n; form, role = :stiffness)), coefficients(C); rtol = 1.0e-9))
             @test ti_constants(S; form, role = :compliance) === c
         end
         # `role` has no effect on the components.
@@ -1266,7 +1266,7 @@ end
     # Exactly, on SymPy symbols.
     k, l, m, n, p = symbols("k l m n p", positive = true)
     ℂ = ti_from_constants(k, l, m, n, p, _WO_N3S; form = :hill)
-    @test get_data(ℂ) == (n, 2k, sqrt(Sym(2)) * l, 2m, 2p)
+    @test coefficients(ℂ) == (n, 2k, sqrt(Sym(2)) * l, 2m, 2p)
     @test all(iszero, simplify.(collect(values(hill_moduli(ℂ))) .- [k, l, m, n, p]))
     @test all(iszero, simplify.(collect(ti_constants(ℂ)) .- [k + m, k - m, l, n, p]))
     E₁, E₃ˢ, ν₁₂, ν₃₁, G₃₁ = ti_constants(ℂ; form = :engineering, role = :stiffness)
@@ -1362,7 +1362,7 @@ end
     # A tensor is read in the canonical basis, not in its own.
     ℬ = RotatedBasis(0.7, 0.4, 0.2)
     v = express(Tens(collect(n)), ℬ)
-    @test collect(get_array(v)) ≉ collect(n)
+    @test collect(components(v)) ≉ collect(n)
     @test collect(@inferred(canonical_vector(v))) ≈ collect(n)
     # The axis of a transversely isotropic tensor takes any of these forms.
     @test TensTI{4}(1.0, 2.0, 0.3, 4.0, 5.0, v) ≈ TensTI{4}(1.0, 2.0, 0.3, 4.0, 5.0, n)

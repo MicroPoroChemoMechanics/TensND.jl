@@ -41,8 +41,8 @@ using Tensors
 # ```
 
 Polar = coorsys_polar()
-r, θ = get_coords(Polar)
-𝐞ʳ, 𝐞ᶿ = unitvec(Polar)
+r, θ = coordinates(Polar)
+𝐞ʳ, 𝐞ᶿ = unit_vectors(Polar)
 @set_coorsys Polar
 ℬᵖ = normalized_basis(Polar)
 
@@ -63,7 +63,7 @@ k = E / (3(1 - 2ν))
 # pairs so that it acts on symmetric strain tensors:
 
 HG = -tsimplify(hess(𝐆))
-aHG = get_array(HG)
+aHG = components(HG)
 𝕄 = SymmetricTensor{4, 2}((i, j, k, l) -> (aHG[i, k, j, l] + aHG[j, k, i, l] + aHG[i, l, j, k] + aHG[j, l, i, k]) / 4)
 ℾ = tsimplify(Tens(𝕄, ℬᵖ))
 
@@ -98,7 +98,7 @@ tsimplify(ℾ - ℾ₂)
 
 ℂ₂ = 2λ * 𝕁₂ + 2μ * 𝕀₂
 𝕜 = tsimplify(ℾ ⊡ ℂ₂)
-get_array(𝕜)[1, 1, 1, 1]
+components(𝕜)[1, 1, 1, 1]
 
 # ## Three dimensions
 #
@@ -110,8 +110,8 @@ get_array(𝕜)[1, 1, 1, 1]
 # equivalently written with the bulk modulus, and the two forms must agree:
 
 Spherical = coorsys_spherical()
-θs, ϕs, rs = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳˢ = unitvec(Spherical)
+θs, ϕs, rs = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳˢ = unit_vectors(Spherical)
 ℬˢ = normalized_basis(Spherical)
 @set_coorsys Spherical
 
@@ -126,7 +126,7 @@ tsimplify(𝐆₃ - 𝐆₃ᵥ)
 # The same construction in 3-D:
 
 HG₃ = -tsimplify(hess(𝐆₃))
-aHG₃ = get_array(HG₃)
+aHG₃ = components(HG₃)
 𝕄₃ = SymmetricTensor{4, 3}((i, j, k, l) -> (aHG₃[i, k, j, l] + aHG₃[j, k, i, l] + aHG₃[i, l, j, k] + aHG₃[j, l, i, k]) / 4)
 ℾ₃ = tsimplify(Tens(𝕄₃, ℬˢ))
 
@@ -150,7 +150,7 @@ tsimplify(ℾ₃ - ℾ₃ᶜ)
 # ``\theta=\pi/2``, ``\varphi=0``:
 
 Cartesian = coorsys_cartesian(symbols("x y z", real = true))
-𝐞₁, 𝐞₂, 𝐞₃ = unitvec(Cartesian)
+𝐞₁, 𝐞₂, 𝐞₃ = unit_vectors(Cartesian)
 F = symbols("F", real = true)
 
 J = tsimplify(det(𝟏 + F * grad(𝐆₃ ⋅ 𝐞₁)))
@@ -165,12 +165,12 @@ factor(tsimplify(subs(J, θs => PI / 2, ϕs => 0)))
 # ``\underline{a}=\underline{e}_1`` written in the polar basis and the stress of
 # plane strain ``\boldsymbol{\sigma}=\lambda\operatorname{tr}\boldsymbol{\varepsilon}\,\boldsymbol{1}+2\mu\,\boldsymbol{\varepsilon}``:
 
-𝐩ʳ, 𝐩ᶿ = unitvec(Polar)
+𝐩ʳ, 𝐩ᶿ = unit_vectors(Polar)
 𝐚 = cos(θ) * 𝐩ʳ - sin(θ) * 𝐩ᶿ
 𝐛 = sin(θ) * 𝐩ʳ + cos(θ) * 𝐩ᶿ
 𝛆 = tsimplify(symgrad(tsimplify(𝐆 ⋅ 𝐚), Polar))
 𝛔 = tsimplify(λ * tr(𝛆) * 𝟏₂ + 2μ * 𝛆)
-get_array(tsimplify(divergence(𝛔, Polar)))
+components(tsimplify(divergence(𝛔, Polar)))
 
 # The resultant of the tractions ``\boldsymbol{\sigma}\cdot\underline{e}^r`` on
 # the circle of radius ``r``, along the force and normal to it:
@@ -184,7 +184,7 @@ simplify(integrate(simplify((𝐭 ⋅ 𝐚) * r), (θ, 0, 2PI))), simplify(integ
 𝐚₃ = cos(θs) * 𝐞ʳˢ - sin(θs) * 𝐞ᶿ
 𝛆₃ = tsimplify(symgrad(tsimplify(𝐆₃ ⋅ 𝐚₃), Spherical))
 𝛔₃ = tsimplify(λ * tr(𝛆₃) * 𝟏 + 2μ * 𝛆₃)
-get_array(tsimplify(divergence(𝛔₃, Spherical)))
+components(tsimplify(divergence(𝛔₃, Spherical)))
 
 #-
 
@@ -225,7 +225,7 @@ flux₂, flux₃
 # the source, in the Cartesian system of the plane:
 
 Plane = coorsys_cartesian(Val(2))
-x, y = get_coords(Plane)
+x, y = coordinates(Plane)
 κ₁, κ₂ = symbols("κ₁ κ₂", positive = true)
 𝐊 = TensOrtho{2}(κ₁, κ₂, CanonicalBasis{2, Sym}())
 gₒ = -log(x^2 / κ₁ + y^2 / κ₂) / (4PI * sqrt(κ₁ * κ₂))
@@ -237,6 +237,6 @@ simplify(divergence(𝐪, Plane))
 # rule converges faster than any power of the step):
 
 τ = symbols("τ", real = true)
-qₙ = simplify(subs(get_array(𝐪)[1] * x + get_array(𝐪)[2] * y, x => cos(τ), y => sin(τ), κ₁ => 3, κ₂ => 1))
+qₙ = simplify(subs(components(𝐪)[1] * x + components(𝐪)[2] * y, x => cos(τ), y => sin(τ), κ₁ => 3, κ₂ => 1))
 f = lambdify(qₙ, (τ,))
 sum(f, range(0, 2π; length = 201)[1:200]) * 2π / 200

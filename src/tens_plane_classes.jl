@@ -91,7 +91,7 @@ TensOrtho(KMmat::AbstractMatrix, frame::OrthonormalBasis{2}) =
 
 # ── Entries in the canonical basis ───────────────────────────────────────────
 #
-# `E` is `vecbasis(frame, :cov)`, whose column `m` is the frame vector `eₘ`. The
+# `E` is `basis_vectors(frame, :cov)`, whose column `m` is the frame vector `eₘ`. The
 # shear term is the one of the three-dimensional class for the axes (1, 2).
 @inline function _ortho_entry(E, C11, C22, C12, C66, i::Integer, j::Integer, k::Integer, l::Integer)
     @inbounds begin
@@ -136,14 +136,14 @@ function mandel_material(t::TensOrtho{4, 2, T}) where {T}
 end
 
 function _ortho_normal_block(t::TensOrtho{4, 2, T, 4}) where {T}
-    C11, C22, C12 = get_data(t)
+    C11, C22, C12 = coefficients(t)
     return SMatrix{2, 2, T}(C11, C12, C12, C22)
 end
 function _ortho_normal_block(t::TensOrtho{4, 2, T, 5}) where {T}
-    C11, C22, C12, _, C21 = get_data(t)
+    C11, C22, C12, _, C21 = coefficients(t)
     return SMatrix{2, 2, T}(C11, C21, C12, C22)
 end
-_ortho_shears(t::TensOrtho{4, 2}) = (get_data(t)[4],)
+_ortho_shears(t::TensOrtho{4, 2}) = (coefficients(t)[4],)
 
 _ortho_from_blocks(M::SMatrix{2, 2}, s, frame) =
     TensOrtho{4, 2, promote_type(eltype(M), eltype(frame))}((M[1, 1], M[2, 2], M[1, 2], s..., M[2, 1]), frame)
@@ -151,13 +151,13 @@ _ortho_from_blocks(M::SMatrix{2, 2}, s, frame) =
 # On the frame whose two axes are those of the tensor exchanged (up to their
 # signs): C₁₁ and C₂₂ exchanged, and C₁₂ with C₂₁; the identity otherwise.
 _ortho_on_frame(B::TensOrtho{4, 2, T, 4}, π, ℱ) where {T} =
-    (d = get_data(B); TensOrtho{4, 2, T}((d[π[1]], d[π[2]], d[3], d[4]), ℱ))
+    (d = coefficients(B); TensOrtho{4, 2, T}((d[π[1]], d[π[2]], d[3], d[4]), ℱ))
 _ortho_on_frame(B::TensOrtho{4, 2, T, 5}, π, ℱ) where {T} =
-    (d = get_data(B); TensOrtho{4, 2, T}((d[π[1]], d[π[2]], π[1] == 1 ? d[3] : d[5], d[4], π[1] == 1 ? d[5] : d[3]), ℱ))
-_ortho_on_frame(B::TensOrtho{2, 2, T, 2}, π, ℱ) where {T} = (d = get_data(B); TensOrtho{2, 2, T}((d[π[1]], d[π[2]]), ℱ))
+    (d = coefficients(B); TensOrtho{4, 2, T}((d[π[1]], d[π[2]], π[1] == 1 ? d[3] : d[5], d[4], π[1] == 1 ? d[5] : d[3]), ℱ))
+_ortho_on_frame(B::TensOrtho{2, 2, T, 2}, π, ℱ) where {T} = (d = coefficients(B); TensOrtho{2, 2, T}((d[π[1]], d[π[2]]), ℱ))
 
 _ortho_general(t::TensOrtho{4, 2, <:Any, 5}) = t
-_ortho_general(t::TensOrtho{4, 2, T, 4}) where {T} = (d = get_data(t); TensOrtho{4, 2, T}((d..., d[3]), frame(t)))
+_ortho_general(t::TensOrtho{4, 2, T, 4}) where {T} = (d = coefficients(t); TensOrtho{4, 2, T}((d..., d[3]), frame(t)))
 
 # The Kelvin-Mandel matrix of the rotation of the frame, and that of a tensor
 # read entry by entry (see `_km_congruence` and `_km_by_entries` in space).
@@ -175,41 +175,41 @@ end
 # The 2×2 normal block inverted by its adjugate, the shear modulus as
 # `1/(4C₆₆)`, the Kelvin-Mandel entry being `2C₆₆`.
 function Base.inv(t::TensOrtho{4, 2, T, 4}) where {T}
-    C11, C22, C12, C66 = get_data(t)
+    C11, C22, C12, C66 = coefficients(t)
     inv_det = one(T) / (C11 * C22 - C12 * C12)
     return TensOrtho(C22 * inv_det, C11 * inv_det, -C12 * inv_det, inv(4 * C66), t.frame)
 end
 function Base.inv(t::TensOrtho{4, 2, T, 5}) where {T}
-    C11, C22, C12, C66, C21 = get_data(t)
+    C11, C22, C12, C66, C21 = coefficients(t)
     inv_det = one(T) / (C11 * C22 - C12 * C21)
     return TensOrtho(C22 * inv_det, C11 * inv_det, -C12 * inv_det, inv(4 * C66), -C21 * inv_det, t.frame)
 end
 
 @inline Base.transpose(A::TensOrtho{4, 2, <:Any, 4}) = A
 @inline function Base.transpose(A::TensOrtho{4, 2, <:Any, 5})
-    C11, C22, C12, C66, C21 = get_data(A)
+    C11, C22, C12, C66, C21 = coefficients(A)
     return _rebuild(A, (C11, C22, C21, C66, C12))
 end
 
 LinearAlgebra.issymmetric(::TensOrtho{4, 2, <:Any, 4}) = true
-LinearAlgebra.issymmetric(t::TensOrtho{4, 2, <:Any, 5}) = isequal(get_data(t)[3], get_data(t)[5])
+LinearAlgebra.issymmetric(t::TensOrtho{4, 2, <:Any, 5}) = isequal(coefficients(t)[3], coefficients(t)[5])
 
-isisotropic(t::TensOrtho{2, 2}) = ((a1, a2) = get_data(t); a1 == a2)
+isisotropic(t::TensOrtho{2, 2}) = ((a1, a2) = coefficients(t); a1 == a2)
 
 # ── Display ──────────────────────────────────────────────────────────────────
 
 function _show_ortho_terms(io::IO, A::TensOrtho{4, 2, <:Any, 4})
-    C11, C22, C12, C66 = get_data(A)
+    C11, C22, C12, C66 = coefficients(A)
     print(io, "(", C11, ") P₁⊗P₁ + (", C22, ") P₂⊗P₂ + (", C12, ")(P₁⊗P₂+P₂⊗P₁)")
     return print(io, "\n  + 2(", C66, ")(P₁⊠ˢP₂)")
 end
 function _show_ortho_terms(io::IO, A::TensOrtho{4, 2, <:Any, 5})
-    C11, C22, C12, C66, C21 = get_data(A)
+    C11, C22, C12, C66, C21 = coefficients(A)
     print(io, "(", C11, ") P₁⊗P₁ + (", C22, ") P₂⊗P₂ + (", C12, ") P₁⊗P₂ + (", C21, ") P₂⊗P₁")
     return print(io, "\n  + 2(", C66, ")(P₁⊠ˢP₂)")
 end
 function _show_ortho_terms(io::IO, A::TensOrtho{2, 2})
-    a1, a2 = get_data(A)
+    a1, a2 = coefficients(A)
     return print(io, "(", a1, ") P₁ + (", a2, ") P₂")
 end
 
@@ -233,11 +233,11 @@ end
 # `α𝕁 + β𝕂` is orthotropic on every frame: C₁₁ = C₂₂ = (α + β)/2,
 # C₁₂ = (α − β)/2, C₆₆ = β/2.
 function iso_to_ortho(A::TensISO{4, 2, T}, frame::OrthonormalBasis{2}) where {T}
-    α, β = get_data(A)
+    α, β = coefficients(A)
     return TensOrtho((α + β) / 2, (α + β) / 2, (α - β) / 2, β / 2, frame)
 end
 function iso_to_ortho(A::TensISO{2, 2}, frame::OrthonormalBasis{2})
-    λ = get_data(A)[1]
+    λ = coefficients(A)[1]
     return TensOrtho{2}(λ, λ, frame)
 end
 
@@ -319,13 +319,13 @@ See also [`plane_stress_stiffness`](@ref).
 """
 function plane_strain_stiffness(ℂ::TensOrtho{4, 3, T, 9}, k::Integer = 3) where {T}
     i, j = _plane_axes(k)
-    d = get_data(ℂ)
+    d = coefficients(ℂ)
     n(a, b) = _ortho_normal(d, a, b)
     return TensOrtho{4, 2, T}((n(i, i), n(j, j), n(i, j), d[6 + k]), CanonicalBasis{2, T}())
 end
 function plane_strain_stiffness(ℂ::TensOrtho{4, 3, T, 12}, k::Integer = 3) where {T}
     i, j = _plane_axes(k)
-    d = get_data(ℂ)
+    d = coefficients(ℂ)
     n(a, b) = _ortho_normal(d, a, b)
     return TensOrtho{4, 2, T}((n(i, i), n(j, j), n(i, j), d[6 + k], n(j, i)), CanonicalBasis{2, T}())
 end
@@ -355,14 +355,14 @@ axis, with Hill's moduli, the constants are
 """
 function plane_stress_stiffness(ℂ::TensOrtho{4, 3, T, 9}, k::Integer = 3) where {T}
     i, j = _plane_axes(k)
-    d = get_data(ℂ)
+    d = coefficients(ℂ)
     n(a, b) = _ortho_normal(d, a, b)
     c(a, b) = n(a, b) - n(a, k) * n(k, b) / n(k, k)
     return TensOrtho(c(i, i), c(j, j), c(i, j), d[6 + k], CanonicalBasis{2, T}())
 end
 function plane_stress_stiffness(ℂ::TensOrtho{4, 3, T, 12}, k::Integer = 3) where {T}
     i, j = _plane_axes(k)
-    d = get_data(ℂ)
+    d = coefficients(ℂ)
     n(a, b) = _ortho_normal(d, a, b)
     c(a, b) = n(a, b) - n(a, k) * n(k, b) / n(k, k)
     return TensOrtho(c(i, i), c(j, j), c(i, j), d[6 + k], c(j, i), CanonicalBasis{2, T}())

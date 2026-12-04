@@ -103,7 +103,7 @@ tens_W8(n) = TensTI{4}(
 walpole_coeffs(t::TensTI{4, T, 8}) where {T} =
     (t.data[1], t.data[2], t.data[3], t.data[4], t.data[5], t.data[6])
 
-walpole_coeffs(t::TensTI{4}, ::Val{5}) = get_data(_major_symmetric_five(t))
+walpole_coeffs(t::TensTI{4}, ::Val{5}) = coefficients(_major_symmetric_five(t))
 
 # The eight coefficients on the full axially invariant basis {W₁, …, W₈}: the
 # couplings ℓ₇ and ℓ₈ vanish for a tensor stored on five or six.
@@ -131,15 +131,15 @@ _lift_walpole_N8(A::TensTI{4, T, 6}) where {T} = TensTI{4, T, 8}(walpole_coeffs(
 
 @inline Base.transpose(A::Union{TensTI{2, <:Any, 2}, TensTI{4, <:Any, 5}}) = A
 @inline function Base.transpose(A::TensTI{4, <:Any, 6})
-    ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆ = get_data(A)
+    ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆ = coefficients(A)
     return _rebuild(A, (ℓ₁, ℓ₂, ℓ₄, ℓ₃, ℓ₅, ℓ₆))
 end
 @inline function Base.transpose(A::TensTI{4, <:Any, 8})
-    ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆, ℓ₇, ℓ₈ = get_data(A)
+    ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆, ℓ₇, ℓ₈ = coefficients(A)
     return _rebuild(A, (ℓ₁, ℓ₂, ℓ₄, ℓ₃, ℓ₅, ℓ₆, -ℓ₇, -ℓ₈))
 end
 @inline function Base.transpose(A::TensTI{2, <:Any, 3})
-    a, b, c = get_data(A)
+    a, b, c = coefficients(A)
     return _rebuild(A, (a, b, -c))
 end
 @inline Base.adjoint(A::TensTI) = transpose(conj(A))
@@ -150,7 +150,7 @@ _lift_ti2_N3(A::TensTI{2, T, 2}) where {T} =
     TensTI{2, T, 3}((A.data[1], A.data[2], zero(T)), axis(A))
 _lift_ti2_N3(A::TensTI{2, T, 3}) where {T} = A
 
-# ── get_array ────────────────────────────────────────────────────────────────
+# ── components ────────────────────────────────────────────────────────────────
 
 # `[n]ₓ`, the matrix of `p ↦ n × p`: the in-plane rotation generator of a TI
 # tensor about `n` (`transpose`-free, so a symbolic axis is not conjugated).
@@ -159,7 +159,7 @@ _lift_ti2_N3(A::TensTI{2, T, 3}) where {T} = A
     return @SMatrix [zero(T) -n₃ n₂; n₃ zero(T) -n₁; -n₂ n₁ zero(T)]
 end
 
-function get_array(t::TensTI{4, T, 8}) where {T}
+function components(t::TensTI{4, T, 8}) where {T}
     ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅, ℓ₆, ℓ₇, ℓ₈ = t.data
     n = t.n
     sq2 = sqrt(T(2))
@@ -194,7 +194,7 @@ function get_array(t::TensTI{4, T, 8}) where {T}
     return result
 end
 
-# Canonicalizes (i,j) and (k,l) before evaluating — mirrors `get_array`'s own
+# Canonicalizes (i,j) and (k,l) before evaluating — mirrors `components`'s own
 # canonical-fill-then-mirror strategy, so `getindex` matches it bit-for-bit
 # (the W7/W8 sums are not literally invariant to summation order under an
 # (i,j) or (k,l) swap, unlike the simple products in W1-W4).
@@ -220,7 +220,7 @@ function Base.getindex(t::TensTI{4, T, 8}, i::Integer, j::Integer, k::Integer, l
     return ℓ₁ * W1 + ℓ₂ * W2 + ℓ₃ * W3 + ℓ₄ * W4 + ℓ₅ * W5 + ℓ₆ * W6 + ℓ₇ * W7 + ℓ₈ * W8
 end
 
-function get_array(t::TensTI{2, T, 3}) where {T}
+function components(t::TensTI{2, T, 3}) where {T}
     a, b, c = t.data
     n = SVector(t.n)
     nn = n * transpose(n)
@@ -342,13 +342,13 @@ for OP in (:+, :-)
         return _coaxial_binary($OP, A, _lift_walpole_N8(iso_to_ti(B, axis(A))))
     end
     @eval function Base.$OP(A::TensISO{2, 3}, B::TensTI{2, <:Any, 3})
-        λ = get_data(A)[1]
-        a, b, c = get_data(B)
+        λ = coefficients(A)[1]
+        a, b, c = coefficients(B)
         return TensTI{2}($OP(λ, a), $OP(λ, b), $OP(zero(λ), c), axis(B))
     end
     @eval function Base.$OP(A::TensTI{2, <:Any, 3}, B::TensISO{2, 3})
-        a, b, c = get_data(A)
-        λ = get_data(B)[1]
+        a, b, c = coefficients(A)
+        λ = coefficients(B)[1]
         return TensTI{2}($OP(a, λ), $OP(b, λ), c, axis(A))
     end
 end
@@ -363,8 +363,8 @@ end
 
 function LinearAlgebra.dot(A::TensTI{2, <:Any, 3}, B::TensTI{2, <:Any, 3})
     axis(A) == axis(B) || return LinearAlgebra.dot(generic_tens(A), generic_tens(B))
-    a₁, b₁, c₁ = get_data(A)
-    a₂, b₂, c₂ = get_data(B)
+    a₁, b₁, c₁ = coefficients(A)
+    a₂, b₂, c₂ = coefficients(B)
     return TensTI{2}(a₁ * a₂ - c₁ * c₂, b₁ * b₂, a₁ * c₂ + c₁ * a₂, axis(A))
 end
 
@@ -374,13 +374,13 @@ LinearAlgebra.dot(A::TensTI{2, <:Any, 2}, B::TensTI{2, <:Any, 3}) =
     LinearAlgebra.dot(_lift_ti2_N3(A), B)
 
 function LinearAlgebra.dot(A::TensTI{2, <:Any, 3}, B::TensISO{2, 3})
-    a, b, c = get_data(A)
-    λ = get_data(B)[1]
+    a, b, c = coefficients(A)
+    λ = coefficients(B)[1]
     return TensTI{2}(a * λ, b * λ, c * λ, axis(A))
 end
 function LinearAlgebra.dot(A::TensISO{2, 3}, B::TensTI{2, <:Any, 3})
-    λ = get_data(A)[1]
-    a, b, c = get_data(B)
+    λ = coefficients(A)[1]
+    a, b, c = coefficients(B)
     return TensTI{2}(λ * a, λ * b, λ * c, axis(B))
 end
 
@@ -418,13 +418,13 @@ function pprint(A::TensTI{4, <:Any, 8})
 end
 
 function Base.show(io::IO, A::TensTI{2, <:Any, 3})
-    a, b, c = get_data(A)
+    a, b, c = coefficients(A)
     print(io, "(", a, ") nT + (", b, ") nₙ + (", c, ") w")
     return print(io, "\n  axis n = ", A.n)
 end
 
 function pprint(A::TensTI{2, <:Any, 3})
-    a, b, c = get_data(A)
+    a, b, c = coefficients(A)
     println("(", a, ") nT + (", b, ") nₙ + (", c, ") w")
     return println("  axis n = ", A.n)
 end

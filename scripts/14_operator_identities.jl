@@ -52,7 +52,7 @@ charts = [
 
 for (name, CS) in charts
     ortho = isorthonormal(normalized_basis(CS))
-    @printf "  %-16s dim %d   coords %-14s orthogonal: %s\n" name get_dim(CS) string(get_coords(CS)) ortho
+    @printf "  %-16s dim %d   coords %-14s orthogonal: %s\n" name dimension(CS) string(coordinates(CS)) ortho
 end
 
 # ## A helper
@@ -62,7 +62,7 @@ end
 
 zeroresidual(x::Number) = tsimplify(x)
 zeroresidual(x::AbstractArray) = tsimplify(maximum(abs, tsimplify.(x)))
-zeroresidual(t::AbstractTens) = zeroresidual(get_array(t))
+zeroresidual(t::AbstractTens) = zeroresidual(components(t))
 
 function check(label, chart, residual)
     r = zeroresidual(residual)
@@ -86,13 +86,13 @@ end
 
 println("\n── scalar identities ──")
 for (name, CS) in charts
-    q = get_coords(CS)
+    q = coordinates(CS)
     f = SymFunction("f", real = true)(q...)
     g = SymFunction("g", real = true)(q...)
 
     check("∇²f = divergence(grad f)", name, laplacian(f, CS) - divergence(grad(f, CS), CS))
     check("∇²f = tr(hess f)", name, laplacian(f, CS) - tr(hess(f, CS)))
-    H = canonical_components(hess(f, CS))       # not `get_array`: mixed variances in a skew basis
+    H = canonical_components(hess(f, CS))       # not `components`: mixed variances in a skew basis
     check("hess f symmetric", name, H - transpose(H))
     check("grad(fg) = f grad g + g grad f", name, grad(f * g, CS) - (f * grad(g, CS) + g * grad(f, CS)))
     check("∇²(fg) = f∇²g + 2∇f·∇g + g∇²f", name,
@@ -116,10 +116,10 @@ end
 
 println("\n── vector identities ──")
 for (name, CS) in charts
-    d = get_dim(CS)
-    q = get_coords(CS)
+    d = dimension(CS)
+    q = coordinates(CS)
     f = SymFunction("f", real = true)(q...)
-    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:d)
+    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:d)
     𝟏 = tens_Id2(Val(d), Val(Sym))
 
     check("divergence(f𝐯) = grad f ⋅ 𝐯 + f divergence 𝐯", name,
@@ -142,10 +142,10 @@ end
 
 println("\n── Leibniz rule for ∂ ──")
 for (name, CS) in charts
-    d = get_dim(CS)
-    q = get_coords(CS)
-    𝐚 = sum(SymFunction("a$i", real = true)(q...) * unitvec(CS, i) for i in 1:d)
-    𝐛 = sum(SymFunction("b$i", real = true)(q...) * unitvec(CS, i) for i in 1:d)
+    d = dimension(CS)
+    q = coordinates(CS)
+    𝐚 = sum(SymFunction("a$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:d)
+    𝐛 = sum(SymFunction("b$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:d)
     i = 1
 
     check("∂(𝐚⊗𝐛) = ∂𝐚⊗𝐛 + 𝐚⊗∂𝐛", name,
@@ -173,13 +173,13 @@ end
 
 println("\n── order-2 fields ──")
 for (name, CS) in charts
-    d = get_dim(CS)
-    q = get_coords(CS)
+    d = dimension(CS)
+    q = coordinates(CS)
     𝟏 = tens_Id2(Val(d), Val(Sym))
-    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:d)
+    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:d)
     𝛔 = sum(
         SymFunction("s$(min(i, j))$(max(i, j))", real = true)(q...) *
-            unitvec(CS, i) ⊗ˢ unitvec(CS, j) for i in 1:d, j in 1:d
+            unit_vectors(CS, i) ⊗ˢ unit_vectors(CS, j) for i in 1:d, j in 1:d
     )
 
     check("∂𝟏 = 0  (metric compatibility)", name, ∂(𝟏, 1, CS))
@@ -219,13 +219,13 @@ charts3 = [
 # On the skew chart the normalized basis carries ``\sqrt{(4v^2+1)^2}``, which
 # SymPy reduces only once the expression is factored:
 
-factored(t::AbstractTens) = factor.(get_array(t))
+factored(t::AbstractTens) = factor.(components(t))
 
 println("\n── the curl ──")
 for (name, CS) in charts3
-    q = get_coords(CS)
+    q = coordinates(CS)
     f = SymFunction("f", real = true)(q...)
-    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
+    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:3)
     ε = Tens(levi_civita(Sym))
 
     check("curl(grad f) = 0", name, curl(grad(f, CS), CS))
@@ -264,9 +264,9 @@ factored(x::Number) = factor(x)
 
 println("\n── products of two fields ──")
 for (name, CS) in charts3
-    q = get_coords(CS)
-    𝐮 = sum(SymFunction("u$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
-    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
+    q = coordinates(CS)
+    𝐮 = sum(SymFunction("u$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:3)
+    𝐯 = sum(SymFunction("v$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:3)
 
     check("div(𝐮×𝐯) = 𝐯⋅curl 𝐮 − 𝐮⋅curl 𝐯", name,
         factored(divergence(𝐮 × 𝐯, CS) - (𝐯 ⋅ curl(𝐮, CS) - 𝐮 ⋅ curl(𝐯, CS))))
@@ -297,7 +297,7 @@ harmonics = [
     "non-orthogonal" => (charts[4][2], (q -> (q[1] + q[2]^2)^2 - q[2]^2)),
 ]
 for (name, (CS, f)) in harmonics
-    check("∇²(harmonic) = 0", name, laplacian(f(get_coords(CS)), CS))
+    check("∇²(harmonic) = 0", name, laplacian(f(coordinates(CS)), CS))
 end
 
 # ## The spheroidal chart
@@ -308,7 +308,7 @@ end
 # symbols is correct.
 
 Spheroidal = coorsys_spheroidal()
-ϕs, ps, qs = get_coords(Spheroidal)
+ϕs, ps, qs = coordinates(Spheroidal)
 P = sympy.assoc_legendre
 
 println("\n── spheroidal harmonics ──")

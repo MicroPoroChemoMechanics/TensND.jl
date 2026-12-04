@@ -64,20 +64,18 @@ julia> factor.(components(TT, ℬ, (:cont,:cov)))
   (t12 + t13 + t22 + t23 - t32 - t33)/2      (t11 + t12 + t21 + t22 - t31 - t32)/2
 ```
 """
-components(t::AbstractTens) = get_array(t)
-
-components(t::TensOrthonormal, ::NTuple) = get_array(t)
+components(t::TensOrthonormal, ::NTuple) = components(t)
 
 function components(
         t::TensOrthogonal{order, dim, T},
         var::NTuple{order, Symbol},
     ) where {order, dim, T}
-    if isequal(var, get_var(t))
-        return get_array(t)
+    if isequal(var, variance(t))
+        return components(t)
     else
-        m = Array(get_array(t))
-        ℬ = get_basis(t)
-        g_or_G = ntuple(i -> isequal(get_var(t, i), var[i]) ? I : metric(ℬ, var[i]), order)
+        m = Array(components(t))
+        ℬ = basis(t)
+        g_or_G = ntuple(i -> isequal(variance(t, i), var[i]) ? I : metric(ℬ, var[i]), order)
         for ind in CartesianIndices(m)
             m[ind] *= prod(ntuple(i -> g_or_G[i][ind[i], ind[i]], Val(order)))
         end
@@ -91,7 +89,7 @@ for B in (AbstractBasis, OrthogonalBasis, OrthonormalBasis)
             ℬ::$B{dim},
             var::NTuple{order, Symbol},
         ) where {order, dim, T}
-        if isequal(ℬ, get_basis(t))
+        if isequal(ℬ, basis(t))
             return components(t, var)
         else
             return components(TensOrthonormal(t), ℬ, var)
@@ -119,14 +117,14 @@ _entry_type(::CanonicalBasis) = Union{}
 _entry_type(::AbstractBasis{dim, T}) where {dim, T} = T
 
 function components(t::Tens{order, dim, T}, var::NTuple{order, Symbol}) where {order, dim, T}
-    if isequal(var, get_var(t))
-        return get_array(t)
+    if isequal(var, variance(t))
+        return components(t)
     else
-        Tc = _components_eltype(T, get_basis(t))
-        m = _narrow_eltype(Tc, Array(get_array(t)))
+        Tc = _components_eltype(T, basis(t))
+        m = _narrow_eltype(Tc, Array(components(t)))
         for i in 1:order
-            if !isequal(get_var(t, i), var[i])
-                m = _narrow_eltype(Tc, _contract_index(m, metric(get_basis(t), var[i]), i))
+            if !isequal(variance(t, i), var[i])
+                m = _narrow_eltype(Tc, _contract_index(m, metric(basis(t), var[i]), i))
             end
         end
         return m
@@ -138,17 +136,17 @@ function components(
         ℬ::AbstractBasis{dim},
         var::NTuple{order, Symbol},
     ) where {order, dim, T}
-    if isequal(ℬ, get_basis(t))
+    if isequal(ℬ, basis(t))
         return components(t, var)
     else
-        Tc = _components_eltype(T, get_basis(t), ℬ)
-        m = _narrow_eltype(Tc, Array(get_array(t)))
+        Tc = _components_eltype(T, basis(t), ℬ)
+        m = _narrow_eltype(Tc, Array(components(t)))
         for i in 1:order
             # The matrix of the change for this index, from the variance it has
             # to the one asked: computed here rather than stored in a
             # `Dict{…, AbstractMatrix}`, whose abstract values every use read
             # at run time.
-            c = transpose(vecbasis(get_basis(t), invvar(get_var(t, i)))) * vecbasis(ℬ, var[i])
+            c = transpose(basis_vectors(basis(t), invvar(variance(t, i)))) * basis_vectors(ℬ, var[i])
             if c ≠ 1I
                 m = _narrow_eltype(Tc, _contract_index(m, c, i))
             end
@@ -170,7 +168,7 @@ function components(
 end
 
 components(t::AbstractTens{order, dim, T}, ℬ::AbstractBasis{dim}) where {order, dim, T} =
-    components(t, ℬ, get_var(t))
+    components(t, ℬ, variance(t))
 
 components(t::AbstractTens{order, dim, T}, ℬ::OrthonormalBasis{dim}) where {order, dim, T} =
     components(t, ℬ, ntuple(_ -> :cont, Val(order)))
@@ -179,8 +177,8 @@ function components(
         t::TensOrthonormal{order, dim, T},
         ℬ::OrthonormalBasis{dim},
     ) where {order, dim, T}
-    isequal(ℬ, get_basis(t)) && return get_array(t)
-    return _as_array(_components_in_orthonormal(get_array(t), t, ℬ))
+    isequal(ℬ, basis(t)) && return components(t)
+    return _as_array(_components_in_orthonormal(components(t), t, ℬ))
 end
 
 # The components of `t` in another orthonormal basis ℬ. With `R` the transpose
@@ -194,15 +192,15 @@ function _components_in_orthonormal(
         t::TensOrthonormal{order, dim, T},
         ℬ::OrthonormalBasis{dim},
     ) where {order, dim, T}
-    Tc = _components_eltype(T, get_basis(t), ℬ)
-    bb = transpose(vecbasis(get_basis(t))) * vecbasis(ℬ)
+    Tc = _components_eltype(T, basis(t), ℬ)
+    bb = transpose(basis_vectors(basis(t))) * basis_vectors(ℬ)
     return _rotate_components(x, Tensor{2, dim, Tc}(transpose(bb)))
 end
 function _components_in_orthonormal(
         x::AbstractArray, t::TensOrthonormal{order, dim, T}, ℬ::OrthonormalBasis{dim}
     ) where {order, dim, T}
-    bb = transpose(vecbasis(get_basis(t))) * vecbasis(ℬ)
-    Tc = _components_eltype(T, get_basis(t), ℬ)
+    bb = transpose(basis_vectors(basis(t))) * basis_vectors(ℬ)
+    Tc = _components_eltype(T, basis(t), ℬ)
     m = _narrow_eltype(Tc, Array(x))
     if bb ≠ 1I
         for i in 1:order
@@ -226,8 +224,8 @@ _as_array(x::AbstractArray) = x
 # The same change, kept in its Tensors.jl form: the type of the new tensor is
 # then that of its storage, known at compile time.
 function express(t::TensOrthonormal{order, dim}, ℬ::OrthonormalBasis{dim}) where {order, dim}
-    isequal(ℬ, get_basis(t)) && return t
-    return Tens(_components_in_orthonormal(get_array(t), t, ℬ), ℬ)
+    isequal(ℬ, basis(t)) && return t
+    return Tens(_components_in_orthonormal(components(t), t, ℬ), ℬ)
 end
 # Covariant and contravariant components coincide in an orthonormal basis.
 express(t::TensOrthonormal{order, dim}, ℬ::OrthonormalBasis{dim}, ::NTuple{order, Symbol}) where {order, dim} =
@@ -247,9 +245,9 @@ The components of `t` in the canonical basis, with its variances: the array
 tensor itself, re-expressed in that basis, is [`canonical`](@ref)`(t)`.
 """
 canonical_components(t::AbstractTens) =
-    components(t, CanonicalBasis{get_dim(t), eltype(t)}(), get_var(t))
+    components(t, CanonicalBasis{dimension(t), eltype(t)}(), variance(t))
 
-canonical_components(t::TensOrthonormal) = components(t, CanonicalBasis{get_dim(t), eltype(t)}())
+canonical_components(t::TensOrthonormal) = components(t, CanonicalBasis{dimension(t), eltype(t)}())
 
 """
     express(t::AbstractTens{order,dim,T},ℬ::AbstractBasis{dim},var::NTuple{order,Symbol})
@@ -296,26 +294,26 @@ Tens{1, 3, Sym{PythonCall.Py}, Vec{3, Sym{PythonCall.Py}}, Basis{3, Sym}}
 ```
 """
 function express(t::AbstractTens, ℬ::AbstractBasis, newvar::NTuple)
-    if isequal(ℬ, get_basis(t)) && isequal(newvar, get_var(t))
+    if isequal(ℬ, basis(t)) && isequal(newvar, variance(t))
         return t
     else
-        return Tens(_kept_symmetric(get_array(t), components(t, ℬ, newvar), newvar), ℬ, newvar)
+        return Tens(_kept_symmetric(components(t), components(t, ℬ, newvar), newvar), ℬ, newvar)
     end
 end
 
 function express(t::AbstractTens, newbasis::AbstractBasis)
-    if isequal(newbasis, get_basis(t))
+    if isequal(newbasis, basis(t))
         return t
     else
-        return Tens(_kept_symmetric(get_array(t), components(t, newbasis, get_var(t)), get_var(t)), newbasis, get_var(t))
+        return Tens(_kept_symmetric(components(t), components(t, newbasis, variance(t)), variance(t)), newbasis, variance(t))
     end
 end
 
 function express(t::AbstractTens, newvar::NTuple)
-    if isequal(newvar, get_var(t))
+    if isequal(newvar, variance(t))
         return t
     else
-        return Tens(_kept_symmetric(get_array(t), components(t, get_basis(t), newvar), newvar), get_basis(t), newvar)
+        return Tens(_kept_symmetric(components(t), components(t, basis(t), newvar), newvar), basis(t), newvar)
     end
 end
 
@@ -367,20 +365,20 @@ TensND.TensCanonical{1, 3, Sym{PythonCall.Py}, Vec{3, Sym{PythonCall.Py}}}
  ⋅  ⋅  1
 ```
 """
-canonical(t::AbstractTens) = express(t, CanonicalBasis{get_dim(t), eltype(t)}())
+canonical(t::AbstractTens) = express(t, CanonicalBasis{dimension(t), eltype(t)}())
 
 
 for OP in (:(tsimplify), :(tfactor), :(tsubs), :(ttrigsimp), :(texpand_trig), :(tlimit))
     @eval $OP(t::Tensors.AllTensors{dim, T}, args...; kwargs...) where {dim, T <: Sym} =
         Tensors.get_base(typeof(t))($OP.(Tensors.get_data(t), args...; kwargs...))
     @eval $OP(t::AbstractTens{order, dim, T}, args...; kwargs...) where {order, dim, T <: Sym} =
-        Tens($OP(get_array(t), args...; kwargs...), $OP(get_basis(t), args...; kwargs...), get_var(t))
+        Tens($OP(components(t), args...; kwargs...), $OP(basis(t), args...; kwargs...), variance(t))
 end
 for OP in (:(tdiff),)
     @eval $OP(t::Tensors.AllTensors{dim, T}, args...; kwargs...) where {dim, T <: Sym} =
         Tensors.get_base(typeof(t))($OP.(Tensors.get_data(t), args...; kwargs...))
     @eval $OP(t::AbstractTens{order, dim, T}, args...; kwargs...) where {order, dim, T <: Sym} =
-        Tens($OP(get_array(t), args...; kwargs...), get_basis(t), get_var(t))
+        Tens($OP(components(t), args...; kwargs...), basis(t), variance(t))
 end
 """
     diff_with_basis(t::AbstractTens, args...; kwargs...)
@@ -394,23 +392,23 @@ depends on the differentiation variable — as a rotated or curvilinear frame do
 classic way to lose the Christoffel terms.
 """
 diff_with_basis(t::AbstractTens{order, dim, T}, args...; kwargs...) where {order, dim, T <: Sym} =
-    express(Tens(diff(canonical_components(t), args...; kwargs...)), get_basis(t), get_var(t))
+    express(Tens(diff(canonical_components(t), args...; kwargs...)), basis(t), variance(t))
 
 
 for OP in (:(tsimplify), :(tsubs))
     @eval $OP(t::Tensors.AllTensors{dim, Num}, args...; kwargs...) where {dim} =
         Tensors.get_base(typeof(t))($OP.(Tensors.get_data(t), args...; kwargs...))
     @eval $OP(t::AbstractTens{order, dim, Num}, args...; kwargs...) where {order, dim} =
-        Tens($OP(get_array(t), args...; kwargs...), $OP(get_basis(t), args...; kwargs...), get_var(t))
+        Tens($OP(components(t), args...; kwargs...), $OP(basis(t), args...; kwargs...), variance(t))
 end
 for OP in (:(tdiff),)
     @eval $OP(t::Tensors.AllTensors{dim, Num}, args...; kwargs...) where {dim} =
         Tensors.get_base(typeof(t))($OP.(Tensors.get_data(t), args...; kwargs...))
     @eval $OP(t::AbstractTens{order, dim, Num}, args...; kwargs...) where {order, dim} =
-        Tens($OP(get_array(t), args...; kwargs...), get_basis(t), get_var(t))
+        Tens($OP(components(t), args...; kwargs...), basis(t), variance(t))
 end
 diff_with_basis(t::AbstractTens{order, dim, Num}, args...; kwargs...) where {order, dim} =
-    express(Tens(diff(canonical_components(t), args...; kwargs...)), get_basis(t), get_var(t))
+    express(Tens(diff(canonical_components(t), args...; kwargs...)), basis(t), variance(t))
 
 
 # ── The common basis of two operands, and equality ───────────────────────────
@@ -437,7 +435,7 @@ function same_basis(
         t1::AbstractTens{order1, dim},
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
-    ℬ = choose_best_basis(get_basis(t1), get_basis(t2))
+    ℬ = choose_best_basis(basis(t1), basis(t2))
     return express(t1, ℬ), express(t2, ℬ)
 end
 
@@ -452,8 +450,8 @@ function same_basis_same_var(
         t1::AbstractTens{order1, dim},
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
-    ℬ = choose_best_basis(get_basis(t1), get_basis(t2))
-    return express(t1, ℬ, get_var(t1)), express(t2, ℬ, get_var(t1))
+    ℬ = choose_best_basis(basis(t1), basis(t2))
+    return express(t1, ℬ, variance(t1)), express(t2, ℬ, variance(t1))
 end
 
 
@@ -468,20 +466,20 @@ for OP in (:(==), :(!=))
             t2::AbstractTens{order, dim},
         ) where {order, dim}
         nt1, nt2 = same_basis_same_var(t1, t2)
-        return $OP(get_array(nt1), get_array(nt2))
+        return $OP(components(nt1), components(nt2))
     end
 end
 
 Base.isequal(t1::AbstractTens, t2::AbstractTens) =
-    isequal(_var_key(t1), _var_key(t2)) && isequal(get_basis(t1), get_basis(t2)) &&
-    isequal(get_array(t1), get_array(t2))
+    isequal(_var_key(t1), _var_key(t2)) && isequal(basis(t1), basis(t2)) &&
+    isequal(components(t1), components(t2))
 
 Base.hash(t::AbstractTens, h::UInt) =
-    hash(get_array(t), hash(get_basis(t), hash(_var_key(t), hash(0x5d3c2b7e1a4f6089, h))))
+    hash(components(t), hash(basis(t), hash(_var_key(t), hash(0x5d3c2b7e1a4f6089, h))))
 
 # In an orthonormal basis covariant and contravariant components coincide: the
 # variances are then no part of what the tensor is.
-_var_key(t::AbstractTens) = _var_key(get_basis(t), get_var(t))
+_var_key(t::AbstractTens) = _var_key(basis(t), variance(t))
 _var_key(::OrthonormalBasis, var) = nothing
 _var_key(::AbstractBasis, var) = var
 

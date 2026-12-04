@@ -6,47 +6,47 @@ for OP in (:+, :-)
             t2::AbstractTens{order, dim},
         ) where {order, dim}
         nt1, nt2 = same_basis_same_var(t1, t2)
-        return Tens($OP(get_array(nt1), get_array(nt2)), get_basis(nt1), get_var(nt1))
+        return Tens($OP(components(nt1), components(nt2)), basis(nt1), variance(nt1))
     end
     @eval @inline function Base.$OP(
             t1::AllTensOrthogonal{order, dim, T},
             t2::UniformScaling{T},
         ) where {order, dim, T <: Sym}
         nt1 = TensOrthonormal(t1)
-        return Tens($OP(get_array(nt1), t2), get_basis(nt1), get_var(nt1))
+        return Tens($OP(components(nt1), t2), basis(nt1), variance(nt1))
     end
     @eval @inline function Base.$OP(
             t1::UniformScaling{T},
             t2::AllTensOrthogonal{order, dim, T},
         ) where {order, dim, T <: Sym}
         nt2 = TensOrthonormal(t2)
-        return Tens($OP(t1, get_array(nt2)), get_basis(nt2), get_var(nt2))
+        return Tens($OP(t1, components(nt2)), basis(nt2), variance(nt2))
     end
 end
 
 # `-` rather than `.-`: on a Tensors.jl array the broadcast returns a plain
 # `Array`, whose symmetries the constructor would check back over every
 # component; the negation keeps the storage, as `*` and `/` below do.
-@inline Base.:-(t::AbstractTens) = Tens(-get_array(t), get_basis(t), get_var(t))
-@inline Base.:*(α::Number, t::AbstractTens) = Tens(α * get_array(t), get_basis(t), get_var(t))
-@inline Base.:*(t::AbstractTens, α::Number) = Tens(α * get_array(t), get_basis(t), get_var(t))
-@inline Base.:/(t::AbstractTens, α::Number) = Tens(get_array(t) / α, get_basis(t), get_var(t))
+@inline Base.:-(t::AbstractTens) = Tens(-components(t), basis(t), variance(t))
+@inline Base.:*(α::Number, t::AbstractTens) = Tens(α * components(t), basis(t), variance(t))
+@inline Base.:*(t::AbstractTens, α::Number) = Tens(α * components(t), basis(t), variance(t))
+@inline Base.:/(t::AbstractTens, α::Number) = Tens(components(t) / α, basis(t), variance(t))
 # The same tie with Symbolics as for the structured tensors
 # (`structured_tens_ops.jl`); the components are divided elementwise, since a
 # real array divided by a `Num` would otherwise go to Symbolics' own method.
 @inline Base.:/(t::AbstractTens{order, dim, <:Real}, α::Symbolics.Num) where {order, dim} =
-    Tens(get_array(t) ./ α, get_basis(t), get_var(t))
+    Tens(components(t) ./ α, basis(t), variance(t))
 
 @inline Base.inv(t::AbstractTens{2}) =
-    Tens(inv(get_array(t)), get_basis(t), (invvar(get_var(t, 2)), invvar(get_var(t, 1))))
+    Tens(inv(components(t)), basis(t), (invvar(variance(t, 2)), invvar(variance(t, 1))))
 @inline Base.inv(t::AbstractTens{4}) = Tens(
-    _inv_array(get_array(t)),
-    get_basis(t),
+    _inv_array(components(t)),
+    basis(t),
     (
-        invvar(get_var(t, 3)),
-        invvar(get_var(t, 4)),
-        invvar(get_var(t, 1)),
-        invvar(get_var(t, 2)),
+        invvar(variance(t, 3)),
+        invvar(variance(t, 4)),
+        invvar(variance(t, 1)),
+        invvar(variance(t, 2)),
     ),
 )
 
@@ -113,9 +113,9 @@ function Tensors.otimes(
         return otimes(t1)
     else
         nt1, nt2 = same_basis(t1, t2)
-        data = otimes(get_array(nt1), get_array(nt2))
-        var = (get_var(nt1)..., get_var(nt2)...)
-        return Tens(data, get_basis(nt1), var)
+        data = otimes(components(nt1), components(nt2))
+        var = (variance(nt1)..., variance(nt2)...)
+        return Tens(data, basis(nt1), var)
     end
 end
 
@@ -127,8 +127,8 @@ function Tensors.otimes(
         return otimes(t1)
     else
         nt1, nt2 = same_basis(t1, t2)
-        data = otimes(get_array(nt1), get_array(nt2))
-        return Tens(data, get_basis(nt1))
+        data = otimes(components(nt1), components(nt2))
+        return Tens(data, basis(nt1))
     end
 end
 
@@ -140,10 +140,10 @@ _self_otimes(a::SymmetricTensor{2}) = otimes(a)
 _self_otimes(a::AbstractArray) = otimes(a, a)
 
 Tensors.otimes(v::AbstractTens{1, dim}) where {dim} =
-    Tens(_self_otimes(get_array(v)), get_basis(v), (get_var(v)..., get_var(v)...))
+    Tens(_self_otimes(components(v)), basis(v), (variance(v)..., variance(v)...))
 
 Tensors.otimes(v::TensOrthonormal{1, dim}) where {dim} =
-    Tens(_self_otimes(get_array(v)), get_basis(v))
+    Tens(_self_otimes(components(v)), basis(v))
 
 @inline function Tensors.otimes(S::SymmetricTensor{2, dim}) where {dim}
     return SymmetricTensor{4, dim}(
@@ -154,10 +154,10 @@ Tensors.otimes(v::TensOrthonormal{1, dim}) where {dim} =
 end
 
 Tensors.otimes(t::AbstractTens{2, dim}) where {dim} =
-    Tens(_self_otimes(get_array(t)), get_basis(t), (get_var(t)..., get_var(t)...))
+    Tens(_self_otimes(components(t)), basis(t), (variance(t)..., variance(t)...))
 
 Tensors.otimes(t::TensOrthonormal{2, dim}) where {dim} =
-    Tens(_self_otimes(get_array(t)), get_basis(t))
+    Tens(_self_otimes(components(t)), basis(t))
 
 
 scontract(t1::AbstractArray, t2::AbstractArray) = _contract_trailing(t1, t2, Val(1))
@@ -215,11 +215,11 @@ function LinearAlgebra.dot(
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    var = (invvar(get_var(nt1)[end]), get_var(nt2)[(begin + 1):end]...)
-    nt2 = express(nt2, get_basis(nt2), var)
-    data = scontract(get_array(nt1), get_array(nt2))
-    var = (get_var(nt1)[begin:(end - 1)]..., get_var(nt2)[(begin + 1):end]...)
-    return Tens(data, get_basis(nt1), var)
+    var = (invvar(variance(nt1)[end]), variance(nt2)[(begin + 1):end]...)
+    nt2 = express(nt2, basis(nt2), var)
+    data = scontract(components(nt1), components(nt2))
+    var = (variance(nt1)[begin:(end - 1)]..., variance(nt2)[(begin + 1):end]...)
+    return Tens(data, basis(nt1), var)
 end
 
 function LinearAlgebra.dot(
@@ -227,15 +227,15 @@ function LinearAlgebra.dot(
         t2::TensOrthonormal{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = scontract(get_array(nt1), get_array(nt2))
-    return Tens(data, get_basis(nt1))
+    data = scontract(components(nt1), components(nt2))
+    return Tens(data, basis(nt1))
 end
 
 function LinearAlgebra.dot(t1::AbstractTens{1, dim}, t2::AbstractTens{1, dim}) where {dim}
     nt1, nt2 = same_basis(t1, t2)
-    var = (invvar(get_var(nt1)[end]), get_var(nt2)[(begin + 1):end]...)
-    nt2 = express(nt2, get_basis(nt2), var)
-    return scontract(get_array(nt1), get_array(nt2))
+    var = (invvar(variance(nt1)[end]), variance(nt2)[(begin + 1):end]...)
+    nt2 = express(nt2, basis(nt2), var)
+    return scontract(components(nt1), components(nt2))
 end
 
 function LinearAlgebra.dot(
@@ -243,12 +243,12 @@ function LinearAlgebra.dot(
         t2::TensOrthonormal{1, dim},
     ) where {dim}
     nt1, nt2 = same_basis(t1, t2)
-    return scontract(get_array(nt1), get_array(nt2))
+    return scontract(components(nt1), components(nt2))
 end
 
-LinearAlgebra.dot(v::TensOrthonormal{1, dim}) where {dim} = dot(get_array(v))
+LinearAlgebra.dot(v::TensOrthonormal{1, dim}) where {dim} = dot(components(v))
 
-LinearAlgebra.dot(t::TensOrthonormal{2, dim}) where {dim} = dot(get_array(t))
+LinearAlgebra.dot(t::TensOrthonormal{2, dim}) where {dim} = dot(components(t))
 
 """
     norm(t::AbstractTens)
@@ -308,7 +308,7 @@ function Base.isapprox(
         t1::AbstractTens{order, dim}, t2::AbstractTens{order, dim}; kwargs...
     ) where {order, dim}
     a, b = same_basis_same_var(t1, t2)
-    return isapprox(get_array(a), get_array(b); kwargs...)
+    return isapprox(components(a), components(b); kwargs...)
 end
 
 """
@@ -317,32 +317,32 @@ end
 Calculate the tensor obtained after contraction with respect to the indices `i` and `j`
 """
 function contract(t::AbstractTens{order, dim}, i::Integer, j::Integer) where {order, dim}
-    var = ntuple(k -> k == j ? invvar(get_var(t, i)) : get_var(t, k), order)
-    nt = express(t, get_basis(t), var)
-    data = contract(get_array(nt), i, j)
+    var = ntuple(k -> k == j ? invvar(variance(t, i)) : variance(t, k), order)
+    nt = express(t, basis(t), var)
+    data = contract(components(nt), i, j)
     m = min(i, j)
     M = max(i, j)
-    # `get_var(nt)` once, and the two contracted slots dropped by a predicate
+    # `variance(nt)` once, and the two contracted slots dropped by a predicate
     # rather than by splatting three ranges: the ranges are not compile-time
     # constants, so each `...` built a tuple of unknown length and the result
     # was type-unstable — `ntuple` with `Val(order - 2)` gives the compiler the
     # length it needs.
-    v = get_var(nt)
+    v = variance(nt)
     var = ntuple(k -> v[k < m ? k : (k < M - 1 ? k + 1 : k + 2)], Val(order - 2))
-    return Tens(data, get_basis(nt), var)
+    return Tens(data, basis(nt), var)
 end
 
 function contract(t::AbstractTens{2, dim}, i::Integer, j::Integer) where {dim}
-    var = ntuple(k -> k == j ? invvar(get_var(t, i)) : get_var(t, k), 2)
-    nt = express(t, get_basis(t), var)
-    return contract(get_array(nt), i, j)
+    var = ntuple(k -> k == j ? invvar(variance(t, i)) : variance(t, k), 2)
+    nt = express(t, basis(t), var)
+    return contract(components(nt), i, j)
 end
 
 contract(t::TensOrthonormal{order, dim}, i::Integer, j::Integer) where {order, dim} =
-    Tens(contract(get_array(t), i, j), get_basis(t))
+    Tens(contract(components(t), i, j), basis(t))
 
 contract(t::TensOrthonormal{2, dim}, i::Integer, j::Integer) where {dim} =
-    contract(get_array(t), i, j)
+    contract(components(t), i, j)
 
 LinearAlgebra.tr(t::AbstractTens{2}) = contract(t, 1, 2)
 
@@ -379,11 +379,11 @@ function Tensors.dcontract(
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    var = (invvar(get_var(nt1)[end - 1]), invvar(get_var(nt1)[end]), get_var(nt2)[(begin + 2):end]...)
-    nt2 = express(nt2, get_basis(nt2), var)
-    data = Tensors.dcontract(get_array(nt1), get_array(nt2))
-    var = (get_var(nt1)[begin:(end - 2)]..., get_var(nt2)[(begin + 2):end]...)
-    return Tens(data, get_basis(nt1), var)
+    var = (invvar(variance(nt1)[end - 1]), invvar(variance(nt1)[end]), variance(nt2)[(begin + 2):end]...)
+    nt2 = express(nt2, basis(nt2), var)
+    data = Tensors.dcontract(components(nt1), components(nt2))
+    var = (variance(nt1)[begin:(end - 2)]..., variance(nt2)[(begin + 2):end]...)
+    return Tens(data, basis(nt1), var)
 end
 
 function Tensors.dcontract(
@@ -391,8 +391,8 @@ function Tensors.dcontract(
         t2::TensOrthonormal{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = Tensors.dcontract(get_array(nt1), get_array(nt2))
-    return Tens(data, get_basis(nt1))
+    data = Tensors.dcontract(components(nt1), components(nt2))
+    return Tens(data, basis(nt1))
 end
 
 """
@@ -426,13 +426,13 @@ function Tensors.dotdot(
         v2::AbstractTens{order2, dim},
     ) where {order1, orderS, order2, dim}
     nS, nv1, nv2 = _same_basis3(S, v1, v2)
-    var = (invvar(get_var(nS)[begin]),)
-    nv1 = express(nv1, get_basis(nv1), var)
-    var = (invvar(get_var(nS)[end]),)
-    nv2 = express(nv2, get_basis(nv2), var)
-    data = dotdot(get_array(nv1), get_array(nS), get_array(nv2))
-    var = (get_var(nS)[begin + 1], get_var(nS)[end - 1])
-    return Tens(data, get_basis(nS), var)
+    var = (invvar(variance(nS)[begin]),)
+    nv1 = express(nv1, basis(nv1), var)
+    var = (invvar(variance(nS)[end]),)
+    nv2 = express(nv2, basis(nv2), var)
+    data = dotdot(components(nv1), components(nS), components(nv2))
+    var = (variance(nS)[begin + 1], variance(nS)[end - 1])
+    return Tens(data, basis(nS), var)
 end
 
 function Tensors.dotdot(
@@ -441,18 +441,18 @@ function Tensors.dotdot(
         v2::TensOrthonormal{order2, dim},
     ) where {order1, orderS, order2, dim}
     nS, nv1, nv2 = _same_basis3(S, v1, v2)
-    data = dotdot(get_array(nv1), get_array(nS), get_array(nv2))
-    return Tens(data, get_basis(nS))
+    data = dotdot(components(nv1), components(nS), components(nv2))
+    return Tens(data, basis(nS))
 end
 
 # The three operands in one basis. Two calls to `same_basis(S, ⋅)` could each
 # move `S` to another basis, leaving `v1` in the first and `S` in the second.
-# `get_array` rather than `.data`: the data of a structured tensor is its
+# `components` rather than `.data`: the data of a structured tensor is its
 # coefficient tuple, not its components.
 function _same_basis3(S::AbstractTens, v1::AbstractTens, v2::AbstractTens)
     nS, nv1 = same_basis(S, v1)
     nS, nv2 = same_basis(nS, v2)
-    return nS, express(nv1, get_basis(nS)), nv2
+    return nS, express(nv1, basis(nS)), nv2
 end
 
 """
@@ -485,16 +485,16 @@ function qcontract(
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
     var = (
-        invvar(get_var(nt1)[end - 3]),
-        invvar(get_var(nt1)[end - 2]),
-        invvar(get_var(nt1)[end - 1]),
-        invvar(get_var(nt1)[end]),
-        get_var(nt2)[(begin + 4):end]...,
+        invvar(variance(nt1)[end - 3]),
+        invvar(variance(nt1)[end - 2]),
+        invvar(variance(nt1)[end - 1]),
+        invvar(variance(nt1)[end]),
+        variance(nt2)[(begin + 4):end]...,
     )
-    nt2 = express(nt2, get_basis(nt2), var)
-    data = qcontract(get_array(nt1), get_array(nt2))
-    var = (get_var(nt1)[begin:(end - 4)]..., get_var(nt2)[(begin + 4):end]...)
-    return Tens(data, get_basis(nt1), var)
+    nt2 = express(nt2, basis(nt2), var)
+    data = qcontract(components(nt1), components(nt2))
+    var = (variance(nt1)[begin:(end - 4)]..., variance(nt2)[(begin + 4):end]...)
+    return Tens(data, basis(nt1), var)
 end
 
 function qcontract(
@@ -502,26 +502,26 @@ function qcontract(
         t2::TensOrthonormal{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = qcontract(get_array(nt1), get_array(nt2))
-    return Tens(data, get_basis(nt1))
+    data = qcontract(components(nt1), components(nt2))
+    return Tens(data, basis(nt1))
 end
 
 function qcontract(t1::AbstractTens{4, dim}, t2::AbstractTens{4, dim}) where {dim}
     nt1, nt2 = same_basis(t1, t2)
     var = (
-        invvar(get_var(nt1)[end - 3]),
-        invvar(get_var(nt1)[end - 2]),
-        invvar(get_var(nt1)[end - 1]),
-        invvar(get_var(nt1)[end]),
-        get_var(nt2)[(begin + 4):end]...,
+        invvar(variance(nt1)[end - 3]),
+        invvar(variance(nt1)[end - 2]),
+        invvar(variance(nt1)[end - 1]),
+        invvar(variance(nt1)[end]),
+        variance(nt2)[(begin + 4):end]...,
     )
-    nt2 = express(nt2, get_basis(nt2), var)
-    return qcontract(get_array(nt1), get_array(nt2))
+    nt2 = express(nt2, basis(nt2), var)
+    return qcontract(components(nt1), components(nt2))
 end
 
 function qcontract(t1::TensOrthonormal{4, dim}, t2::TensOrthonormal{4, dim}) where {dim}
     nt1, nt2 = same_basis(t1, t2)
-    return qcontract(get_array(nt1), get_array(nt2))
+    return qcontract(components(nt1), components(nt2))
 end
 
 """
@@ -536,14 +536,14 @@ function Tensors.otimesu(
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = otimesu(get_array(nt1), get_array(nt2))
+    data = otimesu(components(nt1), components(nt2))
     var = (
-        get_var(nt1)[begin:(end - 1)]...,
-        get_var(nt2)[begin],
-        get_var(nt1)[end],
-        get_var(nt2)[(begin + 1):end]...,
+        variance(nt1)[begin:(end - 1)]...,
+        variance(nt2)[begin],
+        variance(nt1)[end],
+        variance(nt2)[(begin + 1):end]...,
     )
-    return Tens(data, get_basis(nt1), var)
+    return Tens(data, basis(nt1), var)
 end
 
 function Tensors.otimesu(
@@ -551,8 +551,8 @@ function Tensors.otimesu(
         t2::TensOrthonormal{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = otimesu(get_array(nt1), get_array(nt2))
-    return Tens(data, get_basis(nt1))
+    data = otimesu(components(nt1), components(nt2))
+    return Tens(data, basis(nt1))
 end
 
 function Tensors.otimesl(
@@ -560,15 +560,15 @@ function Tensors.otimesl(
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = otimesl(get_array(nt1), get_array(nt2))
+    data = otimesl(components(nt1), components(nt2))
     var = (
-        get_var(nt1)[begin:(end - 1)]...,
-        get_var(nt2)[begin + 1],
-        get_var(nt1)[end],
-        get_var(nt2)[begin],
-        get_var(nt2)[(begin + 2):end]...,
+        variance(nt1)[begin:(end - 1)]...,
+        variance(nt2)[begin + 1],
+        variance(nt1)[end],
+        variance(nt2)[begin],
+        variance(nt2)[(begin + 2):end]...,
     )
-    return Tens(data, get_basis(nt1), var)
+    return Tens(data, basis(nt1), var)
 end
 
 function Tensors.otimesl(
@@ -576,8 +576,8 @@ function Tensors.otimesl(
         t2::TensOrthonormal{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = otimesl(get_array(nt1), get_array(nt2))
-    return Tens(data, get_basis(nt1))
+    data = otimesl(components(nt1), components(nt2))
+    return Tens(data, basis(nt1))
 end
 
 otimesul(S1::SecondOrderTensor{dim}, S2::SecondOrderTensor{dim}) where {dim} =
@@ -595,11 +595,11 @@ function otimesul(
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    var = (get_var(nt1)[end - 1], get_var(nt1)[end], get_var(nt2)[(begin + 2):end]...)
-    nt2 = express(nt2, get_basis(nt2), var)
-    data = otimesul(get_array(nt1), get_array(nt2))
-    var = (get_var(nt1)..., get_var(nt2)...)
-    return Tens(data, get_basis(nt1), var)
+    var = (variance(nt1)[end - 1], variance(nt1)[end], variance(nt2)[(begin + 2):end]...)
+    nt2 = express(nt2, basis(nt2), var)
+    data = otimesul(components(nt1), components(nt2))
+    var = (variance(nt1)..., variance(nt2)...)
+    return Tens(data, basis(nt1), var)
 end
 
 function otimesul(
@@ -607,8 +607,8 @@ function otimesul(
         t2::TensOrthonormal{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = otimesul(get_array(nt1), get_array(nt2))
-    return Tens(data, get_basis(nt1))
+    data = otimesul(components(nt1), components(nt2))
+    return Tens(data, basis(nt1))
 end
 
 
@@ -624,11 +624,11 @@ function sotimes(
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    var = (get_var(nt1)[end], get_var(nt2)[(begin + 1):end]...)
-    nt2 = express(nt2, get_basis(nt2), var)
-    data = sotimes(get_array(nt1), get_array(nt2))
-    var = (get_var(nt1)..., get_var(nt2)...)
-    return Tens(data, get_basis(nt1), var)
+    var = (variance(nt1)[end], variance(nt2)[(begin + 1):end]...)
+    nt2 = express(nt2, basis(nt2), var)
+    data = sotimes(components(nt1), components(nt2))
+    var = (variance(nt1)..., variance(nt2)...)
+    return Tens(data, basis(nt1), var)
 end
 
 function sotimes(
@@ -639,11 +639,11 @@ function sotimes(
         return otimes(t1)
     else
         nt1, nt2 = same_basis(t1, t2)
-        var = (get_var(nt1)[end], get_var(nt2)[(begin + 1):end]...)
-        nt2 = express(nt2, get_basis(nt2), var)
-        data = sotimes(get_array(nt1), get_array(nt2))
-        var = (get_var(nt1)..., get_var(nt2)...)
-        return Tens(data, get_basis(nt1), var)
+        var = (variance(nt1)[end], variance(nt2)[(begin + 1):end]...)
+        nt2 = express(nt2, basis(nt2), var)
+        data = sotimes(components(nt1), components(nt2))
+        var = (variance(nt1)..., variance(nt2)...)
+        return Tens(data, basis(nt1), var)
     end
 end
 
@@ -652,8 +652,8 @@ function sotimes(
         t2::TensOrthonormal{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
-    data = sotimes(get_array(nt1), get_array(nt2))
-    return Tens(data, get_basis(nt1))
+    data = sotimes(components(nt1), components(nt2))
+    return Tens(data, basis(nt1))
 end
 
 function sotimes(
@@ -664,8 +664,8 @@ function sotimes(
         return otimes(t1)
     else
         nt1, nt2 = same_basis(t1, t2)
-        data = sotimes(get_array(nt1), get_array(nt2))
-        return Tens(data, get_basis(nt1))
+        data = sotimes(components(nt1), components(nt2))
+        return Tens(data, basis(nt1))
     end
 end
 
@@ -686,19 +686,19 @@ _majortranspose_array(a::FourthOrderTensor) = _majortranspose(a)
 _majortranspose_array(a::Array{<:Any, 4}) = permutedims(a, (3, 4, 1, 2))
 
 Base.transpose(t::TensArray{order, dim, T, <:_Storage2}) where {order, dim, T} =
-    Tens(_transpose_array(get_array(t)), get_basis(t), (get_var(t)[2], get_var(t)[1]))
+    Tens(_transpose_array(components(t)), basis(t), (variance(t)[2], variance(t)[1]))
 
 Base.transpose(t::TensOrthonormal{order, dim, T, <:_Storage2}) where {order, dim, T} =
-    Tens(_transpose_array(get_array(t)), get_basis(t))
+    Tens(_transpose_array(components(t)), basis(t))
 
 Base.transpose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} = Tens(
-    _transpose_array(get_array(t)),
-    get_basis(t),
-    (get_var(t)[2], get_var(t)[1], get_var(t)[4], get_var(t)[3]),
+    _transpose_array(components(t)),
+    basis(t),
+    (variance(t)[2], variance(t)[1], variance(t)[4], variance(t)[3]),
 )
 
 Base.transpose(t::TensOrthonormal{order, dim, T, <:_Storage4}) where {order, dim, T} =
-    Tens(_transpose_array(get_array(t)), get_basis(t))
+    Tens(_transpose_array(components(t)), basis(t))
 
 # The adjoint stays a tensor, in the basis and the variances of its argument
 # (`conj` of `structured_tens_ops.jl` keeps them): the fallback of
@@ -711,22 +711,22 @@ Base.adjoint(t::TensArray{order, dim, T, <:_Storage2}) where {order, dim, T} = t
 
 Tensors.majortranspose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
     Tens(
-    _majortranspose_array(get_array(t)),
-    get_basis(t),
-    (get_var(t)[3], get_var(t)[4], get_var(t)[1], get_var(t)[2]),
+    _majortranspose_array(components(t)),
+    basis(t),
+    (variance(t)[3], variance(t)[4], variance(t)[1], variance(t)[2]),
 )
 
 Tensors.majortranspose(
     t::TensOrthonormal{order, dim, T, <:_Storage4},
-) where {order, dim, T} = Tens(_majortranspose_array(get_array(t)), get_basis(t))
+) where {order, dim, T} = Tens(_majortranspose_array(components(t)), basis(t))
 
 Tensors.minortranspose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
     Tens(
-    _minortranspose_array(get_array(t)),
-    get_basis(t),
-    (get_var(t)[2], get_var(t)[1], get_var(t)[4], get_var(t)[3]),
+    _minortranspose_array(components(t)),
+    basis(t),
+    (variance(t)[2], variance(t)[1], variance(t)[4], variance(t)[3]),
 )
 
 Tensors.minortranspose(
     t::TensOrthonormal{order, dim, T, <:_Storage4},
-) where {order, dim, T} = Tens(_minortranspose_array(get_array(t)), get_basis(t))
+) where {order, dim, T} = Tens(_minortranspose_array(components(t)), basis(t))

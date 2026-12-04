@@ -15,7 +15,7 @@ const IMD_READERS = (bulk_modulus, young_modulus, lame_lambda, shear_modulus, po
 function imd_moduli(d, λ, μ)
     δ(i, j) = i == j ? 1 : 0
     C = [λ * δ(i, j) * δ(k, l) + μ * (δ(i, k) * δ(j, l) + δ(i, l) * δ(j, k)) for i in 1:d, j in 1:d, k in 1:d, l in 1:d]
-    S = get_array(from_mandel(inv(mandel(Tens(C)))))
+    S = components(from_mandel(inv(mandel(Tens(C)))))
     return (
         bulk = sum(C[i, i, j, j] for i in 1:d, j in 1:d) / d^2, young = 1 / S[1, 1, 1, 1], lame = C[1, 1, 2, 2],
         shear = C[1, 2, 1, 2], poisson = -S[1, 1, 2, 2] / S[1, 1, 1, 1], pwave = C[1, 1, 1, 1],
@@ -56,9 +56,9 @@ imd_inferred_compliance(S) = @inferred young_modulus(S; role = :compliance, conv
                 (p, q) == (:young, :pwave) && ν < 0 && continue
                 Cb = imd_build(:stiffness, p, q, v, ref[p], ref[q], :intrinsic)
                 @test Cb isa TensISO{4, d, Float64}
-                @test collect(get_data(Cb)) ≈ collect(get_data(C)) rtol = 1.0e-9
+                @test collect(coefficients(Cb)) ≈ collect(coefficients(C)) rtol = 1.0e-9
                 Sb = imd_build(:compliance, p, q, v, ref[p], ref[q], :intrinsic)
-                @test collect(get_data(Sb)) ≈ collect(get_data(S)) rtol = 1.0e-9
+                @test collect(coefficients(Sb)) ≈ collect(coefficients(S)) rtol = 1.0e-9
             end
         end
     end
@@ -141,8 +141,8 @@ imd_inferred_compliance(S) = @inferred young_modulus(S; role = :compliance, conv
         @test ForwardDiff.hessian(E_read, x₀) ≈ ForwardDiff.hessian(E_closed, x₀)
         # A stiffness is linear in E at fixed ν.
         C = iso_stiffness_young_poisson(Val(d), 70.0, 0.2)
-        dC = ForwardDiff.derivative(E -> collect(get_data(iso_stiffness_young_poisson(Val(d), E, 0.2))), 70.0)
-        @test dC ≈ collect(get_data(C)) ./ 70.0
+        dC = ForwardDiff.derivative(E -> collect(coefficients(iso_stiffness_young_poisson(Val(d), E, 0.2))), 70.0)
+        @test dC ≈ collect(coefficients(C)) ./ 70.0
         # Through the two quadratic conversions.
         E₀, λ₀, M₀ = young_modulus(C), lame_lambda(C), pwave_modulus(C)
         @test ForwardDiff.derivative(t -> shear_modulus(iso_stiffness_young_lame(Val(d), t * E₀, t * λ₀)), 1.0) ≈ shear_modulus(C)
@@ -151,7 +151,7 @@ imd_inferred_compliance(S) = @inferred young_modulus(S; role = :compliance, conv
         # With symbols: the compliance built from (E, ν) has S₁₁₁₁ = 1/E and S₁₁₂₂ = −ν/E.
         E, ν = symbols("E ν", positive = true)
         for (v, convention) in ((Val(2), :intrinsic), (Val(4), :intrinsic), (Val(5), :intrinsic), (Val(3), :intrinsic))
-            S = get_array(iso_compliance_young_poisson(v, E, ν; convention))
+            S = components(iso_compliance_young_poisson(v, E, ν; convention))
             @test simplify(S[1, 1, 1, 1] - 1 / E) == 0
             @test simplify(S[1, 1, 2, 2] + ν / E) == 0
             C = iso_stiffness_young_poisson(v, E, ν; convention)
@@ -159,7 +159,7 @@ imd_inferred_compliance(S) = @inferred young_modulus(S; role = :compliance, conv
             @test all(iszero, simplify.(collect(young_poisson(inv(C); role = :compliance, convention)) .- [E, ν]))
         end
         # In plane strain it is S₁₁₁₁ = (1 − ν²)/E: the strain e₃₃ is blocked.
-        S₂ = get_array(iso_compliance_young_poisson(Val(2), E, ν))
+        S₂ = components(iso_compliance_young_poisson(Val(2), E, ν))
         @test simplify(S₂[1, 1, 1, 1] - (1 - ν^2) / E) == 0
         k, μ = symbols("k μ", positive = true)
         C₂ = iso_stiffness(Val(2), k, μ)
