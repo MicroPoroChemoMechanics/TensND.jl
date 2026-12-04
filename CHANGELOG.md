@@ -1,5 +1,64 @@
 # Changelog
 
+## v0.19.1 — pointwise operators computed once per point, four corrections
+
+A patch release without a new function. The pointwise differential operators
+recomputed the Jacobian of the field and the Christoffel symbols for each
+direction of derivation; they are now taken once per point. Four defects found
+by reading the sources are corrected, each with the test that shows it. The
+package gains a benchmark against its own previous states (`benchmark/`), which
+measured every figure below on one machine (EPYC-Milan, Julia 1.13.4, one
+thread) with results compared bit for bit.
+
+### Fixed
+
+- `canonical_eltype(Symbolics.Num)` returned `Float64`, against its docstring
+  (`Num <: Real`): `euler_basis` of symbolic zero angles is now a
+  `CanonicalBasis` of the symbolic type.
+- `christoffel` of a coordinate system given by its position vector threw a
+  `MethodError` when the position captured a `ForwardDiff` dual parameter: the
+  array took the element type of the point instead of that of the metric.
+- `tensor_function` of a `TensTI{4}` returned `NaN` derivatives when the two
+  eigenvalues of its coupled block met. The mean and the slope are even in the
+  half-gap, and are taken near zero by their expansion in its square.
+- `rand(Tens{3, 3})`, `rand(TensOrtho)` and the like recursed without end; they
+  throw an `ArgumentError`.
+- Four docstrings that a comment or a blank line had detached are attached
+  again: `inv(::TensTI{2})`, `get_array(::TensOrtho{4})`,
+  `dcontract(::TensOrtho{4}, ::TensOrtho{4})` and `otimesu`.
+
+### Performance
+
+Results bit-identical unless stated.
+
+- `grad`, `symgrad`, `divergence`, `laplacian` and `hess` of a pointwise system
+  compute one Jacobian and one set of Christoffel symbols per point: 55 to 66 %
+  faster on the spherical and spheroidal charts and on a surface, 76 to 82 % on
+  a system given by its position vector, whose `christoffel` goes from 15.3 to
+  4.4 µs.
+- `normalized_basis` of a pointwise system is 39 % faster (hence `curl` 43 %),
+  the geometry and the operators of a numerical `Submanifold` 24 %.
+- `components(t, var)` on an orthogonal basis: 24.6 to 8.0 µs on an order-4
+  tensor.
+- `from_vector` and `rebuild` from a vector of one concrete element type are
+  inferred for `TensISO` and `TensCubic`; a vector of the wrong length throws a
+  `DimensionMismatch` (it was a `MethodError`). The differential scheme of
+  MeanFieldHomogenization, which rebuilds its state at each step, goes from 172
+  to 40 µs on a two-phase isotropic cell.
+- The orientation searches of `project` and `best_sym_tens` (TI, orthotropic,
+  cubic) are 35 to 40 % faster, with 45 times fewer allocations. The objective
+  is bit-identical; its gradient and Hessian differ in their last bits, so the
+  searched orthotropic and cubic projections move by 3e-10 in relative value,
+  below what the convergence test of the search resolves. The TI search is
+  bit-identical.
+
+### Development
+
+- `benchmark/` holds the cases, a command line with three levels (results only,
+  a selected group, everything), and a history per machine
+  (`benchmark/README.md`). MeanFieldHomogenization builds its own suite on the
+  same harness.
+
 ## v0.19.0 — the curl, and tensors that stay tensors
 
 The differential operators of TensND had no curl, and the skew part of a
