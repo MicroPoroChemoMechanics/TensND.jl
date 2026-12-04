@@ -10,6 +10,7 @@ static_tens
 symmetric_tens
 components
 canonical_components
+canonical_vector
 express
 canonical
 generic_tens

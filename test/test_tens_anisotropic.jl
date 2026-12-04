@@ -1352,3 +1352,18 @@ end
     @test eltype(ℂₛ) === Symbolics.Num
     @test all(isequal.(ti_constants(ℂₛ; form = :walpole), (a₁, a₂, a₃, a₅, a₆)))
 end
+
+@testsection "Canonical components of a vector of space, whatever its form" begin
+    n = (0.36, 0.48, 0.8)
+    @test @inferred(canonical_vector(n)) === n
+    @test @inferred(canonical_vector(collect(n))) === n
+    @test @inferred(canonical_vector(Vec{3}(n))) === n
+    @test @inferred(canonical_vector((1, 0.5, 2))) === (1.0, 0.5, 2.0)
+    # A tensor is read in the canonical basis, not in its own.
+    ℬ = RotatedBasis(0.7, 0.4, 0.2)
+    v = express(Tens(collect(n)), ℬ)
+    @test collect(get_array(v)) ≉ collect(n)
+    @test collect(@inferred(canonical_vector(v))) ≈ collect(n)
+    # The axis of a transversely isotropic tensor takes any of these forms.
+    @test TensTI{4}(1.0, 2.0, 0.3, 4.0, 5.0, v) ≈ TensTI{4}(1.0, 2.0, 0.3, 4.0, 5.0, n)
+end

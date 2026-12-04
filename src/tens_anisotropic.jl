@@ -27,7 +27,7 @@ include("tens_ti_extended.jl")
 export TensTI, TensOrtho
 export tens_W1, tens_W2, tens_W3, tens_W4, tens_W5, tens_W6, tens_W7, tens_W8
 export walpole_basis, walpole_basis_sym
-export walpole_coeffs, axis, frame, reference, symmetry
+export walpole_coeffs, axis, frame, reference, symmetry, canonical_vector
 export iso_to_ti, istransverselyisotropic, isorthotropic
 export ti_from_constants, ti_constants, hill_moduli
 export mandel_material

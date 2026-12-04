@@ -2,13 +2,21 @@
 
 ## v0.19.1 — pointwise operators computed once per point, four corrections
 
-A patch release without a new function. The pointwise differential operators
+A patch release with one new function, `canonical_vector`. The pointwise differential operators
 recomputed the Jacobian of the field and the Christoffel symbols for each
 direction of derivation; they are now taken once per point. Four defects found
 by reading the sources are corrected, each with the test that shows it. The
 package gains a benchmark against its own previous states (`benchmark/`), which
 measured every figure below on one machine (EPYC-Milan, Julia 1.13.4, one
 thread) with results compared bit for bit.
+
+### Added
+
+- `canonical_vector(v)` returns the components in the canonical basis of a
+  vector of space given as an order-1 tensor in any basis, a `Vec`, a tuple or
+  an array, with its element type kept. The structured tensors read their axis
+  and their frame through it; it is exported so that a client package does not
+  reach for an internal name.
 
 ### Fixed
 

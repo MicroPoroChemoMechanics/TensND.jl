@@ -217,6 +217,26 @@ _extract_vec(n::AbstractTens) = _extract_vec(canonical_components(n))
 _extract_vec(n::Vec{3}) = (n[1], n[2], n[3])
 _extract_vec(n::AbstractArray) = (n[1], n[2], n[3])
 
+"""
+    canonical_vector(v) -> NTuple{3}
+
+The three components, in the canonical basis, of a vector of space given as a
+tuple, an array, a `Vec{3}` or a first-order tensor. A tensor is read in the
+canonical basis whatever the basis it is stored in; the components of a tuple
+of mixed types are promoted to one.
+
+```jldoctest
+julia> canonical_vector([1.0, 2.0, 3.0])
+(1.0, 2.0, 3.0)
+
+julia> v = Tens([1.0, 0.0, 0.0], RotatedBasis(π / 2, 0.0, 0.0));
+
+julia> all(canonical_vector(v) .≈ canonical_components(v))
+true
+```
+"""
+canonical_vector(v) = _extract_vec(v)
+
 # ── Basis tensors Wᵢ ─────────────────────────────────────────────────────────
 
 """
