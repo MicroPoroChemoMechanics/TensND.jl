@@ -157,6 +157,18 @@ end
         @test norm(rebuild(t, q)) ≈ norm(collect(w) .* q)
     end
     @test all(param_norms(TensISO{3}(3.0, 2.0)) .≈ (1, sqrt(5)))
+    # From a vector of numbers of one type, a class with a fixed number of
+    # coefficients is rebuilt with an inferred type, duals included; a vector of
+    # mixed numbers is promoted as a tuple is; a wrong length is refused.
+    @test (@inferred from_vector(TensISO{3}(3.0, 2.0), [1.0, 4.0])) == TensISO{3}(1.0, 4.0)
+    @test (@inferred rebuild(TensCubic(60.0, 16.0, 10.0, ℬ), [1.0, 2.0, 3.0])) == TensCubic(1.0, 2.0, 3.0, ℬ)
+    @test ForwardDiff.derivative(x -> get_data(@inferred(from_vector(TensISO{3}(3.0, 2.0), [x, 2x])))[2], 1.0) == 2
+    @test rebuild(TensISO{3}(3.0, 2.0), Real[1, 4.0]) === TensISO{3}(1.0, 4.0)
+    @test rebuild(TensISO{3}(3.0, 2.0), view([0.0, 1.0, 4.0], 2:3)) == TensISO{3}(1.0, 4.0)
+    @test_throws DimensionMismatch rebuild(TensISO{3}(3.0, 2.0), [1.0, 2.0, 3.0])
+    # A transversely isotropic tensor still changes form with the number of coefficients.
+    @test rebuild(TensTI{4}(10.0, 7.0, 3.0, 4.0, 5.0, n), [10.0, 7.0, 3.0, 2.5, 4.0, 5.0]) ==
+        TensTI{4}(10.0, 7.0, 3.0, 2.5, 4.0, 5.0, n)
     # Mixed coefficient types are promoted; a TI axis follows its coefficients.
     td = rebuild(TensTI{4}(10.0, 7.0, 3.0, 4.0, 5.0, n), (ForwardDiff.Dual(10.0, 1.0), 7.0, 3.0, 4.0, 5.0))
     @test eltype(td) <: ForwardDiff.Dual

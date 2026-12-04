@@ -121,9 +121,9 @@ julia> rebuild(TensISO{3}(3.0, 2.0), (1.0, 4.0)) == TensISO{3}(1.0, 4.0)
 true
 ```
 """
-rebuild(t::Union{TensISO, TensOrtho, TensCubic}, data) = _rebuild(t, _common_tuple(data))
+rebuild(t::Union{TensISO, TensOrtho, TensCubic}, data) = _rebuild(t, _common_tuple(t, data))
 function rebuild(t::TensTI{order}, data) where {order}
-    d = _common_tuple(data)
+    d = _common_tuple(t, data)
     # The axis is a real geometry stored in the type of the coefficients: a
     # complex prototype rebuilt from real coefficients is real, as `real` gives.
     T = promote_type(eltype(d), real(eltype(t)))
@@ -134,6 +134,26 @@ function _common_tuple(data)
     d = Tuple(data)
     T = mapreduce(typeof, promote_type, d)
     return map(x -> convert(T, x), d)
+end
+
+# A vector of one concrete element type (the state of an ODE or of a solver) is
+# already of a common type: read as a tuple of static length, where `Tuple(data)`
+# has a length the compiler ignores.
+_common_tuple(t, data) = _common_tuple(data)
+# Classes with a fixed number of coefficients: the result is inferred.
+function _common_tuple(t::Union{TensISO, TensCubic}, data::AbstractVector{T}) where {T}
+    isconcretetype(T) || return _common_tuple(data)
+    return _static_tuple(get_data(t), data)
+end
+# Classes with several forms (five, six or eight coefficients about an axis,
+# nine or twelve in a frame): static when the vector has the form of `t`.
+function _common_tuple(t::Union{TensTI, TensOrtho}, data::AbstractVector{T}) where {T}
+    (isconcretetype(T) && length(data) == length(get_data(t))) || return _common_tuple(data)
+    return _static_tuple(get_data(t), data)
+end
+function _static_tuple(::NTuple{N, Any}, data::AbstractVector) where {N}
+    length(data) == N || throw(DimensionMismatch("$N coefficients expected, got $(length(data))"))
+    return ntuple(i -> data[begin + i - 1], Val(N))
 end
 
 """
