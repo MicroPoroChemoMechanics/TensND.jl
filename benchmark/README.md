@@ -14,8 +14,8 @@ julia --project=benchmark -e 'using Pkg; Pkg.instantiate()'      # once
 | Command | What it checks | Duration |
 |---|---|---|
 | `runbench.jl --verify-only` | every result, bit for bit, against the reference | under a minute |
-| `runbench.jl --quick --filter=operators` | the selected group and the control cases, on a short budget | a few minutes |
-| `runbench.jl` | every case on the full budget | see `--history` |
+| `runbench.jl --quick --filter=operators` | the selected group and the control cases | a few minutes |
+| `runbench.jl` | every case | see `--history` |
 
 ```bash
 JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 julia --project=benchmark benchmark/runbench.jl --quick --filter=operators,bases
@@ -24,7 +24,10 @@ JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 julia --project=benchmark benchmark/r
 Times are measured alone on the machine, with one thread. Whatever the
 selection, every case is first run once: the cost of a dynamic dispatch depends
 on what the process has compiled so far, and a case timed alone would otherwise
-not compare with the same case timed in a full run.
+not compare with the same case timed in a full run. For the same reason a case
+is timed on the same budget at every level (`--seconds`, one second by
+default): the first tenths of a second of a case that allocates, after a full
+collection, are not its regime.
 
 ## What a case records
 

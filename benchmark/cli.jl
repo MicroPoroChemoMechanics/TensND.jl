@@ -11,10 +11,14 @@
 #  Three levels, from the fastest to the most complete:
 #
 #    --verify-only   the results alone, compared with the reference, no timing;
-#    --quick         the cases selected by --filter and the controls, on a short
-#                    budget: what is replayed after each change;
-#    (default)       every selected case on the full budget; with
-#                    --repeat-suite=2 the noise of the run is measured too.
+#    --quick         the cases selected by --filter and the controls: what is
+#                    replayed after each change;
+#    (default)       every selected case; with --repeat-suite=2 the noise of
+#                    the run is measured too.
+#
+#  A case is timed on the same budget at every level. A shorter one measures
+#  another thing on a case that allocates: its first tenths of a second after a
+#  full collection were measured up to 2.5 times slower than its regime.
 #
 #  Before any timing, every case of the suite is run once, whatever the
 #  selection (`prime_suite`): a case then has the same time alone or in a full
@@ -182,8 +186,7 @@ function bench_main(argv; package::Module, root::AbstractString, tracked = Strin
         println(stderr, "a history entry is recorded from committed sources; uncommitted:\n  ", join(source.dirty_files, "\n  "))
         return 3
     end
-    settings = o["quick"] ? (warmups = 1, samples = 3, seconds = min(o["seconds"], 0.3)) :
-        (warmups = o["warmups"], samples = o["samples"], seconds = o["seconds"])
+    settings = (warmups = o["warmups"], samples = o["samples"], seconds = o["seconds"])
     repeats = o["record"] ? max(o["repeat-suite"], 2) : o["repeat-suite"]
 
     prime_suite()
@@ -210,8 +213,8 @@ function bench_main(argv; package::Module, root::AbstractString, tracked = Strin
     println("\nreport: ", out, " (", length(results), " cases)")
 
     st = ref === nothing ? (gatefail = 0, ctrlfail = 0) : compare(
-        results, ref; gate = Symbol(o["gate"]), tol = o["tol"], noise, comparable, floor = o["quick"] ? 0.05 : 0.03
-    )
+            results, ref; gate = Symbol(o["gate"]), tol = o["tol"], noise, comparable
+        )
     @printf("%d cases in %.0f s\n", length(results), time() - t₀)
     return st.gatefail > 0 ? 1 : st.ctrlfail > 0 ? 2 : 0
 end
