@@ -18,7 +18,7 @@ _tor_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(cha
 
     @testsection "Exact system (SymPy)" begin
         T = coorsys_toroidal()
-        ϕ, α, β = get_coords(T)
+        ϕ, α, β = coordinates(T)
         OM = position_vector(T)
         χ = lame_coefficients(T)
         d = cosh(α) - cos(β)
@@ -56,14 +56,14 @@ _tor_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(cha
         u, v, w = symbols("u", real = true), symbols("v", positive = true), symbols("w", real = true)
         b = symbols("b", positive = true)
         T′ = coorsys_toroidal((u, v, w), b)
-        @test get_coords(T′) == (u, v, w)
+        @test coordinates(T′) == (u, v, w)
         @test iszero(tsimplify(lame_coefficients(T′)[2] - b / (cosh(v) - cos(w))))
         @test coorsys_toroidal(Sym) isa CoordinateSystem{3, <:Sym}
     end
 
     @testsection "Christoffel symbols and Lamé coefficients: exact against pointwise" begin
         T = coorsys_toroidal()
-        ϕ, α, β = get_coords(T)
+        ϕ, α, β = coordinates(T)
         for ξ₀ in ([0.3, 0.4, 1.7], [-2.1, 1.6, -2.5])
             at = Dict(a => 1.5, ϕ => ξ₀[1], α => ξ₀[2], β => ξ₀[3], d̄ => cosh(ξ₀[2]) - cos(ξ₀[3]))
             Γsym = map(γ -> _tor_val(γ, at), christoffel(T))
@@ -124,7 +124,7 @@ _tor_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(cha
     @testsection "Symbolics" begin
         CS = coorsys_toroidal(Symbolics.Num)
         @test CS isa CoordinateSystem{3, Symbolics.Num}
-        ϕn, αn, βn = get_coords(CS)
+        ϕn, αn, βn = coordinates(CS)
         OM = position_vector(CS)
         an = Symbolics.@variables(a)[1]
         d = Dict(an => 1.5, ϕn => 0.3, αn => 0.4, βn => 1.7)

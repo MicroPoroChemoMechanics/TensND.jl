@@ -155,7 +155,7 @@ curvature sign agree, and it is pinned by a test
     This is an identity between **tensors**, and the two sides are not stored
     the same way: ``\mathrm{grad}(\underline{n})`` comes out on one basis and
     variance, ``\boldsymbol{b}`` on another. Subtracting their
-    [`get_array`](@ref)s therefore gives a nonzero, and rather convincing,
+    [`components`](@ref) therefore gives a nonzero, and rather convincing,
     wrong answer — on a sphere of radius ``R`` the raw arrays differ by a factor
     ``R^2``, so the discrepancy even vanishes for ``R=1``.
 

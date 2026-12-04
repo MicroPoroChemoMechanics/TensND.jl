@@ -139,10 +139,10 @@ Base.eltype(::Type{<:TensCubic{dim, T}}) where {dim, T} = T
 Base.length(::TensCubic{dim}) where {dim} = dim^4
 Base.size(::TensCubic{dim}) where {dim} = (dim, dim, dim, dim)
 
-get_basis(::TensCubic{dim, T}) where {dim, T} = CanonicalBasis{dim, T}()
-get_var(::TensCubic) = (:cont, :cont, :cont, :cont)
-get_var(::TensCubic, ::Integer) = :cont
-get_data(t::TensCubic) = t.data
+basis(::TensCubic{dim, T}) where {dim, T} = CanonicalBasis{dim, T}()
+variance(::TensCubic) = (:cont, :cont, :cont, :cont)
+variance(::TensCubic, ::Integer) = :cont
+coefficients(t::TensCubic) = t.data
 frame(t::TensCubic) = t.frame
 
 # ── Rebuild helper (used by the symbolic ops) ────────────────────────────────
@@ -196,7 +196,7 @@ TensCubic(KMmat::AbstractMatrix, frame::OrthonormalBasis{dim}) where {dim} =
 The three elastic constants, the inverse of [`cubic_from_constants`](@ref).
 """
 function cubic_constants(t::TensCubic{dim}) where {dim}
-    α, β, γ = get_data(t)
+    α, β, γ = coefficients(t)
     return (α / dim + (dim - 1) * β / dim, α / dim - β / dim, γ / 2)
 end
 
@@ -211,15 +211,15 @@ precisely the quantity a two-constant approximation of a cubic tensor throws
 away.
 """
 function cubic_anisotropy(t::TensCubic{dim}) where {dim}
-    α, β, γ = get_data(t)
+    α, β, γ = coefficients(t)
     C₁₁ = α / dim + (dim - 1) * β / dim
     return (β - γ) / C₁₁
 end
 
-# ── get_array and getindex ───────────────────────────────────────────────────
+# ── components and getindex ───────────────────────────────────────────────────
 
 """
-    get_array(t::TensCubic{3, T}) -> Array{T,4}
+    components(t::TensCubic{3, T}) -> Array{T,4}
 
 The 3×3×3×3 component array in the canonical frame.
 
@@ -227,7 +227,7 @@ Evaluated through `_ortho_entry` with `C₁₁ = C₂₂ = C₃₃`, `C₁₂ = 
 `C₄₄ = C₅₅ = C₆₆`, which is what a cubic tensor *is* as an orthotropic one — no
 second copy of that algebra.
 """
-get_array(t::TensCubic) = Array(_static_tensor(t))
+components(t::TensCubic) = Array(_static_tensor(t))
 
 """
     getindex(t::TensCubic, i, j, k, l)
@@ -239,7 +239,7 @@ do not each pay for materializing all 81.
 Base.@propagate_inbounds function Base.getindex(
         t::TensCubic, i::Integer, j::Integer, k::Integer, l::Integer
     )
-    return _ortho_entry(vecbasis(t.frame, :cov), _ortho_coefficients(t)..., i, j, k, l)
+    return _ortho_entry(basis_vectors(t.frame, :cov), _ortho_coefficients(t)..., i, j, k, l)
 end
 
 Base.IndexStyle(::Type{<:TensCubic}) = IndexCartesian()
@@ -306,7 +306,7 @@ symmetry. On an element type whose comparisons do not return a genuine `Bool`, a
 symbolic frame, only equal frames are recognized, with the identity.
 """
 function _frame_permutation(FA::OrthonormalBasis{dim}, FB::OrthonormalBasis{dim}) where {dim}
-    EA, EB = vecbasis(FA, :cov), vecbasis(FB, :cov)
+    EA, EB = basis_vectors(FA, :cov), basis_vectors(FB, :cov)
     is_hard_numeric(real(promote_type(eltype(EA), eltype(EB)))) ||
         return FA == FB ? ntuple(identity, Val(dim)) : nothing
     M = transpose(EA) * EB
@@ -353,7 +353,7 @@ end
 the inverse is componentwise — no adjugate, no factorization, and the result is
 still cubic on the same frame.
 """
-Base.inv(t::TensCubic) = _rebuild(t, map(inv, get_data(t)))
+Base.inv(t::TensCubic) = _rebuild(t, map(inv, coefficients(t)))
 
 """
     one(t::TensCubic)
@@ -375,7 +375,7 @@ Base.zero(t::TensCubic{dim, T}) where {dim, T} = _rebuild(t, (zero(T), zero(T), 
 @inline Base.literal_pow(::typeof(^), A::TensCubic, ::Val{0}) = one(A)
 @inline Base.literal_pow(::typeof(^), A::TensCubic, ::Val{1}) = A
 @inline Base.literal_pow(::typeof(^), A::TensCubic, ::Val{n}) where {n} =
-    _rebuild(A, map(x -> x^n, get_data(A)))
+    _rebuild(A, map(x -> x^n, coefficients(A)))
 
 @inline Base.transpose(A::TensCubic) = A
 @inline Base.adjoint(A::TensCubic) = A
@@ -402,7 +402,7 @@ anisotropic and the generic method is taken.
 function Tensors.dcontract(A::TensCubic{dim}, B::TensCubic{dim}) where {dim}
     _same_cube_frame(A, B) ||
         return Tensors.dcontract(generic_tens(A), generic_tens(B))
-    return _rebuild(A, get_data(A) .* get_data(B))
+    return _rebuild(A, coefficients(A) .* coefficients(B))
 end
 
 # ── Symmetry ─────────────────────────────────────────────────────────────────
@@ -436,7 +436,7 @@ reference(t::TensCubic) = frame(t)
 # ── express / components ─────────────────────────────────────────────────
 #
 # Same reasoning as for `TensTI{4}` and `TensOrtho`, and the same three methods.
-# A `TensCubic` stores its coefficients with `get_basis` canonical and the cube
+# A `TensCubic` stores its coefficients with `basis` canonical and the cube
 # frame kept separately, so re-expressing it in another orthonormal basis is a
 # genuine multi-index rotation: wrapping the stored components in the new basis
 # would relabel them and silently return a different physical tensor. The
@@ -446,38 +446,37 @@ reference(t::TensCubic) = frame(t)
 # without the 81 canonical ones rotated index by index. A left-handed ℬ needs no
 # care: each frame vector enters the formula an even number of times.
 function express(t::Union{TensOrtho{4, dim, T}, TensCubic{dim, T}}, ℬ::OrthonormalBasis{dim, T}) where {dim, T}
-    F = vecbasis(frame(t), :cov)
+    F = basis_vectors(frame(t), :cov)
     Tf = promote_type(T, eltype(F))
-    E = transpose(SMatrix{dim, dim, Tf}(vecbasis(ℬ, :cov))) * SMatrix{dim, dim, Tf}(F)
+    E = transpose(SMatrix{dim, dim, Tf}(basis_vectors(ℬ, :cov))) * SMatrix{dim, dim, Tf}(F)
     C = _ortho_coefficients(t)
     S = SymmetricTensor{4, dim}((i, j, k, l) -> @inbounds _ortho_entry(E, C..., i, j, k, l))
-    return Tens(S, ℬ, get_var(t))
+    return Tens(S, ℬ, variance(t))
 end
 
 # The nine orthotropic coefficients, a cubic tensor being an orthotropic one
 # with C₁₁ = C₂₂ = C₃₃, C₁₂ = C₁₃ = C₂₃ and C₄₄ = C₅₅ = C₆₆.
-_ortho_coefficients(t::TensOrtho{4}) = get_data(t)
+_ortho_coefficients(t::TensOrtho{4}) = coefficients(t)
 _ortho_coefficients(t::TensCubic{3}) =
     ((C₁₁, C₁₂, C₄₄) = cubic_constants(t); (C₁₁, C₁₁, C₁₁, C₁₂, C₁₂, C₁₂, C₄₄, C₄₄, C₄₄))
 components(t::TensCubic{dim, T}, ℬ::OrthonormalBasis{dim, T}, v::NTuple{4, Symbol}) where {dim, T} =
     components(_as_canonical_tens(t), ℬ, v)
-components(t::TensCubic) = get_array(t)
-components(t::TensCubic, ::NTuple{4, Symbol}) = get_array(t)
+components(t::TensCubic, ::NTuple{4, Symbol}) = components(t)
 
 # ── Display ──────────────────────────────────────────────────────────────────
 
 function Base.show(io::IO, A::TensCubic)
-    α, β, γ = get_data(A)
+    α, β, γ = coefficients(A)
     print(io, "(", α, ") 𝕁 + (", β, ") 𝔼 + (", γ, ") 𝕋")
-    return print(io, "\n  cube frame: ", vecbasis(A.frame, :cov))
+    return print(io, "\n  cube frame: ", basis_vectors(A.frame, :cov))
 end
 
 function pprint(A::TensCubic)
-    α, β, γ = get_data(A)
+    α, β, γ = coefficients(A)
     C₁₁, C₁₂, C₄₄ = cubic_constants(A)
     println("(", α, ") 𝕁 + (", β, ") 𝔼 + (", γ, ") 𝕋")
     println("  C₁₁ = ", C₁₁, ", C₁₂ = ", C₁₂, ", C₄₄ = ", C₄₄)
-    return println("  cube frame: ", vecbasis(A.frame, :cov))
+    return println("  cube frame: ", basis_vectors(A.frame, :cov))
 end
 
 ##############################################################################

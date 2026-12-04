@@ -3,7 +3,7 @@
 #
 #  A Tensors.jl tensor has no basis: it is a bare component array, and in a
 #  finite-element code those components are in the global frame. A TensND
-#  tensor reads its components in its own basis (`get_array`, `t[i, j]`), so
+#  tensor reads its components in its own basis (`components`, `t[i, j]`), so
 #  every conversion below goes through the canonical basis explicitly; handing
 #  the own-basis components of a tensor written in a rotated basis to an
 #  assembler would rotate the material without a word.
@@ -24,8 +24,8 @@ minor symmetries, as stiffnesses, compliances and concentration tensors do; the
 major symmetry is not assumed, `SymmetricTensor{4,3}` holding 36 independent
 components.
 
-!!! warning "Not `get_array`"
-    `get_array(t)` and `t[i, j, k, l]` are the components of `t` in its own
+!!! warning "Not `components`"
+    `components(t)` and `t[i, j, k, l]` are the components of `t` in its own
     basis. For a tensor written in a rotated basis they are not the canonical
     ones; `to_tensors` performs the change of basis.
 """

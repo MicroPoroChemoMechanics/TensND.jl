@@ -28,11 +28,11 @@ using LinearAlgebra
 using SymPyPythonCall
 
 Spherical = coorsys_spherical()
-θ, ϕ, r = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+θ, ϕ, r = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
 @set_coorsys Spherical
 
-𝐞₁, 𝐞₂, 𝐞₃ = unitvec(coorsys_cartesian())
+𝐞₁, 𝐞₂, 𝐞₃ = unit_vectors(coorsys_cartesian())
 𝕀, 𝕁, 𝕂 = iso_projectors(Val(3), Val(Sym))
 𝟏 = tens_Id2(Val(3), Val(Sym))
 

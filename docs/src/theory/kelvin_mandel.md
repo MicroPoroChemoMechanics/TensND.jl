@@ -158,7 +158,7 @@ so a change of frame is an **orthogonal congruence**
 ```
 
 `TensND` builds it either from Euler angles (`mandel_rotation(θ, ϕ, ψ)`) or
-directly from a frame (`_km_congruence`, in `src/tens_anisotropic.jl`); the latter
+directly from a frame (`_km_congruence`, in `src/tens_ortho.jl`); the latter
 is what relates the two views of an orthotropic tensor,
 
 ```math

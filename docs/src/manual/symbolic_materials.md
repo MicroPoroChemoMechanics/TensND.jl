@@ -268,7 +268,7 @@ show_matrix(ortho)
 Its nine constants are those it stores:
 
 ```@example symmat
-get_data(ortho)
+coefficients(ortho)
 ```
 
 ## In two dimensions
@@ -319,7 +319,7 @@ simplify.(transpose(Qφ) * mandel(plane_ortho) * Qφ)
 ```
 
 ```@example symmat
-get_data(plane_ortho)
+coefficients(plane_ortho)
 ```
 
 The square class, ``C_{11} = C_{22}``, takes the three constants of the cubic
@@ -392,8 +392,8 @@ ForwardDiff.derivative(axial_young, 19.0), 5.0^2 / 19.0^2        # E₃ = n − 
 | isotropic | `iso_stiffness(κ, μ)`, `iso_stiffness_young_poisson(E, ν)`, … | `iso_compliance(κ, μ)`, …, or `inv` | `bulk_shear`, `young_poisson`, … with `role` |
 | cubic | `cubic_from_constants(C₁₁, C₁₂, C₄₄, frame)` | `inv` | `cubic_constants` |
 | transversely isotropic | `ti_from_constants(c…, n; form)`, with `role = :stiffness` for `:engineering` and `:hoenig` | the same with `role = :compliance`, or `inv` | `ti_constants(t; form, role)`, `hill_moduli`, `walpole_coeffs` |
-| orthotropic | `TensOrtho(C₁₁, …, C₆₆, frame)` | `inv` | `get_data` |
-| orthotropic, plane | `TensOrtho(C₁₁, C₂₂, C₁₂, C₆₆, frame)`, frame of the plane | `inv` | `get_data`, `mandel_material` |
+| orthotropic | `TensOrtho(C₁₁, …, C₆₆, frame)` | `inv` | `coefficients` |
+| orthotropic, plane | `TensOrtho(C₁₁, C₂₂, C₁₂, C₆₆, frame)`, frame of the plane | `inv` | `coefficients`, `mandel_material` |
 | square, plane | `cubic_from_constants(C₁₁, C₁₂, C₄₄, frame)`, frame of the plane | `inv` | `cubic_constants` |
 
 [Structured tensors](@ref man-structured) says what the products and the

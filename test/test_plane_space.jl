@@ -88,24 +88,24 @@ pls_inferred_acoustic(C, ζ) = @inferred acoustic_components(C, ζ)
 
     @testsection "plane_block: the restriction to a plane" begin
         ℬ = random_basis(rng)
-        R = collect(vecbasis(ℬ))
+        R = collect(basis_vectors(ℬ))
         for k in 1:3
             ix = PLS_AXES[k]
             A = randn(rng, 3, 3, 3, 3)
             As = pls_minor(A)
             for X in (A, As)
-                @test Array(get_array(plane_block(Tens(X), k))) == X[ix, ix, ix, ix]
+                @test Array(components(plane_block(Tens(X), k))) == X[ix, ix, ix, ix]
             end
-            @test get_array(plane_block(Tens(As), k)) isa SymmetricTensor{4, 2, Float64}
+            @test components(plane_block(Tens(As), k)) isa SymmetricTensor{4, 2, Float64}
             a = randn(rng, 3, 3)
             as = (a + transpose(a)) / 2
             for x in (a, as)
-                @test Array(get_array(plane_block(Tens(x), k))) == x[ix, ix]
+                @test Array(components(plane_block(Tens(x), k))) == x[ix, ix]
             end
-            @test get_array(plane_block(Tens(as), k)) isa SymmetricTensor{2, 2, Float64}
+            @test components(plane_block(Tens(as), k)) isa SymmetricTensor{2, 2, Float64}
             # Written in a rotated basis: the block of its canonical components.
-            @test Array(get_array(plane_block(Tens(As, ℬ), k))) ≈ pls_canonical(As, R)[ix, ix, ix, ix]
-            @test Array(get_array(plane_block(Tens(a, ℬ), k))) ≈ pls_canonical(a, R)[ix, ix]
+            @test Array(components(plane_block(Tens(As, ℬ), k))) ≈ pls_canonical(As, R)[ix, ix, ix, ix]
+            @test Array(components(plane_block(Tens(a, ℬ), k))) ≈ pls_canonical(a, R)[ix, ix]
             # Through the Kelvin-Mandel matrix: the in-plane block (plane strain).
             M = pls_spd(rng, 6)
             @test mandel(plane_block(Tens(pls_array(M)), k)) ≈ M[PLS_IP[k], PLS_IP[k]]
@@ -141,12 +141,12 @@ pls_inferred_acoustic(C, ζ) = @inferred acoustic_components(C, ζ)
         @test mandel(plane_block(ℂti3, 3)) ≈ mandel(plane_strain_stiffness(ℂti3))
         @test mandel(plane_block(ℂti1, 3)) ≈ mandel(plane_strain_stiffness(ℂti1, Val(:axial)))
         @test mandel(plane_stress_block(ℂti1, 3)) ≈ mandel(plane_stress_stiffness(ℂti1, Val(:axial)))
-        @test get_array(plane_block(ℂti1, 3)) isa SymmetricTensor{4, 2, Float64}
+        @test components(plane_block(ℂti1, 3)) isa SymmetricTensor{4, 2, Float64}
     end
 
     @testsection "plane_stress_block: the inverse of the in-plane compliance" begin
         ℬ = random_basis(rng)
-        R = collect(vecbasis(ℬ))
+        R = collect(basis_vectors(ℬ))
         for k in 1:3
             p = PLS_IP[k]
             M = pls_spd(rng, 6)
@@ -173,12 +173,12 @@ pls_inferred_acoustic(C, ζ) = @inferred acoustic_components(C, ζ)
                 X[ix, ix] = x
                 X[k, k] = α
                 E = space_embedding(t, k; axial = α)
-                @test Array(get_array(E)) == X
-                @test Array(get_array(plane_block(E, k))) == x
+                @test Array(components(E)) == X
+                @test Array(components(plane_block(E, k))) == x
             end
             X = zeros(3, 3)
             X[ix, ix] = a
-            @test Array(get_array(space_embedding(Tens(a), k))) == X
+            @test Array(components(space_embedding(Tens(a), k))) == X
             # Order 4: the Kelvin-Mandel matrix assembled slot by slot.
             M3 = pls_spd(rng, 3)
             t = Tens(pls_array2(M3))
@@ -188,9 +188,9 @@ pls_inferred_acoustic(C, ζ) = @inferred acoustic_components(C, ζ)
                 X[n, n] = α
                 X[s₁, s₁] = X[s₂, s₂] = sh
                 E = space_embedding(t, k; axial = α, shear = sh)
-                @test get_array(E) isa SymmetricTensor{4, 3, Float64}
+                @test components(E) isa SymmetricTensor{4, 3, Float64}
                 @test mandel(E) ≈ X
-                @test get_array(plane_block(E, k)) == get_array(t)
+                @test components(plane_block(E, k)) == components(t)
             end
             X = zeros(6, 6)
             X[p, p] = M3
@@ -201,11 +201,11 @@ pls_inferred_acoustic(C, ζ) = @inferred acoustic_components(C, ζ)
         s = (M3[1, 1] + M3[2, 2]) / 2
         @test mandel(space_embedding(Tens(pls_array2(M3)), 1; axial = s, shear = s)) ≈ pls_mfh_space_stiffness(M3)
         K = pls_spd(rng, 2)
-        @test Array(get_array(space_embedding(Tens(K), 1; axial = (K[1, 1] + K[2, 2]) / 2))) ≈ pls_mfh_space_conductivity(K)
+        @test Array(components(space_embedding(Tens(K), 1; axial = (K[1, 1] + K[2, 2]) / 2))) ≈ pls_mfh_space_conductivity(K)
         Sg = pls_spd(rng, 2)
         @test mandel(space_embedding(Tens(Sg), 1; axial = 1.0)) ≈ pls_mfh_hole(Sg)
         P2 = pls_spd(rng, 2)
-        @test Array(get_array(space_embedding(Tens(P2), 1))) ≈ cat(0.0, P2; dims = (1, 2))
+        @test Array(components(space_embedding(Tens(P2), 1))) ≈ cat(0.0, P2; dims = (1, 2))
         @test_throws ArgumentError space_embedding(Tens(P2), 4)
     end
 

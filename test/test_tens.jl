@@ -65,8 +65,8 @@ end
     # former names, must keep forwarding. `_pprint_string` is the formatting
     # half, split out so the layout can be checked without capturing `stdout`.
     S = coorsys_spherical()
-    𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(S)
-    θ, ϕ, r = get_coords(S)
+    𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(S)
+    θ, ϕ, r = coordinates(S)
 
     # Expanded on the basis; a unit coefficient carries no parentheses, and
     # zero components are dropped entirely.
@@ -219,14 +219,14 @@ end
     n(x) = [sin(x), 0.0, cos(x)]
     a(x) = Array(canonical_components(𝔸 ⋅ Tens(n(x))))
     dn = [cos(0.4), 0.0, -sin(0.4)]
-    @test ForwardDiff.derivative(a, 0.4) ≈ [sum(get_array(𝔸)[i, j, k, l] * dn[l] for l in 1:3) for i in 1:3, j in 1:3, k in 1:3]
+    @test ForwardDiff.derivative(a, 0.4) ≈ [sum(components(𝔸)[i, j, k, l] * dn[l] for l in 1:3) for i in 1:3, j in 1:3, k in 1:3]
 
     # An orthogonal basis whose scale factors are duals: x = Σ vⁱ χᵢ 𝐫ᵢ, so
     # ∂x/∂χ₁ = v¹ 𝐫₁.
     ℬʳ = RotatedBasis(0.3, 0.2, 0.1)
     s(χ) = canonical_components(Tens(v, Basis(ℬʳ, [χ, 1.0, 1.0])))
     @test Basis(ℬʳ, [ForwardDiff.Dual(2.0, 1.0), 1.0, 1.0]) isa OrthogonalBasis
-    @test ForwardDiff.derivative(s, 2.0) ≈ v[1] * Array(vecbasis(ℬʳ, :cov))[:, 1]
+    @test ForwardDiff.derivative(s, 2.0) ≈ v[1] * Array(basis_vectors(ℬʳ, :cov))[:, 1]
 
     # Symbolic: a plain vector in a basis rotated by a symbolic angle.
     @syms ϑ::real
@@ -258,13 +258,13 @@ end
     @test t == tp
     tensors = (
         t, tp, Tens([1.0, 2.0, 3.0]), TensISO{3}(3.0, 2.0),
-        Tens(get_array(TensISO{3}(3.0, 2.0))), Tens([1.0, 2.0, 3.0], (:cov,), P),
+        Tens(components(TensISO{3}(3.0, 2.0))), Tens([1.0, 2.0, 3.0], (:cov,), P),
     )
     for a in tensors, b in tensors
         isequal(a, b) && @test hash(a) == hash(b)
     end
     @test isequal(t, Tens([1.0, 2.0, 3.0]))                          # structural
-    @test isequal(TensISO{3}(3.0, 2.0), Tens(get_array(TensISO{3}(3.0, 2.0))))
+    @test isequal(TensISO{3}(3.0, 2.0), Tens(components(TensISO{3}(3.0, 2.0))))
     @test Dict(t => 1)[Tens([1.0, 2.0, 3.0])] == 1
     @test length(Set((t, tp, Tens([1.0, 2.0, 3.0])))) == 2
 
@@ -284,18 +284,18 @@ end
 
 @testsection "symbolic passes reach structured tensors and tuples" begin
     # REGRESSION. `structured_tens_ops.jl` implements the whole `tsimplify`
-    # family as `_rebuild(A, OP(get_data(A)))`, and `get_data` returns an
+    # family as `_rebuild(A, OP(coefficients(A)))`, and `coefficients` returns an
     # `NTuple`. A `Tuple` is not an `AbstractArray`, so the elementwise methods
     # never matched and the generic identity fallback caught the call: every
     # one of these was a SILENT no-op on `TensISO`, `TensTI` and `TensOrtho`.
     @syms a::positive b::positive w::positive
 
     t = TensISO{3}(sin(a)^2 + cos(a)^2, 2b)
-    @test isequal(get_data(tsimplify(t))[1], Sym(1))
+    @test isequal(coefficients(tsimplify(t))[1], Sym(1))
 
     ti = TensTI{4}(sin(a)^2 + cos(a)^2, b, a, 2a, 3a, (0, 0, 1))
-    @test isequal(get_data(tsimplify(ti))[1], Sym(1))
-    @test isequal(get_data(tsubs(ti, b => 5))[2], Sym(5))
+    @test isequal(coefficients(tsimplify(ti))[1], Sym(1))
+    @test isequal(coefficients(tsubs(ti, b => 5))[2], Sym(5))
 
     # Tuples directly.
     @test isequal(tsimplify((sin(a)^2 + cos(a)^2, 2b))[1], Sym(1))
@@ -318,14 +318,14 @@ end
     lim = tlimit(ti, w, 0)
     @test lim isa TensTI{4}
     @test axis(lim) == axis(ti)
-    @test all(isequal.(collect(get_data(lim)), Sym[1, 0, a, 2a, 3a]))
+    @test all(isequal.(collect(coefficients(lim)), Sym[1, 0, a, 2a, 3a]))
 
     iso = TensISO{3}(3 / (1 + w), 2b * w)
-    @test all(isequal.(collect(get_data(tlimit(iso, w, 0))), Sym[3, 0]))
+    @test all(isequal.(collect(coefficients(tlimit(iso, w, 0))), Sym[3, 0]))
 
     # An incompressible limit, the motivating case.
     @syms k::positive μ::positive
-    @test isequal(tlimit(TensND.get_data(TensISO{3}(3k, 2μ))[2], k, oo), 2μ)
+    @test isequal(tlimit(TensND.coefficients(TensISO{3}(3k, 2μ))[2], k, oo), 2μ)
 
     # Symbolics has no limit and must say so rather than return its input.
     # `Symbolics` is a hard dependency of TensND, reached here through it since
@@ -339,14 +339,14 @@ end
     # as they are.
     ℬ = Basis([1.0 0.2 0.1; 0.0 1.0 0.3; 0.1 0.0 1.0])
     t = Tens([1.0 2.0 0.5; 0.3 4.0 1.0; 0.2 0.1 3.0], ℬ, (:cont, :cov))
-    @test components(t, get_var(t)) === get_array(t)
-    @test express(t, get_var(t)) === t
+    @test components(t, variance(t)) === components(t)
+    @test express(t, variance(t)) === t
     o = Tens([2.0 0.5 0.1; 0.5 3.0 0.2; 0.1 0.2 4.0])
-    @test components(o, (:cov, :cont)) === get_array(o)
-    @test components(o, get_basis(o)) === get_array(o)
+    @test components(o, (:cov, :cont)) === components(o)
+    @test components(o, basis(o)) === components(o)
     ℬo = Basis(RotatedBasis(0.3, 0.2, 0.1), [2.0, 1.0, 0.5])
     to = Tens([1.0, 2.0, 3.0], ℬo, (:cov,))
-    @test components(to, get_basis(to), (:cont,)) == components(to, (:cont,))
+    @test components(to, basis(to), (:cont,)) == components(to, (:cont,))
 
     # The product of a tensor with itself takes a short cut; it agrees with
     # the general route, which the same tensor written in another basis takes.
@@ -358,27 +358,31 @@ end
     # symmetric storage for their square: they used to raise a MethodError.
     # Beyond dimension 3, where Tensors.jl has no type, the components stay a
     # plain array; building such a tensor used to raise a MethodError too.
-    @test get_array(Tens([1.0, 2.0, 3.0, 4.0])) isa Vector{Float64}
-    @test get_array(Tens(reshape(collect(1.0:16.0), 4, 4))) isa Matrix{Float64}
+    @test components(Tens([1.0, 2.0, 3.0, 4.0])) isa Vector{Float64}
+    @test components(Tens(reshape(collect(1.0:16.0), 4, 4))) isa Matrix{Float64}
     @test canonical_components(t ⊗ t) ≈ canonical_components(t ⊗ express(t, RotatedBasis(0.3, 0.2, 0.1)))
     a = [1.0 2.0 0.5; 0.3 4.0 1.0; 0.2 0.1 3.0]
-    @test get_array(Tens(a) ⊗ Tens(a)) == [a[i, j] * a[k, l] for i in 1:3, j in 1:3, k in 1:3, l in 1:3]
+    @test components(Tens(a) ⊗ Tens(a)) == [a[i, j] * a[k, l] for i in 1:3, j in 1:3, k in 1:3, l in 1:3]
     w = Tens([1.0, 2.0, 3.0, 4.0])
-    @test get_array(w ⊗ w) == [1.0, 2.0, 3.0, 4.0] * [1.0, 2.0, 3.0, 4.0]'
+    @test components(w ⊗ w) == [1.0, 2.0, 3.0, 4.0] * [1.0, 2.0, 3.0, 4.0]'
     u = Tens([1.0, 2.0, 3.0])
-    @test get_array(u ⊗ˢ u) == get_array(u ⊗ u)
+    @test components(u ⊗ˢ u) == components(u ⊗ u)
+    # The same in a basis that is not orthonormal: u ⊗ˢ u is u ⊗ u.
+    g = Tens([1.0, 2.0, 3.0], Basis([1.0 0.2 0.0; 0.0 1.0 0.3; 0.1 0.0 1.0]), (:cont,))
+    c = canonical_components(g)
+    @test canonical_components(g ⊗ˢ g) ≈ c * transpose(c)
     # The Frobenius norm of an order-2 tensor, in an orthonormal basis.
-    @test norm(o) ≈ norm(get_array(o))
+    @test norm(o) ≈ norm(components(o))
 
     # Kelvin-Mandel matrices of every shape go back to the right tensor type;
     # a shape of none is refused.
     A = [0.1 * (i + 2j) * (k + l) + (i == k) for i in 1:3, j in 1:3, k in 1:3, l in 1:3]
-    @test get_array(from_mandel(mandel(Tens(A)))) ≈ A
-    @test get_array(from_mandel(mandel(Tens(A)))) isa Tensors.Tensor{4, 3}
+    @test components(from_mandel(mandel(Tens(A)))) ≈ A
+    @test components(from_mandel(mandel(Tens(A)))) isa Tensors.Tensor{4, 3}
     S2 = SymmetricTensor{4, 2}((i, j, k, l) -> 1.0 * (i + j) * (k + l))
-    @test get_array(from_mandel(mandel(S2))) ≈ S2
+    @test components(from_mandel(mandel(S2))) ≈ S2
     T2 = Tensor{4, 2}((i, j, k, l) -> 1.0 * (i + 2j) * (k + l))
-    @test get_array(from_mandel(mandel(T2))) ≈ T2
+    @test components(from_mandel(mandel(T2))) ≈ T2
     # Neither d(d+1)/2 nor d² for any dimension d.
     @test_throws DimensionMismatch from_mandel(rand(5, 5))
     @test_throws DimensionMismatch from_mandel(rand(5))
@@ -390,11 +394,11 @@ end
     # of a vector stays in its basis, with its variance.
     ℬ = Basis([1.0 0.5 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0], :cov)
     z = zero(Tens([1.0, 2.0, 3.0], ℬ, (:cov,)))
-    @test iszero(get_array(z))
-    @test get_basis(z) === ℬ && get_var(z) == (:cov,)
+    @test iszero(components(z))
+    @test basis(z) === ℬ && variance(z) == (:cov,)
     # Dimension 1 has Tensors.jl types too, and every such tensor is symmetric.
-    @test get_array(Tens(fill(2.0, 1, 1))) == SymmetricTensor{2, 1}((2.0,))
-    @test get_array(Tens(fill(2.0, 1, 1, 1, 1))) == SymmetricTensor{4, 1}((2.0,))
+    @test components(Tens(fill(2.0, 1, 1))) == SymmetricTensor{2, 1}((2.0,))
+    @test components(Tens(fill(2.0, 1, 1, 1, 1))) == SymmetricTensor{4, 1}((2.0,))
 end
 
 @testsection "Symmetry predicates on symbolic components" begin
@@ -412,7 +416,7 @@ end
     @test TensND._isminorsym(M)
     @test !TensND._ismajorsym(M)
     # A symmetric symbolic array is stored symmetric, a tensor built from it too.
-    @test get_array(Tens([a b; b a])) isa SymmetricTensor{2, 2}
+    @test components(Tens([a b; b a])) isa SymmetricTensor{2, 2}
     # Loading TensND leaves Tensors.jl's own predicates exact on floats.
     @test !issymmetric(Tensor{2, 2}((1.0, 2.0, 2.0 + 1.0e-15, 1.0)))
     S4 = SymmetricTensor{4, 2}((i, j, k, l) -> 10i + j + 0.1k + 0.01l)
@@ -439,6 +443,6 @@ end
     t = Tens([1.0 2.0; 3.0 4.0], Basis([1.0 0.5; 0.0 1.0]))
     rich = repr(MIME"text/plain"(), t)
     @test occursin("→ array: ", rich) && occursin("→ basis: ", rich) && occursin("→ var: ", rich)
-    @test occursin("→ KM: ", repr(MIME"text/plain"(), Tens(get_array(TensISO{3}(3.0, 2.0)))))
+    @test occursin("→ KM: ", repr(MIME"text/plain"(), Tens(components(TensISO{3}(3.0, 2.0)))))
     @test occursin("→ dual basis: ", repr(MIME"text/plain"(), Basis([1.0 0.5; 0.0 1.0])))
 end

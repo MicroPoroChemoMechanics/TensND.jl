@@ -17,31 +17,31 @@
         # ω 𝐞₃ × x: its curl is 2ω 𝐞₃ in every chart.
         ω = symbols("ω", real = true)
         Cyl = coorsys_cylindrical()
-        r, θ, z = get_coords(Cyl)
-        𝐞ʳ, 𝐞ᶿ, 𝐞ᶻ = unitvec(Cyl)
+        r, θ, z = coordinates(Cyl)
+        𝐞ʳ, 𝐞ᶿ, 𝐞ᶻ = unit_vectors(Cyl)
         c = curl(ω * r * 𝐞ᶿ, Cyl)
         @test c isa AbstractTens{1, 3}
-        @test get_basis(c) == normalized_basis(Cyl)
-        @test tsimplify.(get_array(c)) == [0, 0, 2ω]
+        @test basis(c) == normalized_basis(Cyl)
+        @test tsimplify.(components(c)) == [0, 0, 2ω]
         Sph = coorsys_spherical()
-        ϑ, φ, ρ = get_coords(Sph)
-        @test tsimplify.(get_array(curl(ω * ρ * sin(ϑ) * unitvec(Sph, 2), Sph))) == [-2ω * sin(ϑ), 0, 2ω * cos(ϑ)]
+        ϑ, φ, ρ = coordinates(Sph)
+        @test tsimplify.(components(curl(ω * ρ * sin(ϑ) * unit_vectors(Sph, 2), Sph))) == [-2ω * sin(ϑ), 0, 2ω * cos(ϑ)]
 
         vʳ, vᶿ, vᶻ = (SymFunction(n, real = true)(r, θ, z) for n in ("vʳ", "vᶿ", "vᶻ"))
         c = curl(vʳ * 𝐞ʳ + vᶿ * 𝐞ᶿ + vᶻ * 𝐞ᶻ, Cyl)
         ref = [diff(vᶻ, θ) / r - diff(vᶿ, z), diff(vʳ, z) - diff(vᶻ, r), (diff(r * vᶿ, r) - diff(vʳ, θ)) / r]
-        @test all(iszero, tsimplify.(get_array(c) - ref))
+        @test all(iszero, tsimplify.(components(c) - ref))
         wᶿ, wᵠ, wʳ = (SymFunction(n, real = true)(ϑ, φ, ρ) for n in ("wᶿ", "wᵠ", "wʳ"))
-        𝐰 = wᶿ * unitvec(Sph, 1) + wᵠ * unitvec(Sph, 2) + wʳ * unitvec(Sph, 3)
+        𝐰 = wᶿ * unit_vectors(Sph, 1) + wᵠ * unit_vectors(Sph, 2) + wʳ * unit_vectors(Sph, 3)
         c = curl(𝐰, Sph)
         ref = [
             (diff(wʳ, φ) / sin(ϑ) - diff(ρ * wᵠ, ρ)) / ρ,
             (diff(ρ * wᶿ, ρ) - diff(wʳ, ϑ)) / ρ,
             (diff(sin(ϑ) * wᵠ, ϑ) - diff(wᶿ, φ)) / (ρ * sin(ϑ)),
         ]
-        @test all(iszero, tsimplify.(get_array(c) - ref))
+        @test all(iszero, tsimplify.(components(c) - ref))
         # The definition: −ε : ∇𝐰 = −ε : skew(∇𝐰).
-        @test all(iszero, tsimplify.(get_array(express(-(ε ⊡ skew(grad(𝐰, Sph))) - c, normalized_basis(Sph)))))
+        @test all(iszero, tsimplify.(components(express(-(ε ⊡ skew(grad(𝐰, Sph))) - c, normalized_basis(Sph)))))
     end
 
     @testsection "Any chart, against the Cartesian curl" begin
@@ -63,17 +63,17 @@
             (coorsys_ellipsoidal(), (2.5, 1.5, 0.5), (h₂ => 2.0, h₃ => 1.0)),     # left-handed
         ]
         for (CS, q₀, params) in cases
-            pt = (Pair.(get_coords(CS), q₀)..., params...)
+            pt = (Pair.(coordinates(CS), q₀)..., params...)
             X = canonical_components(TensND.only_coords(CS, position_vector(CS)))
             x₀ = ev(X, pt)
             t = Tens(Vec{3}(Tuple(F(X))))              # canonical basis, chart coordinates
             c = curl(t, CS)
-            @test get_basis(c) == get_basis(t)
-            @test ev(get_array(c), pt) ≈ curlF(x₀) rtol = 1.0e-12
+            @test basis(c) == basis(t)
+            @test ev(components(c), pt) ≈ curlF(x₀) rtol = 1.0e-12
             # The same field in the normalized basis: the result there.
             tn = express(t, normalized_basis(CS))
             cn = curl(tn, CS)
-            @test get_basis(cn) == normalized_basis(CS)
+            @test basis(cn) == normalized_basis(CS)
             @test ev(canonical_components(cn), pt) ≈ curlF(x₀) rtol = 1.0e-12
             # The signed volume given by the system is that of its natural basis.
             @test ev(TensND._jacobian(CS), pt) ≈ ev(TensND._volume_form(natural_basis(CS)), pt) rtol = 1.0e-12
@@ -83,40 +83,40 @@
     @testsection "The identities" begin
         u, v, w = symbols("u v w", real = true)
         for CS in (coorsys_cartesian(), coorsys_spherical(), CoordinateSystem(Tens([u + v^2, v, w + u]), (u, v, w)))
-            q = get_coords(CS)
+            q = coordinates(CS)
             f = SymFunction("f", real = true)(q...)
             g = SymFunction("g", real = true)(q...)
-            𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:3)
-            zero_vec(t) = all(iszero, tsimplify.(get_array(express(t, normalized_basis(CS)))))
+            𝐯 = sum(SymFunction("v$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:3)
+            zero_vec(t) = all(iszero, tsimplify.(components(express(t, normalized_basis(CS)))))
             @test zero_vec(curl(grad(f, CS), CS))
             @test iszero(tsimplify(divergence(curl(𝐯, CS), CS)))
             @test zero_vec(curl(f * 𝐯, CS) - (grad(f, CS) × 𝐯 + f * curl(𝐯, CS)))
             @test zero_vec(curl(g * grad(f, CS), CS) - grad(g, CS) × grad(f, CS))
-            @test all(iszero, tsimplify.(get_array(express(symgrad(𝐯, CS) + skewgrad(𝐯, CS) - grad(𝐯, CS), normalized_basis(CS)))))
+            @test all(iszero, tsimplify.(components(express(symgrad(𝐯, CS) + skewgrad(𝐯, CS) - grad(𝐯, CS), normalized_basis(CS)))))
             # The skew gradient acts as half the curl; checked at a point on a
             # field of known components, since SymPy leaves the trigonometric
             # and radical forms of the residual unsimplified.
-            𝐰 = q[3]^2 * cos(q[2]) * unitvec(CS, 1) + sin(q[1]) * q[3] * unitvec(CS, 2) + q[1] * q[2] * unitvec(CS, 3)
-            𝐛 = q[2] * unitvec(CS, 1) - q[3] * unitvec(CS, 2) + q[1]^2 * unitvec(CS, 3)
-            res = get_array(express(skewgrad(𝐰, CS) ⋅ 𝐛 - curl(𝐰, CS) × 𝐛 / 2, normalized_basis(CS)))
+            𝐰 = q[3]^2 * cos(q[2]) * unit_vectors(CS, 1) + sin(q[1]) * q[3] * unit_vectors(CS, 2) + q[1] * q[2] * unit_vectors(CS, 3)
+            𝐛 = q[2] * unit_vectors(CS, 1) - q[3] * unit_vectors(CS, 2) + q[1]^2 * unit_vectors(CS, 3)
+            res = components(express(skewgrad(𝐰, CS) ⋅ 𝐛 - curl(𝐰, CS) × 𝐛 / 2, normalized_basis(CS)))
             @test maximum(abs, ev(res, Pair.(q, (0.7, 0.3, 1.9)))) < 1.0e-12
         end
         Sph = coorsys_spherical()
-        q = get_coords(Sph)
-        𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(Sph, i) for i in 1:3)
+        q = coordinates(Sph)
+        𝐯 = sum(SymFunction("v$i", real = true)(q...) * unit_vectors(Sph, i) for i in 1:3)
         @test all(
-            iszero, tsimplify.(get_array(curl(curl(𝐯, Sph), Sph) - (grad(divergence(𝐯, Sph), Sph) - laplacian(𝐯, Sph))))
+            iszero, tsimplify.(components(curl(curl(𝐯, Sph), Sph) - (grad(divergence(𝐯, Sph), Sph) - laplacian(𝐯, Sph))))
         )
     end
 
     @testsection "The plane" begin
         Polar = coorsys_polar()
-        r, θ = get_coords(Polar)
+        r, θ = coordinates(Polar)
         vʳ, vᶿ = (SymFunction(n, real = true)(r, θ) for n in ("vʳ", "vᶿ"))
-        c = curl(vʳ * unitvec(Polar, 1) + vᶿ * unitvec(Polar, 2), Polar)
+        c = curl(vʳ * unit_vectors(Polar, 1) + vᶿ * unit_vectors(Polar, 2), Polar)
         @test iszero(tsimplify(c - (diff(r * vᶿ, r) - diff(vʳ, θ)) / r))
         Plane = coorsys_cartesian(Val(2))
-        x, y = get_coords(Plane)
+        x, y = coordinates(Plane)
         @test curl(Tens(Vec{2}((x * y^2, x^3))), Plane) == 3x^2 - 2x * y
         # A skew chart of the plane, against the Cartesian value.
         u, v = symbols("u v", real = true)
@@ -129,7 +129,7 @@
         # in the canonical basis (ε₁₂ = −ε₂₁ = 1).
         ε₂ = Tens(Sym[0 1; -1 0])
         for (CS, 𝐯) in (
-                (Polar, vʳ * unitvec(Polar, 1) + vᶿ * unitvec(Polar, 2)),
+                (Polar, vʳ * unit_vectors(Polar, 1) + vᶿ * unit_vectors(Polar, 2)),
                 (Skew, Tens(Vec{2}((X[1] * X[2]^2, X[1]^3)))),
             )
             @test iszero(tsimplify(curl(𝐯, CS) + ε₂ ⊡ skewgrad(𝐯, CS)))
@@ -138,26 +138,26 @@
 
     @testsection "Symbolics" begin
         Sph = coorsys_spherical(TensND.Symbolics.Num)
-        θn, ϕn, rn = get_coords(Sph)
-        c = curl(rn * sin(θn) * unitvec(Sph, 2), Sph)
+        θn, ϕn, rn = coordinates(Sph)
+        c = curl(rn * sin(θn) * unit_vectors(Sph, 2), Sph)
         @test c isa AbstractTens{1, 3, TensND.Symbolics.Num}
-        @test all(isequal.(TensND.Symbolics.simplify.(get_array(c)), [-2sin(θn), 0, 2cos(θn)]))
+        @test all(isequal.(TensND.Symbolics.simplify.(components(c)), [-2sin(θn), 0, 2cos(θn)]))
         Cart = coorsys_cartesian(TensND.Symbolics.Num)
-        x, y, z = get_coords(Cart)
+        x, y, z = coordinates(Cart)
         c = curl(Tens(Vec{3}((y * z^2, x^3 - z, x * y^2))), Cart)
-        @test all(isequal.(TensND.Symbolics.expand.(get_array(c)), TensND.Symbolics.expand.([2x * y + 1, 2y * z - y^2, 3x^2 - z^2])))
+        @test all(isequal.(TensND.Symbolics.expand.(components(c)), TensND.Symbolics.expand.([2x * y + 1, 2y * z - y^2, 3x^2 - z^2])))
     end
 
     @testsection "The default chart and the refusals" begin
         Cyl = coorsys_cylindrical()
-        r, θ, z = get_coords(Cyl)
-        𝐯 = r^2 * unitvec(Cyl, 2)
+        r, θ, z = coordinates(Cyl)
+        𝐯 = r^2 * unit_vectors(Cyl, 2)
         set_coorsys!(Cyl)
         @test curl(𝐯) == curl(𝐯, Cyl)
         @test skewgrad(𝐯) == skewgrad(𝐯, Cyl)
         unset_coorsys!()
         @test_throws ArgumentError curl(𝐯 ⊗ 𝐯, Cyl)
-        @test_throws ArgumentError curl(Tens(collect(get_coords(coorsys_cartesian(Val(4))))), coorsys_cartesian(Val(4)))
+        @test_throws ArgumentError curl(Tens(collect(coordinates(coorsys_cartesian(Val(4))))), coorsys_cartesian(Val(4)))
         @test_throws ArgumentError curl(𝐯, coorsys_cylindrical(PointwiseGeometry))
         @test_throws ArgumentError curl(x -> x, coorsys_cartesian(PointwiseGeometry, Val(4)))
     end
@@ -167,30 +167,30 @@
         x₀ = [0.7, 0.3, 1.9]
         Sp = coorsys_spherical(PointwiseGeometry)
         cp = curl(F, Sp)(x₀)
-        @test get_basis(cp) == normalized_basis(Sp, x₀)
+        @test basis(cp) == normalized_basis(Sp, x₀)
         Se = coorsys_spherical()
-        θ, ϕ, r = get_coords(Se)
-        ce = curl(sum(F((θ, ϕ, r))[i] * unitvec(Se, i) for i in 1:3), Se)
-        @test get_array(cp) ≈ ev(get_array(ce), (θ => 0.7, ϕ => 0.3, r => 1.9)) rtol = 1.0e-12
+        θ, ϕ, r = coordinates(Se)
+        ce = curl(sum(F((θ, ϕ, r))[i] * unit_vectors(Se, i) for i in 1:3), Se)
+        @test components(cp) ≈ ev(components(ce), (θ => 0.7, ϕ => 0.3, r => 1.9)) rtol = 1.0e-12
         # The left-handed ellipsoidal frame.
         G(x) = [x[2], x[3] * x[1], x[1]^2]
         Ep = coorsys_ellipsoidal(PointwiseGeometry, 2.0, 1.0)
         Ee = coorsys_ellipsoidal()
-        ρ, μ, ν = get_coords(Ee)
+        ρ, μ, ν = coordinates(Ee)
         h₂, h₃ = symbols("h₂ h₃", positive = true)
-        ce = curl(sum(G((ρ, μ, ν))[i] * unitvec(Ee, i) for i in 1:3), Ee)
-        @test get_array(curl(G, Ep)([2.5, 1.5, 0.5])) ≈
-            ev(get_array(ce), (ρ => 2.5, μ => 1.5, ν => 0.5, h₂ => 2.0, h₃ => 1.0)) rtol = 1.0e-12
+        ce = curl(sum(G((ρ, μ, ν))[i] * unit_vectors(Ee, i) for i in 1:3), Ee)
+        @test components(curl(G, Ep)([2.5, 1.5, 0.5])) ≈
+            ev(components(ce), (ρ => 2.5, μ => 1.5, ν => 0.5, h₂ => 2.0, h₃ => 1.0)) rtol = 1.0e-12
         # A parameter of the field, once and nested.
-        c₃(p) = get_array(curl(x -> p^2 .* F(x), Sp)(x₀))[3]
-        @test ForwardDiff.derivative(c₃, 1.5) ≈ 2 * 1.5 * get_array(cp)[3] rtol = 1.0e-12
-        @test ForwardDiff.derivative(p -> ForwardDiff.derivative(c₃, p), 1.5) ≈ 2 * get_array(cp)[3] rtol = 1.0e-12
+        c₃(p) = components(curl(x -> p^2 .* F(x), Sp)(x₀))[3]
+        @test ForwardDiff.derivative(c₃, 1.5) ≈ 2 * 1.5 * components(cp)[3] rtol = 1.0e-12
+        @test ForwardDiff.derivative(p -> ForwardDiff.derivative(c₃, p), 1.5) ≈ 2 * components(cp)[3] rtol = 1.0e-12
         # The plane, and the skew gradient.
         Pp = coorsys_polar(PointwiseGeometry)
         @test curl(x -> [x[1] * sin(x[2]), x[1]^2], Pp)([1.3, 0.4]) ≈ (3 * 1.3^2 - 1.3 * cos(0.4)) / 1.3 rtol = 1.0e-12
         @test (@inferred curl(x -> [x[1] * sin(x[2]), x[1]^2], Pp)([1.3, 0.4])) isa Float64
         W = skewgrad(F, Sp)(x₀)
         a = Tens(Vec{3}((0.2, -0.4, 0.9)), normalized_basis(Sp, x₀))
-        @test get_array(W ⋅ a) ≈ get_array(cp × a) / 2 rtol = 1.0e-12
+        @test components(W ⋅ a) ≈ components(cp × a) / 2 rtol = 1.0e-12
     end
 end

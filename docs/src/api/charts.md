@@ -16,7 +16,7 @@ ToroidalChart
 coords_to_cartesian
 cartesian_to_coords
 change_coords
-unit_vectors
+unit_vectors(::AbstractChart, ::Any)
 lame_coefficients(::AbstractChart, ::Any)
 ```
 

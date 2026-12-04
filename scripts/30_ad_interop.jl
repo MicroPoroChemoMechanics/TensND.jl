@@ -26,7 +26,7 @@ using ForwardDiff
 using Printf
 using Tensors
 
-arr(x) = get_array(x)
+arr(x) = components(x)
 
 # ## The four scalar worlds
 #
@@ -54,7 +54,7 @@ typeof(ℂⁿ)
 # Both carry the same algebra. The inverse of an isotropic tensor is
 # ``\tfrac{1}{3k}\mathbb{J}+\tfrac{1}{2\mu}\mathbb{K}`` in either:
 
-(tsimplify(get_data(inv(ℂˢ))), tsimplify(get_data(inv(ℂⁿ))))
+(tsimplify(coefficients(inv(ℂˢ))), tsimplify(coefficients(inv(ℂⁿ))))
 
 # ## Derivatives through the tensor algebra
 #
@@ -75,7 +75,7 @@ function dilute_k(k₁)
     k₀, μ₀ = 20.0, 8.0
     ℙ = TensISO{3}(1 / (3k₀ + 4μ₀), (3 * (k₀ + 2μ₀)) / (5μ₀ * (3k₀ + 4μ₀)))
     𝔸 = inv(𝕀 + ℙ ⊡ (ℂ₁ - ℂ₀))
-    return get_data(ℂ₀ + 0.2 * ((ℂ₁ - ℂ₀) ⊡ 𝔸))[1] / 3
+    return coefficients(ℂ₀ + 0.2 * ((ℂ₁ - ℂ₀) ⊡ 𝔸))[1] / 3
 end
 
 k_ad = ForwardDiff.derivative(dilute_k, 60.0)
@@ -98,7 +98,7 @@ n_fixed = [0.0, 0.0, 1.0]
 function projected_ℓ₁(α)
     C = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [sin(α), 0.0, cos(α)])
     B, _, _ = project(arr(C), :TI, n_fixed)
-    return get_data(B)[1]
+    return coefficients(B)[1]
 end
 
 for α in (0.0, 0.3, 0.7)
@@ -120,7 +120,7 @@ frame_rot = Basis(0.3, 0.8, 0.2)
 function projected_C₁₁(α, frame)
     C = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [sin(α), 0.0, cos(α)])
     B, _, _ = project(arr(C), :ORTHO, frame)
-    return get_data(B)[1]
+    return coefficients(B)[1]
 end
 
 for (name, fr) in ("canonical" => CanonicalBasis{3, Float64}(), "rotated" => frame_rot)
@@ -150,7 +150,7 @@ ad_value = ForwardDiff.derivative(k -> 20 + 0.2 * (k - 20) * (3 * 20 + 4 * 8) / 
 
 st = SymmetricTensor{2, 3}((i, j) -> Float64(i + j))
 t = Tens(st)
-(typeof(t), typeof(get_array(t)))
+(typeof(t), typeof(components(t)))
 
 # and an order-4 minor-symmetric tensor round-trips through Kelvin–Mandel:
 

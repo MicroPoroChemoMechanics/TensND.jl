@@ -43,13 +43,13 @@ bulk_shear(ℂ₂), young_poisson(ℂ₂), young_poisson(ℂ₂; convention = :i
 ```
 
 An orthotropic tensor of the plane is given by its four constants
-``(C_{11}, C_{22}, C_{12}, C_{66})`` in its frame, which `get_data` reads back,
+``(C_{11}, C_{22}, C_{12}, C_{66})`` in its frame, which `coefficients` reads back,
 and its Kelvin–Mandel matrix in that frame by `mandel_material`; a square one
 by ``(C_{11}, C_{12}, C_{44})``, read back by `cubic_constants`:
 
 ```@example par
 𝕆₂ = TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(0.3))
-get_data(𝕆₂), cubic_constants(cubic_from_constants(10.0, 4.0, 2.0, Basis(0.3)))
+coefficients(𝕆₂), cubic_constants(cubic_from_constants(10.0, 4.0, 2.0, Basis(0.3)))
 ```
 
 The conventions of a transversely isotropic material that follow are those of
@@ -59,7 +59,7 @@ of constants ``(n, k + m, l, p)`` in Hill's moduli
 axis of the material:
 
 ```@example par
-get_data(plane_strain_stiffness(ti_from_constants(19.0, 5.0, 11.0, 12.0, 4.0, [0.0, 0.0, 1.0]; form = :hill), Val(:axial)))
+coefficients(plane_strain_stiffness(ti_from_constants(19.0, 5.0, 11.0, 12.0, 4.0, [0.0, 0.0, 1.0]; form = :hill), Val(:axial)))
 ```
 
 See [Two dimensions, and any dimension](@ref man-dimensions) for the whole of
@@ -364,7 +364,7 @@ mandel(ℂ)
 ```
 
 ```@example par
-norm(get_array(from_mandel(mandel(ℂ))) - get_array(ℂ))
+norm(components(from_mandel(mandel(ℂ))) - components(ℂ))
 ```
 
 ## Parameters from a matrix, and back

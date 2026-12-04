@@ -47,14 +47,14 @@
     ℬ3, ℬ2 = RotatedBasis(0.3, 0.2, 0.1), RotatedBasis(0.3)
     M6 = [10.0 3 1 0 0 0; 3 8 0.5 0 0 0; 1 0.5 4 0 0 0; 0 0 0 2 0 0; 0 0 0 0 3 0; 0 0 0 0 0 1.5]
     for (v, ℬ) in ((M6, ℬ3), (M6[1:3, 1:3], ℬ2), (M6[:, 1], ℬ3), (M6[1:3, 1], ℬ2))
-        @test get_array(@inferred from_mandel(static(v))) == get_array(from_mandel(v))
-        @test get_array(@inferred from_mandel(static(v), ℬ)) == get_array(from_mandel(v, ℬ))
+        @test components(@inferred from_mandel(static(v))) == components(from_mandel(v))
+        @test components(@inferred from_mandel(static(v), ℬ)) == components(from_mandel(v, ℬ))
     end
     M9 = [0.1 * (i + 2j) + (i == j) for i in 1:9, j in 1:9]
     M4 = [1.0 2 0 0; 2 5 0 0; 0 0 3 1; 0 0 1 4]
     for (v, ℬ) in ((M9, ℬ3), (M9[:, 1], ℬ3), (M4, ℬ2), (M4[:, 1], ℬ2))
-        @test get_array(from_mandel(static(v))) == get_array(from_mandel(v))
-        @test get_array(from_mandel(static(v), ℬ)) == get_array(from_mandel(v, ℬ))
+        @test components(from_mandel(static(v))) == components(from_mandel(v))
+        @test components(from_mandel(static(v), ℬ)) == components(from_mandel(v, ℬ))
     end
     # The parent of an orthogonal basis is in its type.
     ℬo = Basis(RotatedBasis(0.3, 0.2, 0.1), [2.0, 1.0, 0.5])
@@ -84,7 +84,7 @@
     end
     # An isotropic tensor in a rotated basis: the same components as before,
     # now at the static dimension of its type.
-    @test get_array(express(ISO, ℬr)) == get_array(Tens(get_array(ISO), ℬr))
+    @test components(express(ISO, ℬr)) == components(Tens(components(ISO), ℬr))
     @inferred express(TensISO{3}(2.0), ℬr)   # order 2: the constructor takes the dimension
     for (f, args) in (
             (mandel, (G,)), (mandel, (GR,)), (mandel, (GR, CanonicalBasis{3, Float64}())),
@@ -102,7 +102,7 @@
     @inferred Union{TensOrtho{4, 3, Float64, 12, typeof(ℬr)}, TensND.TensCanonical{4, 3, Float64, SymmetricTensor{4, 3, Float64, 36}}} ORr ⊡ ORr
     # The product is inlined: a caller splits the union and allocates nothing
     # (only the union itself, returned from a non-inlined call, is boxed).
-    @test _allocs((a, b) -> get_data(a ⊡ b), ORr, ORr) == 0
+    @test _allocs((a, b) -> coefficients(a ⊡ b), ORr, ORr) == 0
     @inferred Union{typeof(G), typeof(GR)} express(GR, CanonicalBasis{3, Float64}())
     @inferred Union{Array{Float64, 4}, SymmetricTensor{4, 3, Float64, 36}} canonical_components(GR)
     @inferred Union{RotatedBasis{<:Any, Float64}, CanonicalBasis{<:Any, Float64}} frame_from_axis((0.3, -0.5, 0.8))

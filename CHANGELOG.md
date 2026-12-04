@@ -1,5 +1,100 @@
 # Changelog
 
+## v0.20.0 — accessors named as nouns, pointwise operators computed once per point, four corrections
+
+A release that renames the accessors and adds one function,
+`canonical_vector`. An accessor is now a noun, without `get_` and without an
+abbreviation, as `size`, `axes` and `eltype` are in Base. The pointwise differential operators
+recomputed the Jacobian of the field and the Christoffel symbols for each
+direction of derivation; they are now taken once per point. Four defects found
+by reading the sources are corrected, each with the test that shows it. The
+package gains a benchmark against its own previous states (`benchmark/`), which
+measured every figure below on one machine (EPYC-Milan, Julia 1.13.4, one
+thread) with results compared bit for bit.
+
+### Breaking
+
+The former names are removed, not deprecated: replace them word for word.
+
+| 0.19 | 0.20 |
+|---|---|
+| `get_array(t)` | `components(t)`, which already returned the same array |
+| `get_data(t)` | `coefficients(t)` |
+| `get_basis(t)` | `basis(t)` |
+| `get_var(t)` | `variance(t)` |
+| `get_order(t)` | `ndims(t)`, of Base: a tensor is an array of that many indices |
+| `get_dim(x)` | `dimension(x)`, for a tensor, a basis or a coordinate system |
+| `get_coords(CS)` | `coordinates(CS)` |
+| `vecbasis(ℬ, …)` | `basis_vectors(ℬ, …)` |
+| `natvec(CS, …)` | `natural_vectors(CS, …)` |
+| `unitvec(CS, …)` | `unit_vectors(CS, …)`, the name the charts already had |
+
+The arguments and the results are unchanged. A local variable named `basis`,
+`components`, `coordinates` or `dimension` hides the function of the same name
+in its scope: rename the variable, or call `TensND.basis(t)`.
+
+Below 1.0 the resolver treats a minor release as breaking: a package whose
+compat bound is `TensND = "0.19"` must widen it to install this one.
+
+### Added
+
+- `canonical_vector(v)` returns the components in the canonical basis of a
+  vector of space given as an order-1 tensor in any basis, a `Vec`, a tuple or
+  an array, with its element type kept. The structured tensors read their axis
+  and their frame through it; it is exported so that a client package does not
+  reach for an internal name.
+
+### Fixed
+
+- `canonical_eltype(Symbolics.Num)` returned `Float64`, against its docstring
+  (`Num <: Real`): `euler_basis` of symbolic zero angles is now a
+  `CanonicalBasis` of the symbolic type.
+- `christoffel` of a coordinate system given by its position vector threw a
+  `MethodError` when the position captured a `ForwardDiff` dual parameter: the
+  array took the element type of the point instead of that of the metric.
+- `tensor_function` of a `TensTI{4}` returned `NaN` derivatives when the two
+  eigenvalues of its coupled block met. The mean and the slope are even in the
+  half-gap, and are taken near zero by their expansion in its square.
+- `rand(Tens{3, 3})`, `rand(TensOrtho)` and the like recursed without end; they
+  throw an `ArgumentError`.
+- Four docstrings that a comment or a blank line had detached are attached
+  again: `inv(::TensTI{2})`, `get_array(::TensOrtho{4})`,
+  `dcontract(::TensOrtho{4}, ::TensOrtho{4})` and `otimesu`.
+
+### Performance
+
+Results bit-identical unless stated.
+
+- `grad`, `symgrad`, `divergence`, `laplacian` and `hess` of a pointwise system
+  compute one Jacobian and one set of Christoffel symbols per point: 55 to 66 %
+  faster on the spherical and spheroidal charts and on a surface, 76 to 82 % on
+  a system given by its position vector, whose `christoffel` goes from 15.3 to
+  4.4 µs.
+- `normalized_basis` of a pointwise system is 39 % faster (hence `curl` 43 %),
+  the geometry and the operators of a numerical `Submanifold` 24 %.
+- `components(t, var)` on an orthogonal basis: 24.6 to 8.0 µs on an order-4
+  tensor.
+- `RotatedBasis(R)` from a matrix of dimension 2 or 3 no longer dispatches on
+  the size at run time: 676 to 482 ns.
+- `from_vector` and `rebuild` from a vector of one concrete element type are
+  inferred for `TensISO` and `TensCubic`; a vector of the wrong length throws a
+  `DimensionMismatch` (it was a `MethodError`). The differential scheme of
+  MeanFieldHomogenization, which rebuilds its state at each step, goes from 172
+  to 40 µs on a two-phase isotropic cell.
+- The orientation searches of `project` and `best_sym_tens` (TI, orthotropic,
+  cubic) are 35 to 40 % faster, with 45 times fewer allocations. The objective
+  is bit-identical; its gradient and Hessian differ in their last bits, so the
+  searched orthotropic and cubic projections move by 3e-10 in relative value,
+  below what the convergence test of the search resolves. The TI search is
+  bit-identical.
+
+### Development
+
+- `benchmark/` holds the cases, a command line with three levels (results only,
+  a selected group, everything), and a history per machine
+  (`benchmark/README.md`). MeanFieldHomogenization builds its own suite on the
+  same harness.
+
 ## v0.19.0 — the curl, and tensors that stay tensors
 
 The differential operators of TensND had no curl, and the skew part of a

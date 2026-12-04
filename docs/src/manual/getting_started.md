@@ -36,8 +36,8 @@ and what makes comparing raw component arrays a mistake.
 using TensND, SymPyPythonCall
 
 Spherical = coorsys_spherical()
-θ, ϕ, r = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+θ, ϕ, r = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
 @set_coorsys Spherical
 
 divergence(𝐞ʳ)
@@ -91,7 +91,7 @@ The dimensionless Hoenig parameters read off the anisotropy directly — see
 Given an arbitrary tensor, ask what symmetry it has:
 
 ```@example gs2
-C = get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0]))
+C = components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0]))
 _, _, drel, sym = best_sym_tens(Tens(C))
 (sym, drel)
 ```
@@ -110,6 +110,7 @@ dimensionless. See [Projection](@ref man-projection).
 
 | If you want to | Read |
 | :--- | :--- |
+| find the function that reads or builds an object | [Essentials](@ref essentials) |
 | understand what a basis and a variance are | [Bases](@ref man-bases), [Bases and variance](@ref th-bases-variance) |
 | build and manipulate tensors | [Tensors](@ref man-tensors) |
 | work in the plane, or in dimension 4 and above | [Two dimensions, and any dimension](@ref man-dimensions) |

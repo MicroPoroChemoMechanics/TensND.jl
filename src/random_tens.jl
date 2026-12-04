@@ -189,6 +189,15 @@ Random.rand(class::Type{<:_RandomClass}; kwargs...) = rand(Random.default_rng(),
 # `rand(class, dims...)` and `rand!`: the draws of the default law, one per entry.
 Random.rand(rng::AbstractRNG, ::Random.SamplerType{C}) where {C <: _RandomClass} = rand(rng, C)
 
+# A class without a law of its own. Without this method the generic `rand` of
+# Random builds a sampler of the type, which comes back here, without end.
+Random.rand(::AbstractRNG, ::Type{C}; kwargs...) where {C <: _RandomClass} = throw(
+    ArgumentError(
+        "no random draw is defined for $C: give the order (2 or 4) and, for a transversely " *
+            "isotropic or an orthotropic tensor, a number of coefficients that exists"
+    )
+)
+
 # Isotropic.
 Random.rand(rng::AbstractRNG, ::Type{TensISO{order, dim}}; kwargs...) where {order, dim} =
     rand(rng, TensISO{order, dim, Float64}; kwargs...)
@@ -201,7 +210,7 @@ Random.rand(rng::AbstractRNG, ::Type{TensISO{2, dim, T}}; definite::Bool = false
 # the frame given (the convention of `frame_from_axis`), or a random one.
 _ti_axis(rng, ::Type{T}, ::Nothing, ::Nothing) where {T} = random_axis(rng, T)
 _ti_axis(rng, ::Type, axis, ::Nothing) = axis
-_ti_axis(rng, ::Type, ::Nothing, frame::OrthonormalBasis{3}) = Tuple(vecbasis(frame, :cov)[:, 3])
+_ti_axis(rng, ::Type, ::Nothing, frame::OrthonormalBasis{3}) = Tuple(basis_vectors(frame, :cov)[:, 3])
 _ti_axis(rng, ::Type, axis, frame) =
     throw(ArgumentError("a transversely isotropic tensor takes its axis, or a frame whose third vector is the axis, not both"))
 

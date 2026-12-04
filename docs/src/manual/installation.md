@@ -50,8 +50,8 @@ worlds — `Float64`, `ForwardDiff.Dual`, `Sym` and `Num` — relate.
 using TensND
 
 Spherical = coorsys_spherical()
-θ, ϕ, r = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+θ, ϕ, r = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
 @set_coorsys Spherical
 
 divergence(𝐞ʳ)          # 2/r

@@ -52,7 +52,7 @@ Declaring the block once keeps the two in step: a fix to one is a fix to
 the other.
 
 Reached through `core` (internal); user code should go through the accessors
-([`get_coords`](@ref), [`lame_coefficients`](@ref), [`christoffel`](@ref), …) instead.
+([`coordinates`](@ref), [`lame_coefficients`](@ref), [`christoffel`](@ref), …) instead.
 """
 struct ExactGeometry{dim, T, VEC, BNORM, BNAT, JAC} <: AbstractGeometry
     OM::VEC
@@ -200,7 +200,7 @@ function CoordinateSystem(
     # The natural vectors are the derivatives of the canonical components
     # of the position vector, taken here directly: what they are must not
     # depend on any method a chart adds to `∂`. `Submanifold` does the same.
-    ∂coord(t, xᵢ) = express(Tens(tdiff(canonical_components(t), xᵢ)), get_basis(t), get_var(t))
+    ∂coord(t, xᵢ) = express(Tens(tdiff(canonical_components(t), xᵢ)), basis(t), variance(t))
     aᵢ = ntuple(i -> simp(chvar(∂coord(OMc, coords[i]), tmp_var)), dim)
     χᵢ = ntuple(i -> simp(norm(aᵢ[i])), dim)
     eᵢ = ntuple(i -> simp(aᵢ[i] / χᵢ[i]), dim)
@@ -229,18 +229,18 @@ end
 only_coords(CS::AbstractCoorSystem, t) = length(core(CS).to_coords) > 0 ? tsubs(t, core(CS).to_coords...) : t
 
 """
-    get_coords(CS::AbstractCoorSystem) → NTuple
-    get_coords(CS::AbstractCoorSystem, i::Integer)
+    coordinates(CS::AbstractCoorSystem) → NTuple
+    coordinates(CS::AbstractCoorSystem, i::Integer)
 
 Coordinate symbols of `CS`, or the `i`-th one.
 
 Note the ordering of the spherical system, `(θ, ϕ, r)` and not `(r, θ, ϕ)`, so
 that `θ = ϕ = 0` reproduces the canonical basis in the canonical order.
 """
-get_coords(CS::AbstractCoorSystem) = core(CS).coords
-get_coords(CS::AbstractCoorSystem, i::Integer) = get_coords(CS)[i]
+coordinates(CS::AbstractCoorSystem) = core(CS).coords
+coordinates(CS::AbstractCoorSystem, i::Integer) = coordinates(CS)[i]
 
-get_dim(::AbstractCoorSystem{dim}) where {dim} = dim
+dimension(::AbstractCoorSystem{dim}) where {dim} = dim
 
 """
     nderiv(CS::AbstractCoorSystem) → Int
@@ -297,16 +297,33 @@ partial derivative; every one of them vanishes exactly for a Cartesian chart.
 See also [`lame_coefficients`](@ref), [Curvilinear differential calculus](@ref th-curvilinear).
 """
 christoffel(CS::AbstractCoorSystem) = core(CS).Γ
-# simprules(t, CS::AbstractCoorSystem) = length(CS.rules) > 0 ? tsimplify(tsubs(tsimplify(t), CS.rules...)) : tsimplify(t)
 simprules(t, CS::AbstractCoorSystem) = length(core(CS).rules) > 0 ? tsubs(t, core(CS).rules...) : t
 
-natvec(CS::AbstractCoorSystem, ::Val{:cov}) = core(CS).aᵢ
-natvec(CS::AbstractCoorSystem, ::Val{:cont}) = core(CS).aⁱ
-natvec(CS::AbstractCoorSystem, var::Symbol = :cov) = _by_variance(natvec, var, CS)
-natvec(CS::AbstractCoorSystem, i::Integer, var = :cov) = natvec(CS, var)[i]
+"""
+    natural_vectors(CS::AbstractCoorSystem, var = :cov)
+    natural_vectors(CS::AbstractCoorSystem, i::Integer, var = :cov)
 
-unitvec(CS::AbstractCoorSystem) = core(CS).eᵢ
-unitvec(CS::AbstractCoorSystem, i::Integer) = unitvec(CS)[i]
+Vectors of the natural basis of `CS`, tangent to its coordinate lines
+(`var = :cov`), or of its dual basis (`var = :cont`): all of them, or the
+`i`-th.
+
+See also [`unit_vectors`](@ref), [`natural_basis`](@ref).
+"""
+natural_vectors(CS::AbstractCoorSystem, ::Val{:cov}) = core(CS).aᵢ
+natural_vectors(CS::AbstractCoorSystem, ::Val{:cont}) = core(CS).aⁱ
+natural_vectors(CS::AbstractCoorSystem, var::Symbol = :cov) = _by_variance(natural_vectors, var, CS)
+natural_vectors(CS::AbstractCoorSystem, i::Integer, var = :cov) = natural_vectors(CS, var)[i]
+
+"""
+    unit_vectors(CS::AbstractCoorSystem)
+    unit_vectors(CS::AbstractCoorSystem, i::Integer)
+
+Unit vectors of the normalized basis of `CS`: all of them, or the `i`-th.
+
+See also [`natural_vectors`](@ref), [`normalized_basis`](@ref).
+"""
+unit_vectors(CS::AbstractCoorSystem) = core(CS).eᵢ
+unit_vectors(CS::AbstractCoorSystem, i::Integer) = unit_vectors(CS)[i]
 
 function compute_Christoffel(coords, χ, γ, invγ)
     dim = length(coords)
@@ -344,7 +361,7 @@ TensND.TensRotated{2, 3, Sym{PythonCall.Py}, SymmetricTensor{2, 3, Sym{PythonCal
 ```
 """
 ∂(t::AbstractTens{order, dim, T}, xᵢ...) where {order, dim, T <: SymType} =
-    express(Tens(tdiff(canonical_components(t), xᵢ...)), get_basis(t), get_var(t))
+    express(Tens(tdiff(canonical_components(t), xᵢ...)), basis(t), variance(t))
 
 ∂(t::SymType, xᵢ...) = tdiff(t, xᵢ...)
 
@@ -358,7 +375,7 @@ function ∂(
     var = ntuple(_ -> :cont, order)
     t = Array(components(t, ℬ, var))
     Γ = christoffel(CS)
-    data = tdiff(t, get_coords(CS, i))
+    data = tdiff(t, coordinates(CS, i))
     for o in 1:order
         data += _contract_index(t, view(Γ, i, :, :), o)
     end
@@ -366,7 +383,7 @@ function ∂(
 end
 
 ∂(t::T, i::Integer, CS::AbstractCoorSystem{dim}) where {dim, T <: SymType} =
-    tdiff(only_coords(CS, t), get_coords(CS, i))
+    tdiff(only_coords(CS, t), coordinates(CS, i))
 
 # `T` stays coupled to the tensor here, unlike the other operators: loosening it
 # to `AbstractTens{order,dim}` makes this method ambiguous with the variadic
@@ -377,7 +394,7 @@ function ∂(
         x::T,
         CS::AbstractCoorSystem{dim},
     ) where {order, dim, T <: SymType}
-    ind = findfirst(i -> i == x, get_coords(CS))
+    ind = findfirst(i -> i == x, coordinates(CS))
     return ind === nothing ? zero(t) : ∂(t, ind, CS)
 end
 
@@ -386,7 +403,7 @@ function ∂(
         x::T,
         CS::AbstractCoorSystem{dim},
     ) where {dim, T <: SymType}
-    ind = findfirst(i -> i == x, get_coords(CS))
+    ind = findfirst(i -> i == x, coordinates(CS))
     return ind === nothing ? zero(t) : ∂(t, ind, CS)
 end
 
@@ -414,7 +431,7 @@ argument may be omitted.
 
 # Examples
 ```jldoctest
-julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ;
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ;
 
 julia> @set_coorsys Spherical ;
 
@@ -429,7 +446,7 @@ TensND.TensRotated{1, 3, Sym{PythonCall.Py}, Vec{3, Sym{PythonCall.Py}}, Rotated
  sin(ϕ)⋅cos(θ)   cos(ϕ)  sin(θ)⋅sin(ϕ)
        -sin(θ)        0         cos(θ)
 
-julia> 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical) ; grad(𝐞ʳ)   # = (𝐞ᶿ⊗𝐞ᶿ + 𝐞ᵠ⊗𝐞ᵠ)/r
+julia> 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical) ; grad(𝐞ʳ)   # = (𝐞ᶿ⊗𝐞ᶿ + 𝐞ᵠ⊗𝐞ᵠ)/r
 TensND.TensRotated{2, 3, Sym{PythonCall.Py}, SymmetricTensor{2, 3, Sym{PythonCall.Py}, 6}, RotatedBasis{3, Sym{PythonCall.Py}}}
 → array: 3×3 SymmetricTensor{2, 3, Sym{PythonCall.Py}, 6}:
  1/r    0  0
@@ -444,9 +461,9 @@ TensND.TensRotated{2, 3, Sym{PythonCall.Py}, SymmetricTensor{2, 3, Sym{PythonCal
 See also [`symgrad`](@ref), [`skewgrad`](@ref), [`divergence`](@ref), [`curl`](@ref), [`laplacian`](@ref), [`hess`](@ref).
 """
 grad(t::AbstractTens{order, dim}, CS::AbstractCoorSystem{dim}) where {order, dim} =
-    sum([∂(t, i, CS) ⊗ natvec(CS, i, :cont) for i in 1:nderiv(CS)])
+    sum([∂(t, i, CS) ⊗ natural_vectors(CS, i, :cont) for i in 1:nderiv(CS)])
 grad(t::SymType, CS::AbstractCoorSystem) =
-    sum([∂(t, i, CS) ⊗ natvec(CS, i, :cont) for i in 1:nderiv(CS)])
+    sum([∂(t, i, CS) ⊗ natural_vectors(CS, i, :cont) for i in 1:nderiv(CS)])
 
 
 # Two methods, not one union. `Union{SymType, AbstractTens{order, dim}}` leaves
@@ -469,9 +486,9 @@ argument may be omitted.
 
 # Examples
 ```jldoctest
-julia> Cylindrical = coorsys_cylindrical() ; r, θ, z = get_coords(Cylindrical) ;
+julia> Cylindrical = coorsys_cylindrical() ; r, θ, z = coordinates(Cylindrical) ;
 
-julia> 𝐞ʳ, 𝐞ᶿ, 𝐞ᶻ = unitvec(Cylindrical) ; @set_coorsys Cylindrical ;
+julia> 𝐞ʳ, 𝐞ᶿ, 𝐞ᶻ = unit_vectors(Cylindrical) ; @set_coorsys Cylindrical ;
 
 julia> 𝛏 = SymFunction("ξʳ", real = true)(r, z) * 𝐞ʳ + SymFunction("ξᶻ", real = true)(r, z) * 𝐞ᶻ ;
 
@@ -490,9 +507,9 @@ TensND.TensRotated{2, 3, Sym{PythonCall.Py}, SymmetricTensor{2, 3, Sym{PythonCal
 See also [`grad`](@ref), [`divergence`](@ref).
 """
 symgrad(t::AbstractTens{order, dim}, CS::AbstractCoorSystem{dim}) where {order, dim} =
-    sum([∂(t, i, CS) ⊗ˢ natvec(CS, i, :cont) for i in 1:nderiv(CS)])
+    sum([∂(t, i, CS) ⊗ˢ natural_vectors(CS, i, :cont) for i in 1:nderiv(CS)])
 symgrad(t::SymType, CS::AbstractCoorSystem) =
-    sum([∂(t, i, CS) ⊗ˢ natvec(CS, i, :cont) for i in 1:nderiv(CS)])
+    sum([∂(t, i, CS) ⊗ˢ natural_vectors(CS, i, :cont) for i in 1:nderiv(CS)])
 
 
 """
@@ -514,9 +531,9 @@ argument may be omitted.
 
 # Examples
 ```jldoctest
-julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ;
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ;
 
-julia> 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical) ; @set_coorsys Spherical ;
+julia> 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical) ; @set_coorsys Spherical ;
 
 julia> divergence(𝐞ʳ)          # = 2/r
 2
@@ -540,7 +557,7 @@ TensND.TensRotated{1, 3, Sym{PythonCall.Py}, Vec{3, Sym{PythonCall.Py}}, Rotated
 See also [`grad`](@ref), [`laplacian`](@ref).
 """
 divergence(t::AbstractTens{order, dim, T}, CS::AbstractCoorSystem{dim}) where {order, dim, T <: SymType} =
-    sum([∂(t, i, CS) ⋅ natvec(CS, i, :cont) for i in 1:nderiv(CS)])
+    sum([∂(t, i, CS) ⋅ natural_vectors(CS, i, :cont) for i in 1:nderiv(CS)])
 
 
 # Two methods, not one union. `Union{SymType, AbstractTens{order, dim}}` leaves
@@ -561,7 +578,7 @@ argument may be omitted.
 
 # Examples
 ```jldoctest
-julia> Polar = coorsys_polar() ; r, θ = get_coords(Polar) ; @set_coorsys Polar ;
+julia> Polar = coorsys_polar() ; r, θ = coordinates(Polar) ; @set_coorsys Polar ;
 
 julia> f = SymFunction("f", real = true)(r, θ) ;
 
@@ -597,7 +614,7 @@ argument may be omitted.
 
 # Examples
 ```jldoctest
-julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ;
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ;
 
 julia> @set_coorsys Spherical ;
 
@@ -666,11 +683,11 @@ of the gradient, [`skewgrad`](@ref), is defined in any case.
 
 # Examples
 ```jldoctest
-julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ;
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ;
 
-julia> 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical) ;
+julia> 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical) ;
 
-julia> get_array(curl(r * sin(θ) * 𝐞ᵠ, Spherical))   # a rigid rotation about 𝐞₃: twice the axis
+julia> components(curl(r * sin(θ) * 𝐞ᵠ, Spherical))   # a rigid rotation about 𝐞₃: twice the axis
 3-element Vec{3, Sym{PythonCall.Py}}:
  -2⋅sin(θ)
          0
@@ -685,7 +702,7 @@ function curl(t::AbstractTens{order, dim}, CS::AbstractCoorSystem) where {order,
     throw(
         ArgumentError(
             "curl: a vector field of dimension 2 or 3 on a coordinate system of the whole space is needed, " *
-                "got a field of order $order and dimension $dim on a $(nameof(typeof(CS))) of dimension $(get_dim(CS)) (an exact chart takes a tensor, a pointwise one a function); " *
+                "got a field of order $order and dimension $dim on a $(nameof(typeof(CS))) of dimension $(dimension(CS)) (an exact chart takes a tensor, a pointwise one a function); " *
                 "the skew part of the gradient, `skewgrad(t, CS)` or `skew(grad(t, CS))`, is defined in any case."
         )
     )
@@ -693,7 +710,7 @@ end
 
 function _curl(t::AbstractTens{1, dim}, CS::AbstractCoorSystem{dim}) where {dim}
     t = only_coords(CS, t)
-    q = get_coords(CS)
+    q = coordinates(CS)
     # vₖ = t ⋅ 𝐚ₖ; t = Σₖ vₖ grad qᵏ and curl(φ grad ψ) = grad φ × grad ψ.
     v = components(t, natural_basis(CS), (:cov,))
     J = _jacobian(CS)
@@ -706,7 +723,7 @@ end
 # The contravariant components in the natural basis, written in the basis and
 # with the variance of the field; in the plane, the normal component itself.
 _curl_value(c, t, CS::AbstractCoorSystem{3}) =
-    express(Tens(c, natural_basis(CS), (:cont,)), get_basis(t), get_var(t))
+    express(Tens(c, natural_basis(CS), (:cont,)), basis(t), variance(t))
 _curl_value(c, t, ::AbstractCoorSystem{2}) = c
 
 _jacobian(CS::AbstractCoorSystem) = _jacobian(core(CS).jacobian, CS)
@@ -734,13 +751,13 @@ The divergence of a general symmetric order-2 field, which in cartesian
 coordinates reduces to the plain sum of partial derivatives:
 
 ```jldoctest
-julia> Cartesian = coorsys_cartesian() ; 𝐗 = get_coords(Cartesian) ;
+julia> Cartesian = coorsys_cartesian() ; 𝐗 = coordinates(Cartesian) ;
 
 julia> ℬ = normalized_basis(Cartesian) ;
 
 julia> 𝛔 = Tens(SymmetricTensor{2,3}((i, j) -> SymFunction(string("σ", i, j), real = true)(𝐗...))) ;
 
-julia> get_array(divergence(𝛔, Cartesian))
+julia> components(divergence(𝛔, Cartesian))
 3-element Vec{3, Sym{PythonCall.Py}}:
  Derivative(σ11(x, y, z), x) + Derivative(σ21(x, y, z), y) + Derivative(σ31(x, y, z), z)
  Derivative(σ21(x, y, z), x) + Derivative(σ22(x, y, z), y) + Derivative(σ32(x, y, z), z)
@@ -774,7 +791,7 @@ positionally, or the default symbols of the type `T` (`Sym` or `Num`).
 
 # Examples
 ```jldoctest
-julia> Polar = coorsys_polar() ; r, θ = get_coords(Polar) ; 𝐞ʳ, 𝐞ᶿ = unitvec(Polar) ;
+julia> Polar = coorsys_polar() ; r, θ = coordinates(Polar) ; 𝐞ʳ, 𝐞ᶿ = unit_vectors(Polar) ;
 
 julia> f = SymFunction("f", real = true)(r, θ) ;
 
@@ -802,7 +819,7 @@ positionally, or the default symbols of the type `T` (`Sym` or `Num`).
 
 # Examples
 ```jldoctest
-julia> Cylindrical = coorsys_cylindrical() ; r, θ, z = get_coords(Cylindrical) ; ℬᶜ = normalized_basis(Cylindrical) ;
+julia> Cylindrical = coorsys_cylindrical() ; r, θ, z = coordinates(Cylindrical) ; ℬᶜ = normalized_basis(Cylindrical) ;
 
 julia> vʳ, vᶿ, vᶻ = (SymFunction(name, real = true)(r, θ, z) for name in ("vʳ", "vᶿ", "vᶻ")) ;
 
@@ -833,7 +850,7 @@ positionally, or the default symbols of the type `T` (`Sym` or `Num`).
 
 # Examples
 ```jldoctest
-julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ; 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical) ;
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ; 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical) ;
 
 julia> σʳʳ, σᶿᶿ, σᵠᵠ = (SymFunction(name, real = true)(r) for name in ("σʳʳ", "σᶿᶿ", "σᵠᵠ")) ;
 
@@ -1151,7 +1168,7 @@ stores the system, and it leaves the meaning of `∂(t, x)` untouched.
 
 # Examples
 ```jldoctest
-julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ;
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ;
 
 julia> @set_coorsys Spherical ;
 
@@ -1176,21 +1193,21 @@ end
 function pprint(t::AbstractTens{order, dim, T}) where {order, dim, T <: SymType}
     d = _DEFAULT_COORSYS[]
     d === nothing && return pprint(t; vec = '𝐞', coords = ntuple(i -> i, dim))
-    get_dim(d.CS) != dim && return pprint(t; vec = d.vec, coords = ntuple(i -> i, dim))
-    coords = d.coords === nothing ? string.(get_coords(d.CS)) : d.coords
+    dimension(d.CS) != dim && return pprint(t; vec = d.vec, coords = ntuple(i -> i, dim))
+    coords = d.coords === nothing ? string.(coordinates(d.CS)) : d.coords
     length(coords) == dim - 1 && (coords = (coords..., dim))
     return pprint(express(t, normalized_basis(d.CS)); vec = d.vec, coords = coords)
 end
 
 function pprint(t::AbstractTens{order, dim, T}, CS::AbstractCoorSystem; vec = '𝐞') where {order, dim, T}
-    coords = string.(get_coords(CS))
+    coords = string.(coordinates(CS))
     ℬ = normalized_basis(CS)
     return pprint(express(t, ℬ); vec = vec, coords = coords)
 end
 
 export ∂, AbstractGeometry, ExactGeometry, PointwiseGeometry, CoordinateSystem, lame_coefficients, christoffel, nderiv
 export grad, symgrad, skewgrad, divergence, curl, laplacian, hess
-export normalized_basis, natural_basis, natvec, unitvec, get_coords, position_vector
+export normalized_basis, natural_basis, natural_vectors, unit_vectors, coordinates, position_vector
 export coorsys_cartesian, coorsys_polar, coorsys_cylindrical, coorsys_spherical
 export coorsys_spheroidal, coorsys_spheroidal_oblate, coorsys_ellipsoidal, coorsys_toroidal
 export @set_coorsys, set_coorsys!, default_coorsys, unset_coorsys!

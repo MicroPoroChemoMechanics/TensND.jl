@@ -115,35 +115,43 @@ tensor goes through the eigendecomposition of its matrix, with numbers or
 ```jldoctest
 julia> ℂ = iso_stiffness(10.0, 4.0);                 # 3k = 30, 2μ = 8
 
-julia> get_data(tensor_function(log, ℂ)) == (log(30.0), log(8.0))
+julia> coefficients(tensor_function(log, ℂ)) == (log(30.0), log(8.0))
 true
 
-julia> get_array(tensor_function(sqrt, Tens(get_array(ℂ))) ⊡ tensor_function(sqrt, Tens(get_array(ℂ)))) ≈ get_array(ℂ)
+julia> components(tensor_function(sqrt, Tens(components(ℂ))) ⊡ tensor_function(sqrt, Tens(components(ℂ)))) ≈ components(ℂ)
 true
 ```
 """
 tensor_function(f::F, t::AbstractTens) where {F} = _tensor_of_matrix(_matrix_function(f, _symmetric_matrix(t)), t)
 
-tensor_function(f::F, t::TensISO{order, dim}) where {F, order, dim} = TensISO{dim}(map(f, get_data(t))...)
-tensor_function(f::F, t::TensCubic) where {F} = TensCubic(map(f, get_data(t))..., frame(t))
+tensor_function(f::F, t::TensISO{order, dim}) where {F, order, dim} = TensISO{dim}(map(f, coefficients(t))...)
+tensor_function(f::F, t::TensCubic) where {F} = TensCubic(map(f, coefficients(t))..., frame(t))
 
 # A major-symmetric TI tensor: the projectors of ℓ₅ and ℓ₆ are orthogonal to the
-# others, and (ℓ₁, ℓ₂, ℓ₃) is the symmetric 2×2 matrix [ℓ₁ ℓ₃; ℓ₃ ℓ₂] on the two
-# coupled ones. With its eigenvalues λ±, f of that matrix is
-#   (f(λ₊) + f(λ₋))/2 𝟏 + (f(λ₊) − f(λ₋))/(λ₊ − λ₋) (M − tr(M)/2 𝟏),
-# whose second term has the limit f′ when the eigenvalues meet: a comparison,
-# made on numbers; a symbolic matrix is taken with distinct eigenvalues.
+# others, and (ℓ₁, ℓ₂, ℓ₃) is the symmetric 2×2 matrix M = [ℓ₁ ℓ₃; ℓ₃ ℓ₂] on the
+# two coupled ones. With m = tr(M)/2 and its eigenvalues m ± r,
+#   f(M) = μ 𝟏 + s (M − m 𝟏),   μ = (f(m + r) + f(m − r))/2,   s = (f(m + r) − f(m − r))/(2r).
 function tensor_function(f::F, t::TensTI{4, T, 5}) where {F, T}
     ℓ₁, ℓ₂, ℓ₃, _, ℓ₅, ℓ₆ = walpole_coeffs(t)
     m, δ = (ℓ₁ + ℓ₂) / 2, (ℓ₁ - ℓ₂) / 2
-    r = sqrt(δ^2 + ℓ₃^2)
-    f₊, f₋ = f(m + r), f(m - r)
-    slope = _block_slope(Val(is_hard_numeric(typeof(r))), f, f₊, f₋, m, r)
-    return TensTI{4}((f₊ + f₋) / 2 + slope * δ, (f₊ + f₋) / 2 - slope * δ, slope * ℓ₃, f(ℓ₅), f(ℓ₆), axis(t))
+    r² = δ^2 + ℓ₃^2
+    μ, s = _block_function(Val(is_hard_numeric(typeof(r²))), f, m, r²)
+    return TensTI{4}(μ + s * δ, μ - s * δ, s * ℓ₃, f(ℓ₅), f(ℓ₆), axis(t))
 end
-_block_slope(::Val{false}, f, f₊, f₋, m, r) = (f₊ - f₋) / (2 * r)
-_block_slope(::Val{true}, f::F, f₊, f₋, m, r) where {F} =
-    abs(r) ≤ _DIVDIFF_RTOL * abs(m) ? ForwardDiff.derivative(f, m) : (f₊ - f₋) / (2 * r)
+_block_function(::Val{false}, f::F, m, r²) where {F} = _block_function_distinct(f, m, sqrt(r²))
+_block_function_distinct(f::F, m, r) where {F} = (f₊ = f(m + r); f₋ = f(m - r); ((f₊ + f₋) / 2, (f₊ - f₋) / (2 * r)))
+# μ and s are even in r, hence functions of r² = δ² + ℓ₃², regular where the
+# eigenvalues meet:  μ = f(m) + f″(m) r²/2 + O(r⁴),  s = f′(m) + f‴(m) r²/6 + O(r⁴).
+# Near r = 0 the divided difference loses its digits and √r² has no derivative:
+# the expansion is taken there, a comparison made on numbers (a symbolic block
+# is taken with distinct eigenvalues).
+function _block_function(::Val{true}, f::F, m, r²) where {F}
+    abs(r²) ≤ _DIVDIFF_RTOL^2 * abs2(m) || return _block_function_distinct(f, m, sqrt(r²))
+    f′ = x -> ForwardDiff.derivative(f, x)
+    f″ = x -> ForwardDiff.derivative(f′, x)
+    f‴ = x -> ForwardDiff.derivative(f″, x)
+    return (f(m) + f″(m) * r² / 2, f′(m) + f‴(m) * r² / 6)
+end
 
 # ── The distances ─────────────────────────────────────────────────────────────
 
@@ -253,7 +261,7 @@ end
 _difference_norm(A::AbstractTens, B::AbstractTens) = _frobenius(canonical_components(A) - canonical_components(B))
 # Two isotropic tensors: 𝕁 ∷ 𝕁 = 1 and 𝕂 ∷ 𝕂 = d(d+1)/2 − 1, with no array (and with symbols).
 function _difference_norm(A::TensISO{4, dim}, B::TensISO{4, dim}) where {dim}
-    (α₁, β₁), (α₂, β₂) = get_data(A), get_data(B)
+    (α₁, β₁), (α₂, β₂) = coefficients(A), coefficients(B)
     return sqrt((α₁ - α₂)^2 + (dim * (dim + 1) ÷ 2 - 1) * (β₁ - β₂)^2)
 end
 
@@ -296,7 +304,7 @@ end
 tensor_distance(A::AbstractTens, B::AbstractTens, ::RiemannianDistance) = _frobenius(_riemannian_logarithm(A, B))
 # Two isotropic tensors commute: ln(A⁻¹B) = ln(α₂/α₁) 𝕁 + ln(β₂/β₁) 𝕂.
 function tensor_distance(A::TensISO{4, dim}, B::TensISO{4, dim}, ::RiemannianDistance) where {dim}
-    (α₁, β₁), (α₂, β₂) = get_data(A), get_data(B)
+    (α₁, β₁), (α₂, β₂) = coefficients(A), coefficients(B)
     return sqrt(log(α₂ / α₁)^2 + (dim * (dim + 1) ÷ 2 - 1) * log(β₂ / β₁)^2)
 end
 
@@ -344,12 +352,12 @@ julia> ℂ = TensCubic(30.0, 8.0, 12.0, CanonicalBasis{3, Float64}());
 
 julia> B, d = closest_tensor(ℂ, :ISO; distance = LogEuclideanDistance());
 
-julia> get_data(B)[2] ≈ exp((2 * log(8.0) + 3 * log(12.0)) / 5)
+julia> coefficients(B)[2] ≈ exp((2 * log(8.0) + 3 * log(12.0)) / 5)
 true
 
 julia> S, _ = closest_tensor(inv(ℂ), :ISO; distance = LogEuclideanDistance());
 
-julia> all(get_data(inv(S)) .≈ get_data(B))
+julia> all(coefficients(inv(S)) .≈ coefficients(B))
 true
 ```
 

@@ -177,7 +177,7 @@ function isotropify(t::AbstractTens{4, 3})
     return TensISO{3}(α, β)
 end
 
-# Closed form on the Walpole coefficients, avoiding `get_array`.
+# Closed form on the Walpole coefficients, avoiding `components`.
 #
 # With `nₙ = n⊗n`, `nT = 𝟏 − nₙ` and the Walpole basis (W₁ = nₙ⊗nₙ,
 # W₂ = (nT⊗nT)/2, W₃ = (nₙ⊗nT)/√2, W₄ = (nT⊗nₙ)/√2, W₅ = nT⊠ˢnT − (nT⊗nT)/2,
@@ -195,7 +195,7 @@ end
 # off-diagonal in Kelvin-Mandel, hence traceless — so `walpole_coeffs`, which drops
 # them, is the right accessor here.
 #
-# Motivation: `get_array` rebuilds all 81 components from the Walpole basis,
+# Motivation: `components` rebuilds all 81 components from the Walpole basis,
 # which on a symbolic element type produces expressions an order of magnitude
 # larger than the answer. This path also speeds up a numeric polycrystal
 # self-consistent scheme, where the average runs once per phase per iteration.
@@ -208,7 +208,7 @@ function isotropify(t::TensTI{4})
 end
 
 # An isotropic tensor is its own SO(3) average, at either order.
-# Closed form on the cubic coefficients, avoiding `get_array`.
+# Closed form on the cubic coefficients, avoiding `components`.
 #
 # The SO(3) average projects onto span(𝕁, 𝕂) with 𝕂 = 𝔼 + 𝕋, and the two
 # invariants read directly off the coefficients:
@@ -227,12 +227,12 @@ end
 # A cubic tensor is therefore isotropic on average whatever its anisotropy —
 # `cubic_anisotropy` measures precisely what this discards.
 function isotropify(t::TensCubic{3})
-    α, β, γ = get_data(t)
+    α, β, γ = coefficients(t)
     return TensISO{3}(α, (2β + 3γ) / 5)
 end
 # In the plane 𝔼 and 𝕋 have trace 1 each, 𝕂 trace 2.
 function isotropify(t::TensCubic{2})
-    α, β, γ = get_data(t)
+    α, β, γ = coefficients(t)
     return TensISO{2}(α, (β + γ) / 2)
 end
 
@@ -240,9 +240,9 @@ isotropify(t::TensISO{4, 3}) = t
 isotropify(t::TensISO{2, 3}) = t
 
 # Order 2, same idea: `t = a nT + b nₙ (+ c w)` has trace `2a + b`, the
-# antisymmetric in-plane part `w` being traceless. No `get_array`.
+# antisymmetric in-plane part `w` being traceless. No `components`.
 function isotropify(t::TensTI{2})
-    d = get_data(t)
+    d = coefficients(t)
     return TensISO{3}((2 * d[1] + d[2]) / 3)
 end
 
@@ -391,7 +391,7 @@ are the 3×3 matrix `M`, returned as a matrix: `a (𝟏 − n⊗n) + b n⊗n + c
 the in-plane antisymmetric part `c` kept (see [`transverse_isotropify`](@ref)).
 The order-2 counterpart of [`ti_average_mandel`](@ref).
 """
-ti_average_matrix(M::AbstractMatrix, n) = Array(get_array(transverse_isotropify(Tens(Matrix(M)), n)))
+ti_average_matrix(M::AbstractMatrix, n) = Array(components(transverse_isotropify(Tens(Matrix(M)), n)))
 
 """
     iso_average_mandel(M::AbstractMatrix) → (α, β)

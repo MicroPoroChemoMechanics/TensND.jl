@@ -15,6 +15,9 @@ hero:
       text: Get started
       link: /manual/installation
     - theme: alt
+      text: Essentials
+      link: /api/essentials
+    - theme: alt
       text: Theory
       link: /theory/
     - theme: alt
@@ -25,6 +28,10 @@ hero:
       link: https://github.com/MicroPoroChemoMechanics/TensND.jl
 
 features:
+  - icon: 🧭
+    title: Essentials
+    details: The functions most scripts need on one page, grouped by the object at hand — a tensor, a basis, a coordinate system, a chart, a surface.
+    link: /api/essentials
   - icon: 📐
     title: Theory
 
@@ -155,8 +162,8 @@ Garrigues.
 using TensND, SymPyPythonCall
 
 Spherical = coorsys_spherical()
-θ, ϕ, r = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+θ, ϕ, r = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
 @set_coorsys Spherical
 
 σʳʳ = SymFunction("σʳʳ", real = true)(r)

@@ -37,9 +37,9 @@ matrix. The square root of a stiffness, contracted with itself, gives the
 stiffness back:
 
 ```@example distances
-ℂₐ = Tens(get_array(ℂ)) + Tens(get_array(ti_from_constants(30.0, 10.0, 10.0, 90.0, 20.0, [0.0, 0.0, 1.0])))   # a stiffness with an axis
+ℂₐ = Tens(components(ℂ)) + Tens(components(ti_from_constants(30.0, 10.0, 10.0, 90.0, 20.0, [0.0, 0.0, 1.0])))   # a stiffness with an axis
 ℝ = tensor_function(sqrt, ℂₐ)
-norm(get_array(ℝ ⊡ ℝ) - get_array(ℂₐ))
+norm(components(ℝ ⊡ ℝ) - components(ℂₐ))
 ```
 
 ## Distances
@@ -102,7 +102,7 @@ The same with symbols:
 
 ```@example distances
 α, β, γ = symbols("α β γ", positive = true)
-simplify.(get_data(first(closest_tensor(TensCubic(α, β, γ, CanonicalBasis{3, Float64}()), :ISO; distance = LogEuclideanDistance()))))
+simplify.(coefficients(first(closest_tensor(TensCubic(α, β, γ, CanonicalBasis{3, Float64}()), :ISO; distance = LogEuclideanDistance()))))
 ```
 
 ## What each distance accepts

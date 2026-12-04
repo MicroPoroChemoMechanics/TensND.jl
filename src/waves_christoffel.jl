@@ -219,7 +219,7 @@ direction on the side of the axis, ``\\underline{n}\\cdot\\underline{a} \\geq 0`
 ([Plane waves](@ref th-plane-waves)).
 """
 function wave_modes(ℂ::TensISO{4, 3}, ρ, n)
-    α, β = get_data(ℂ)                         # 3k and 2μ
+    α, β = coefficients(ℂ)                         # 3k and 2μ
     return (P = (sqrt((α + 2 * β) / (3 * ρ)), _extract_vec(n)), S = (sqrt(β / (2 * ρ)), nothing))
 end
 

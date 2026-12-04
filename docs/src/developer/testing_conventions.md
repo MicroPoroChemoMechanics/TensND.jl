@@ -48,7 +48,7 @@ against a transcribed number.
 
 ## Non-obvious traps
 
-**Comparing `get_array`s.** Two mathematically equal tensors stored on different
+**Comparing component arrays.** Two mathematically equal tensors stored on different
 bases have different component arrays. Always bring them to a common basis and
 variance with [`components`](@ref) before subtracting — see
 [Tensors](@ref man-tensors).

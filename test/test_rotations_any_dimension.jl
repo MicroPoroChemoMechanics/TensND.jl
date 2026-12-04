@@ -68,12 +68,12 @@ rad_inferred_bond(R) = @inferred mandel_rotation(R)
             ℬ = @inferred random_basis(rng, Val(d))
             @test ℬ isa RotatedBasis{d, Float64}
             @test isorthonormal(ℬ)
-            @test det(vecbasis(ℬ, :cov)) ≈ 1
+            @test det(basis_vectors(ℬ, :cov)) ≈ 1
             @test random_basis(Val(d)) isa RotatedBasis{d, Float64}
             @test random_basis(rng, Val(d), Float32) isa RotatedBasis{d, Float32}
         end
         @test random_axis(Xoshiro(7), Val(3)) == random_axis(Xoshiro(7))
-        @test vecbasis(random_basis(Xoshiro(7), Val(3)), :cov) == vecbasis(random_basis(Xoshiro(7)), :cov)
+        @test basis_vectors(random_basis(Xoshiro(7), Val(3)), :cov) == basis_vectors(random_basis(Xoshiro(7)), :cov)
         # Uniform on the sphere: the mean of a component is 0, that of its square 1/d.
         axes4 = [random_axis(rng, Val(4)) for _ in 1:4000]
         @test abs(sum(first, axes4) / 4000) < 5 * 0.5 / sqrt(4000)
@@ -88,8 +88,8 @@ rad_inferred_bond(R) = @inferred mandel_rotation(R)
             @test ℬ == RotatedBasis(R, Val(d))
             @test angles(ℬ) == (;)                      # no angle convention beyond dimension 3
             @test angles(R) == (;)
-            @test vecbasis(ℬ, :cov) == R
-            @test vecbasis(ℬ, :cont) == R
+            @test basis_vectors(ℬ, :cov) == R
+            @test basis_vectors(ℬ, :cont) == R
             @test isorthonormal(ℬ)
             @test Basis(Matrix{Float64}(I, d, d)) isa CanonicalBasis{d, Float64}
             @test_throws ArgumentError RotatedBasis(R + 0.1 * randn(rng, d, d), Val(d))
@@ -98,22 +98,22 @@ rad_inferred_bond(R) = @inferred mandel_rotation(R)
 
             # Components in the rotated frame, order 2 and order 4.
             a, A = randn(rng, d, d), rad_minor_symmetric(rng, d)
-            @test get_array(express(Tens(a), ℬ)) ≈ rad_in_frame(a, R)
-            @test get_array(express(Tens(A), ℬ)) ≈ rad_in_frame(A, R)
-            @test get_array(express(Tens(rad_in_frame(A, R), ℬ), CanonicalBasis{d, Float64}())) ≈ A
+            @test components(express(Tens(a), ℬ)) ≈ rad_in_frame(a, R)
+            @test components(express(Tens(A), ℬ)) ≈ rad_in_frame(A, R)
+            @test components(express(Tens(rad_in_frame(A, R), ℬ), CanonicalBasis{d, Float64}())) ≈ A
             @test Tens(rad_in_frame(a, R), ℬ) ≈ Tens(a)
 
             # A permuted basis keeps the orientation; a scaled one is orthogonal.
             σ = ntuple(k -> k == 1 ? 2 : k == 2 ? 1 : k, d)
             ℬσ = permute_basis(ℬ, σ)
             @test ℬσ isa RotatedBasis{d, Float64}
-            @test det(vecbasis(ℬσ, :cov)) ≈ 1
-            @test vecbasis(ℬσ, :cov)[:, 1] == R[:, 2]
-            @test vecbasis(ℬσ, :cov)[:, d] == -R[:, d]
+            @test det(basis_vectors(ℬσ, :cov)) ≈ 1
+            @test basis_vectors(ℬσ, :cov)[:, 1] == R[:, 2]
+            @test basis_vectors(ℬσ, :cov)[:, d] == -R[:, d]
             λ = collect(1.0:d)
             ℬλ = OrthogonalBasis(ℬ, λ)
             @test isorthogonal(ℬλ) && !isorthonormal(ℬλ)
-            @test vecbasis(ℬλ, :cov) ≈ R * Diagonal(λ)
+            @test basis_vectors(ℬλ, :cov) ≈ R * Diagonal(λ)
         end
     end
 

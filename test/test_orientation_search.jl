@@ -12,7 +12,7 @@
         for n_true in ([0.0, 0.0, 1.0], [1 / √2, 1 / √2, 0.0], [0.3, -0.4, √(1 - 0.25)])
             n_true = n_true ./ norm(n_true)
             A = TensTI{4}(3.0, 5.0, 1.5, 2.0, 2.5, Tuple(n_true))
-            arr = get_array(A)
+            arr = components(A)
 
             B, d, drel = project(arr, :TI)
             @test B isa TensTI{4}
@@ -24,7 +24,7 @@
             @test abs(dot(n_found, n_true)) ≈ 1.0 atol = 1.0e-5
 
             # And the rebuilt tensor matches the original.
-            @test maximum(abs, get_array(B) - arr) < 1.0e-6 * maximum(abs, arr)
+            @test maximum(abs, components(B) - arr) < 1.0e-6 * maximum(abs, arr)
         end
     end
 
@@ -32,17 +32,17 @@
         # An isotropic tensor is TI about *every* axis: residual must vanish
         # whatever axis the optimizer settles on.
         A = TensISO{3}(30.0, 12.0)
-        arr = Array(get_array(A))
+        arr = Array(components(A))
         B, d, drel = project(arr, :TI)
         @test drel < 1.0e-6
-        @test maximum(abs, get_array(B) - arr) < 1.0e-6 * maximum(abs, arr)
+        @test maximum(abs, components(B) - arr) < 1.0e-6 * maximum(abs, arr)
     end
 
     @testsection "project(A, :TI) — order 4, generic input" begin
         # A genuinely non-TI tensor: the optimizer must beat (or match) the
         # canonical-axis projection, never do worse.
         arr = Array(
-            get_array(
+            components(
                 TensOrtho(
                     20.0, 8.0, 6.0, 30.0, 7.0, 40.0, 5.0, 6.0, 7.0,
                     CanonicalBasis{3, Float64}()
@@ -62,13 +62,13 @@
     @testsection "project(A, :TI) — order 2" begin
         n_true = [1 / √2, 1 / √2, 0.0]
         A = TensTI{2}(5.0, 8.0, Tuple(n_true))
-        arr = Array(get_array(A))
+        arr = Array(components(A))
 
         B, d, drel = project(arr, :TI)
         @test B isa TensTI{2}
         @test drel < 1.0e-6
         @test abs(dot(collect(axis(B)), n_true)) ≈ 1.0 atol = 1.0e-5
-        @test maximum(abs, get_array(B) - arr) < 1.0e-6 * maximum(abs, arr)
+        @test maximum(abs, components(B) - arr) < 1.0e-6 * maximum(abs, arr)
     end
 
     @testsection "project(A, :ORTHO) — order 4, exact ORTHO recovered" begin
@@ -78,23 +78,23 @@
             20.0, 8.0, 6.0, 30.0, 7.0, 40.0, 5.0, 6.0, 7.0,
             CanonicalBasis{3, Float64}()
         )
-        arr = Array(get_array(C))
+        arr = Array(components(C))
 
         B, d, drel = project(arr, :ORTHO)
         @test B isa TensOrtho
         @test drel < 1.0e-6
-        @test maximum(abs, get_array(B) - arr) < 1.0e-6 * maximum(abs, arr)
+        @test maximum(abs, components(B) - arr) < 1.0e-6 * maximum(abs, arr)
     end
 
     @testsection "project(A, :ORTHO) — order 4, rotated frame" begin
         ℬ = Basis(0.3, 0.7, 0.2)
         C = TensOrtho(20.0, 8.0, 6.0, 30.0, 7.0, 40.0, 5.0, 6.0, 7.0, ℬ)
-        arr = Array(get_array(C))
+        arr = Array(components(C))
 
         B, d, drel = project(arr, :ORTHO)
         @test B isa TensOrtho
         @test drel < 1.0e-5
-        @test maximum(abs, get_array(B) - arr) < 1.0e-5 * maximum(abs, arr)
+        @test maximum(abs, components(B) - arr) < 1.0e-5 * maximum(abs, arr)
     end
 
     @testsection "project(A, :ORTHO) — order 2" begin
@@ -112,11 +112,11 @@
         B, d, drel = project(Z4, :TI)
         @test B isa TensTI{4}
         @test d == 0.0 && drel == 0.0
-        @test all(iszero, get_array(B))
+        @test all(iszero, components(B))
 
         B, d, drel = project(Z4, :ORTHO)
         @test d == 0.0 && drel == 0.0
-        @test all(iszero, get_array(B))
+        @test all(iszero, components(B))
 
         Z2 = zeros(3, 3)
         B, d, drel = project(Z2, :TI)
@@ -139,24 +139,24 @@
                 RotatedBasis(1.1, -0.7, 0.2),
             )
             C = cubic_from_constants(10.0, 4.0, 2.0, fr)
-            arr = get_array(C)
+            arr = components(C)
             B, d, drel = project(arr, :CUBIC)
             @test B isa TensCubic
             @test drel < 1.0e-6
             # The coefficients are frame-independent under the octahedral group,
             # so they come back whichever of the 24 equivalent frames is found.
-            @test all(isapprox.(get_data(B), get_data(C); rtol = 1.0e-5))
+            @test all(isapprox.(coefficients(B), coefficients(C); rtol = 1.0e-5))
             @test iscubic(arr)
         end
 
         # An isotropic tensor is cubic about every cube; a transversely
         # isotropic one about none.
-        @test iscubic(get_array(TensISO{3}(18.0, 6.0)))
-        @test !iscubic(get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0])))
+        @test iscubic(components(TensISO{3}(18.0, 6.0)))
+        @test !iscubic(components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [0.0, 0.0, 1.0])))
 
         # Optimizing can only improve on a fixed frame, the canonical one being
         # refined among the others.
-        arr = get_array(cubic_from_constants(10.0, 4.0, 2.0, RotatedBasis(0.3, 0.4, 0.5)))
+        arr = components(cubic_from_constants(10.0, 4.0, 2.0, RotatedBasis(0.3, 0.4, 0.5)))
         @test project(arr, :CUBIC)[3] ≤
             project(arr, :CUBIC, CanonicalBasis{3, Float64}())[3] + 1.0e-12
 
@@ -167,7 +167,7 @@
 
         # Zero tensor: the degenerate branch returns zero without dividing by it.
         B, d, drel = project(zeros(3, 3, 3, 3), :CUBIC)
-        @test all(iszero, get_data(B))
+        @test all(iszero, coefficients(B))
         @test d == 0 && drel == 0
     end
 
@@ -176,7 +176,7 @@
         # the result is never worse than a fixed orientation the search refines.
 
         arr_ortho = Array(
-            get_array(
+            components(
                 TensOrtho(
                     20.0, 8.0, 6.0, 30.0, 7.0, 40.0, 5.0, 6.0, 7.0,
                     Basis(0.3, 0.7, 0.2)
@@ -193,7 +193,7 @@
             0.8 1.9 1.4 1.1 14.0 1.7
             2.1 1.1 0.6 0.9 1.7 16.0
         ]
-        arr_aniso = Array(get_array(from_mandel(M)))
+        arr_aniso = Array(components(from_mandel(M)))
 
         for (name, arr) in (("exactly orthotropic", arr_ortho), ("fully anisotropic", arr_aniso))
             for sym in (:TI, :ORTHO)
@@ -281,7 +281,7 @@
     @testsection "best_sym_tens — optimize_angles path" begin
         # `optimize_angles = true` searches the orientation.
         n_true = [0.0, 1 / √2, 1 / √2]
-        t = Tens(get_array(TensTI{4}(3.0, 5.0, 1.5, 2.0, 2.5, Tuple(n_true))))
+        t = Tens(components(TensTI{4}(3.0, 5.0, 1.5, 2.0, 2.5, Tuple(n_true))))
 
         B, d, drel, sym = best_sym_tens(t; optimize_angles = true)
         @test sym === :TI

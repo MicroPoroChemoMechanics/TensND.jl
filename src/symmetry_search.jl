@@ -75,14 +75,14 @@ for order in (2, 4)
                 ε = 1.0e-6,
                 optimize_angles::Bool = false,
             ) where {dim, T}
-            basis = relevant_OrthonormalBasis(get_basis(t))
-            newt = express(t, basis)
-            A = Array(get_array(newt))
-            # `A` is read in the orthonormal frame `basis`; `Q` takes that frame
+            ℬ = relevant_OrthonormalBasis(basis(t))
+            newt = express(t, ℬ)
+            A = Array(components(newt))
+            # `A` is read in the orthonormal frame `ℬ`; `Q` takes that frame
             # to the canonical one (`nothing` when it is canonical). Candidates
             # and projections live in that frame, and only the axis or frame of
             # the result is brought back: the 81 components are never rotated.
-            Q = _rotation_to_canon(basis)
+            Q = _rotation_to_canon(ℬ)
             if optimize_angles
                 return _best_sym_loop(newt, proj, ε, sym -> _from_frame(Q, project(A, sym)))
             else
@@ -152,14 +152,14 @@ for order in (2, 4)
                 proj = (:ISO, :CUBIC, :TI, :ORTHO),
                 ε = 1.0e-6,
             ) where {dim, T}
-            basis = relevant_OrthonormalBasis(get_basis(t))
-            newt = express(t, basis)
-            A = Array(get_array(newt))
-            # `A` is read in the orthonormal frame `basis`; `Q` takes that frame
+            ℬ = relevant_OrthonormalBasis(basis(t))
+            newt = express(t, ℬ)
+            A = Array(components(newt))
+            # `A` is read in the orthonormal frame `ℬ`; `Q` takes that frame
             # to the canonical one (`nothing` when it is canonical). Candidates
             # and projections live in that frame, and only the axis or frame of
             # the result is brought back: the 81 components are never rotated.
-            Q = _rotation_to_canon(basis)
+            Q = _rotation_to_canon(ℬ)
             # `:TI` wants an axis, `:ORTHO` and `:CUBIC` a frame, and there is
             # one argument for both. Rather than let the mismatch surface as a
             # `MethodError` from deep inside `project` — which is what

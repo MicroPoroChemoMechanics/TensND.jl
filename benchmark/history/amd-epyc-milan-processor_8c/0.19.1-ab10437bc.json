@@ -1,0 +1,3209 @@
+{
+  "schema_version": 2,
+  "label": "",
+  "created": "2026-12-04T05:32:00.880",
+  "package": {
+    "name": "TensND",
+    "version": "0.19.1",
+    "commit": "ab10437bc69e2dca4c2e3530f6ee3efa4a8c2b4d",
+    "clean": true,
+    "dirty_files": []
+  },
+  "machine": {
+    "id": "amd-epyc-milan-processor_8c",
+    "cpu": "AMD EPYC-Milan Processor",
+    "cpu_target": "znver3",
+    "cores": 8,
+    "memory_gib": 30.6,
+    "os": "Ubuntu 24.04.4 LTS",
+    "kernel": "Linux 6.8.0-134-generic",
+    "word_size": 64,
+    "julia": "1.13.4",
+    "threads": 1,
+    "opt_level": 2,
+    "check_bounds": 0,
+    "blas": "libopenblas64_.so",
+    "blas_threads": 1,
+    "comparable": "amd-epyc-milan-processor_8c | 1.13.4 | 1 | 2 | 0 | libopenblas64_.so | 1"
+  },
+  "dependencies": {
+    "ForwardDiff": {
+      "version": "1.5.0"
+    },
+    "Rotations": {
+      "version": "1.7.1"
+    },
+    "StaticArrays": {
+      "version": "1.9.26"
+    },
+    "Tensors": {
+      "version": "1.17.2"
+    }
+  },
+  "settings": {
+    "warmups": 3,
+    "samples": 7,
+    "seconds": 1.0
+  },
+  "noise": 0.012363144857845024,
+  "cases": {
+    "algebra/concentration.gen": {
+      "group": "algebra",
+      "tags": [
+        "contraction",
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 350.7081339712919,
+      "time_ns_median": 359.4162679425837,
+      "bm_evals": 209,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "fe82142ac26a238e5b2221a0d9399693bd16a0f159aa17899b99e67ebab3f6da",
+        "sum": 7.318152529073709,
+        "maxabs": 0.7895766066800913,
+        "head": [
+          0.7846457677779198,
+          -0.0014864420308476815,
+          -0.0015222048024468961,
+          -0.0014864420308476815,
+          -0.002131857763003514,
+          -0.0022089507905428836,
+          -0.0015222048024468961,
+          -0.0022089507905428836
+        ]
+      },
+      "spread": 0.0015176455648910731
+    },
+    "algebra/concentration.iso": {
+      "group": "algebra",
+      "tags": [
+        "contraction",
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 2.699,
+      "time_ns_median": 2.709,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "9e51917eea8bdb7f6a30fc390773874023e80f995191b30e92c3d601be390158",
+        "sum": 9.0,
+        "maxabs": 1.0,
+        "head": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/concentration.ti": {
+      "group": "algebra",
+      "tags": [
+        "contraction",
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 14.248496993987976,
+      "time_ns_median": 14.498997995991983,
+      "bm_evals": 998,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "a492bb8422e33cd036cbd1461552bdf068c25cf9428c13874bd248a66a62bb8d",
+        "sum": 9.06240869342972,
+        "maxabs": 2.5020246302736555,
+        "head": [
+          -1.2479753697263454,
+          0.0,
+          0.0,
+          0.0,
+          2.5020246302736555,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.004992967651195485
+    },
+    "algebra/contract.order2_order4": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 8.736736736736736,
+      "time_ns_median": 8.877877877877879,
+      "bm_evals": 999,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "420851067dae39d252e9858a2d62d487ce258d1f48a37e9fbd82eb6b8e68ec02",
+        "sum": 2582.614126907195,
+        "maxabs": 907.7325901807804,
+        "head": [
+          907.7325901807804,
+          34.571067811865476,
+          30.106601717798203,
+          34.571067811865476,
+          765.0,
+          22.33883476483184,
+          30.106601717798203,
+          22.33883476483184
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/dcontract.gen_gen": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 20.78234704112337,
+      "time_ns_median": 21.151454363089268,
+      "bm_evals": 997,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "6320d7f94273491ad0172afface4b3140edee87552d0b374486ce4b8588bf71c",
+        "sum": 453988.8954340224,
+        "maxabs": 62134.0,
+        "head": [
+          56175.0,
+          614.1222394605163,
+          848.1745840332636,
+          614.1222394605163,
+          39149.0,
+          904.7431265281873,
+          848.1745840332636,
+          904.7431265281873
+        ]
+      },
+      "spread": 0.0004823926676315019
+    },
+    "algebra/dcontract.iso_iso": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": true,
+      "time_ns_min": 2.428,
+      "time_ns_median": 2.44,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "535c5d52e05502ee879ef5a26c35cb36f320e31f107ad0ca0fc550de8b265389",
+        "sum": 14256.0,
+        "maxabs": 1584.0,
+        "head": [
+          1584.0,
+          0.0,
+          0.0,
+          0.0,
+          1008.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/dcontract.iso_ortho": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 16.230460921843687,
+      "time_ns_median": 17.044088176352705,
+      "bm_evals": 998,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "312c6cc11f609e85882f66f7877d7cfde0bcc44045db5e2e66a529fb03b6ca11",
+        "sum": 99180.0,
+        "maxabs": 11340.0,
+        "head": [
+          11340.0,
+          0.0,
+          0.0,
+          0.0,
+          10740.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/dcontract.iso_ti": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 8.126126126126126,
+      "time_ns_median": 8.138138138138139,
+      "bm_evals": 999,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "aff21f89e334aa67c4c059f192d6f1a1299846e171cd3de6417969db8a2cb08a",
+        "sum": 6486.822509939085,
+        "maxabs": 813.9411254969543,
+        "head": [
+          813.9411254969543,
+          0.0,
+          0.0,
+          0.0,
+          693.9411254969543,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/dcontract.ortho_ortho": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 15.149298597194388,
+      "time_ns_median": 16.502004008016034,
+      "bm_evals": 998,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "9cfee7d0e8294a761b3e6698f6184c86f099ac3ddb279d0538fc26be4adc1379",
+        "sum": 717675.0,
+        "maxabs": 94525.0,
+        "head": [
+          94525.0,
+          0.0,
+          0.0,
+          0.0,
+          77400.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 6.613756613761383e-5
+    },
+    "algebra/dcontract.ti_gen": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 233.29864253393666,
+      "time_ns_median": 237.5316742081448,
+      "bm_evals": 442,
+      "bm_samples": 9405,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "f8701f719c06f7340f1313b11c54a30755315fb08281a49abc32416b724667e0",
+        "sum": 37209.149488559386,
+        "maxabs": 4887.132034355965,
+        "head": [
+          4887.132034355965,
+          10.606601717798211,
+          22.62741699796952,
+          10.606601717798211,
+          4237.132034355965,
+          28.2842712474619,
+          22.62741699796952,
+          28.2842712474619
+        ]
+      },
+      "spread": 0.003713400114844136
+    },
+    "algebra/dcontract.ti_ti": {
+      "group": "algebra",
+      "tags": [
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 9.477477477477477,
+      "time_ns_median": 9.48948948948949,
+      "bm_evals": 999,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "7b7e9e71d30c1ecec311362ba90808cbfe038e9f8534d26159b02903eaeb1302",
+        "sum": 3119.685424949238,
+        "maxabs": 470.5,
+        "head": [
+          470.5,
+          0.0,
+          0.0,
+          0.0,
+          445.5,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/from_mandel.gen": {
+      "group": "algebra",
+      "tags": [
+        "km"
+      ],
+      "control": false,
+      "time_ns_min": 23.092369477911646,
+      "time_ns_median": 28.623493975903614,
+      "bm_evals": 996,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 304,
+      "alloc_bytes_max": 304,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "4573e1a4b5cd13e4cd00be2e25cdb691a40da18db556f5a5ee5f128a09edd6f3",
+        "sum": 1523.7695526217003,
+        "maxabs": 220.0,
+        "head": [
+          210.0,
+          2.1213203435596424,
+          2.82842712474619,
+          2.1213203435596424,
+          80.0,
+          3.5355339059327373,
+          2.82842712474619,
+          3.5355339059327373
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/components.gen": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 5.148,
+      "time_ns_median": 5.16,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "4573e1a4b5cd13e4cd00be2e25cdb691a40da18db556f5a5ee5f128a09edd6f3",
+        "sum": 1523.7695526217003,
+        "maxabs": 220.0,
+        "head": [
+          210.0,
+          2.1213203435596424,
+          2.82842712474619,
+          2.1213203435596424,
+          80.0,
+          3.5355339059327373,
+          2.82842712474619,
+          3.5355339059327373
+        ]
+      },
+      "spread": 0.050505050505050636
+    },
+    "algebra/components.iso": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 150.19315403422982,
+      "time_ns_median": 157.78239608801957,
+      "bm_evals": 818,
+      "bm_samples": 6533,
+      "alloc_bytes_min": 736,
+      "alloc_bytes_max": 736,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "017e777275a83e144db1973d241e743ba5c848f7e6e2322ace9a866fe83375a1",
+        "sum": 324.0,
+        "maxabs": 36.0,
+        "head": [
+          36.0,
+          0.0,
+          0.0,
+          0.0,
+          12.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.010839467747050696
+    },
+    "algebra/components.ortho": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 645.7939393939394,
+      "time_ns_median": 713.6242424242424,
+      "bm_evals": 165,
+      "bm_samples": 6571,
+      "alloc_bytes_min": 736,
+      "alloc_bytes_max": 736,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "300f8ac39807274292ecb1c5677af6dd7f9b337c9eb699916b7b424861f50ca3",
+        "sum": 2085.0,
+        "maxabs": 220.0,
+        "head": [
+          220.0,
+          0.0,
+          0.0,
+          0.0,
+          195.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.001892129863804154
+    },
+    "algebra/components.ti": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 182.0116788321168,
+      "time_ns_median": 190.02627737226277,
+      "bm_evals": 685,
+      "bm_samples": 4543,
+      "alloc_bytes_min": 736,
+      "alloc_bytes_max": 736,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "37db6c321859b6748e28cdc82f13875f46a31480afd7b90291130d382b6a90a2",
+        "sum": 133.31370849898477,
+        "maxabs": 20.0,
+        "head": [
+          17.5,
+          0.0,
+          0.0,
+          0.0,
+          12.5,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.004651983509520536
+    },
+    "algebra/getindex.gen": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 2.699,
+      "time_ns_median": 2.7,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "114f5a2b48c5f72423a9210104f1ef67be5f3a649295690c98d35ef06af1dd03",
+        "sum": 457.5,
+        "maxabs": 457.5,
+        "head": [
+          457.5
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/getindex.iso": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": true,
+      "time_ns_min": 2.699,
+      "time_ns_median": 2.71,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "44c8031cb036a7350d8b9b8603af662a4b9cdbd2f96e8d5de5af435c9c35da69",
+        "sum": 84.0,
+        "maxabs": 84.0,
+        "head": [
+          84.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/getindex.ortho": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 4.868,
+      "time_ns_median": 4.88,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "deeeb5df3f2cee6bf4e597a8a3a878a6ce49b932b9e90b416922d4499f54fae6",
+        "sum": 350.0,
+        "maxabs": 350.0,
+        "head": [
+          350.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/getindex.ti": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 17.743486973947896,
+      "time_ns_median": 18.004008016032063,
+      "bm_evals": 998,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "d59eced1ded07f84c145592f65bdf854358e009c5cd705f5215bf18697fed103",
+        "sum": 40.0,
+        "maxabs": 40.0,
+        "head": [
+          40.0
+        ]
+      },
+      "spread": 0.006229305797182798
+    },
+    "algebra/inv.gen": {
+      "group": "algebra",
+      "tags": [
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 323.16299559471366,
+      "time_ns_median": 331.9735682819383,
+      "bm_evals": 227,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "4503d3e9b74afb2ef00d769abddeeb5c4238bd336098b59c939a32a208601b10",
+        "sum": 0.10423778797534378,
+        "maxabs": 0.009113595431234738,
+        "head": [
+          0.00594318360230678,
+          -0.00021455382416252648,
+          -0.0002147830546249496,
+          -0.00021455382416252648,
+          -0.0018569875315388373,
+          -0.0003647647590403911,
+          -0.0002147830546249496,
+          -0.0003647647590403911
+        ]
+      },
+      "spread": 0.008669328522722921
+    },
+    "algebra/inv.iso": {
+      "group": "algebra",
+      "tags": [
+        "inverse"
+      ],
+      "control": true,
+      "time_ns_min": 3.228,
+      "time_ns_median": 3.24,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "a441c42ff993adbd89db2eac6b91e50a670d79fde9666305326be6260de2a420",
+        "sum": 0.29999999999999993,
+        "maxabs": 0.03333333333333333,
+        "head": [
+          0.03333333333333333,
+          0.0,
+          0.0,
+          0.0,
+          -0.008333333333333333,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/inv.ortho": {
+      "group": "algebra",
+      "tags": [
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 8.936936936936936,
+      "time_ns_median": 8.94894894894895,
+      "bm_evals": 999,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "e09a3b29a5bb25614a715d50f2ad011e9638f352f6938bd9209b9cfd070fbd1b",
+        "sum": 0.05718851353983119,
+        "maxabs": 0.00844625488403026,
+        "head": [
+          0.00844625488403026,
+          0.0,
+          0.0,
+          0.0,
+          -0.0009477097015545765,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/inv.ti": {
+      "group": "algebra",
+      "tags": [
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 2.968,
+      "time_ns_median": 2.98,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "d5489ada4010532f28361e8208ac1f88a11f963b0091593ab2c56e9c161364df",
+        "sum": 1.0004902251729715,
+        "maxabs": 0.11712328767123288,
+        "head": [
+          0.11712328767123288,
+          0.0,
+          0.0,
+          0.0,
+          -0.08287671232876713,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "algebra/mandel.gen": {
+      "group": "algebra",
+      "tags": [
+        "components",
+        "km"
+      ],
+      "control": false,
+      "time_ns_min": 18.47542627883651,
+      "time_ns_median": 31.75977933801404,
+      "bm_evals": 997,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 384,
+      "alloc_bytes_max": 384,
+      "counters": {},
+      "checksum": {
+        "n": 36,
+        "sha256": "6ea4bb9c318e23bba32e466374901f3b0cdad9fecb50781b60bc14029a6e188c",
+        "sum": 1327.0,
+        "maxabs": 220.0,
+        "head": [
+          210.0,
+          80.0,
+          75.0,
+          5.0,
+          4.0,
+          3.0,
+          80.0,
+          195.0
+        ]
+      },
+      "spread": 0.028773072747014208
+    },
+    "algebra/mandel.iso": {
+      "group": "algebra",
+      "tags": [
+        "components",
+        "km"
+      ],
+      "control": false,
+      "time_ns_min": 19.08433734939759,
+      "time_ns_median": 35.261044176706825,
+      "bm_evals": 996,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 384,
+      "alloc_bytes_max": 384,
+      "counters": {},
+      "checksum": {
+        "n": 36,
+        "sha256": "2ba9b34c2736f28af05cbae07a990a82e2149a924d8079d9949e387cc41d2972",
+        "sum": 252.0,
+        "maxabs": 36.0,
+        "head": [
+          36.0,
+          12.0,
+          12.0,
+          0.0,
+          0.0,
+          0.0,
+          12.0,
+          36.0
+        ]
+      },
+      "spread": 0.0820890702410262
+    },
+    "algebra/mandel.ortho": {
+      "group": "algebra",
+      "tags": [
+        "components",
+        "km"
+      ],
+      "control": false,
+      "time_ns_min": 62.86632653061225,
+      "time_ns_median": 68.38571428571429,
+      "bm_evals": 980,
+      "bm_samples": 7936,
+      "alloc_bytes_min": 384,
+      "alloc_bytes_max": 384,
+      "counters": {},
+      "checksum": {
+        "n": 36,
+        "sha256": "f62cee5d31b7edf7694104b703af18235f0b7d586a62621205a5ae8a9c95368a",
+        "sum": 1725.0,
+        "maxabs": 220.0,
+        "head": [
+          220.0,
+          195.0,
+          90.0,
+          0.0,
+          0.0,
+          0.0,
+          195.0,
+          80.0
+        ]
+      },
+      "spread": 0.004382476586212961
+    },
+    "algebra/mandel.ti": {
+      "group": "algebra",
+      "tags": [
+        "components",
+        "km"
+      ],
+      "control": false,
+      "time_ns_min": 227.7780172413793,
+      "time_ns_median": 406.8997844827586,
+      "bm_evals": 464,
+      "bm_samples": 5442,
+      "alloc_bytes_min": 384,
+      "alloc_bytes_max": 384,
+      "counters": {},
+      "checksum": {
+        "n": 36,
+        "sha256": "7e90e90e5c10d562ef7b219510e3cc12a675648c9f439457505827ed1a98da7b",
+        "sum": 112.31370849898477,
+        "maxabs": 20.0,
+        "head": [
+          17.5,
+          12.5,
+          2.82842712474619,
+          0.0,
+          0.0,
+          0.0,
+          12.5,
+          17.5
+        ]
+      },
+      "spread": 0.0005579301736203694
+    },
+    "algebra/norm.gen": {
+      "group": "algebra",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 1306.0,
+      "time_ns_median": 1316.0,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "a15ca27acc48a5c790b9483961c431bf5e25e7f59efa3460cda1fb43f8999864",
+        "sum": 426.3683853195497,
+        "maxabs": 426.3683853195497,
+        "head": [
+          426.3683853195497
+        ]
+      },
+      "spread": 0.0037519142419602533
+    },
+    "algebra/otimes.order2": {
+      "group": "algebra",
+      "tags": [
+        "product"
+      ],
+      "control": false,
+      "time_ns_min": 26.60542168674699,
+      "time_ns_median": 27.42871485943775,
+      "bm_evals": 996,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "a5b08b2efba7fe305dd256005237c415c9c2eb798612f3bd6d15021ee5fa747e",
+        "sum": 72.25,
+        "maxabs": 9.0,
+        "head": [
+          9.0,
+          1.5,
+          0.8999999999999999,
+          1.5,
+          6.0,
+          0.6000000000000001,
+          0.8999999999999999,
+          0.6000000000000001
+        ]
+      },
+      "spread": 0.004113362768406222
+    },
+    "algebra/plane.dcontract.gen_gen": {
+      "group": "algebra",
+      "tags": [
+        "plane",
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 4.879,
+      "time_ns_median": 4.89,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 16,
+        "sha256": "a45d89d9db3171d449187de35a35ea44bce16c95b5b090a173615f2aead54440",
+        "sum": 170046.70129472588,
+        "maxabs": 50525.0,
+        "head": [
+          50525.0,
+          841.4570696119914,
+          841.4570696119914,
+          32390.0,
+          841.4570696119914,
+          1814.499999999999,
+          1814.499999999999,
+          -77.78174593052023
+        ]
+      },
+      "spread": 0.10130779149014564
+    },
+    "algebra/plane.inv.gen": {
+      "group": "algebra",
+      "tags": [
+        "plane",
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 9.677677677677679,
+      "time_ns_median": 9.78978978978979,
+      "bm_evals": 999,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 16,
+        "sha256": "46cbf35f4eab295a6360b39e51f3cafadabc9dd33a41cf69e307e1d8b492ae59",
+        "sum": 0.04011262387813483,
+        "maxabs": 0.008362843318318136,
+        "head": [
+          0.005662044309756812,
+          -0.0003885230306879952,
+          -0.0003885230306879952,
+          -0.0023285254044058024,
+          -0.0003885230306879952,
+          0.008362843318318136,
+          0.008362843318318136,
+          0.00028069505300806703
+        ]
+      },
+      "spread": 0.0012396694214875294
+    },
+    "algebra/plane.inv.iso": {
+      "group": "algebra",
+      "tags": [
+        "plane",
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 2.428,
+      "time_ns_median": 2.44,
+      "bm_evals": 1000,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 16,
+        "sha256": "ce4bc032507b10a250da9d1da1bdf2fa6289afded098e35733dfead4295aee4c",
+        "sum": 0.13333333333333333,
+        "maxabs": 0.03333333333333333,
+        "head": [
+          0.03333333333333333,
+          0.0,
+          0.0,
+          -0.008333333333333331,
+          0.0,
+          0.020833333333333332,
+          0.020833333333333332,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "bases/canonical.order4.rotated": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis"
+      ],
+      "control": false,
+      "time_ns_min": 379.1980198019802,
+      "time_ns_median": 405.3910891089109,
+      "bm_evals": 202,
+      "bm_samples": 7737,
+      "alloc_bytes_min": 880,
+      "alloc_bytes_max": 880,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "aa74ae2611d8ce16bee78146b661cf6547f47abbc9f3767044a7f0685452f727",
+        "sum": 1523.7695526217003,
+        "maxabs": 220.00000000000006,
+        "head": [
+          209.9999999999999,
+          2.121320343559617,
+          2.828427124746223,
+          2.121320343559617,
+          79.99999999999999,
+          3.535533905932735,
+          2.828427124746223,
+          3.535533905932735
+        ]
+      },
+      "spread": 0.0017073075369157063
+    },
+    "bases/components.oblique.mixed": {
+      "group": "bases",
+      "tags": [
+        "variance"
+      ],
+      "control": false,
+      "time_ns_min": 87.1795407098121,
+      "time_ns_median": 94.3089770354906,
+      "bm_evals": 958,
+      "bm_samples": 5938,
+      "alloc_bytes_min": 288,
+      "alloc_bytes_max": 288,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "49e78e0511641a3249cec06185c86943b2b66d51b58080e05dc06fa816cfc467",
+        "sum": 12.520000000000001,
+        "maxabs": 3.13,
+        "head": [
+          3.13,
+          0.92,
+          0.49,
+          1.33,
+          2.6700000000000004,
+          0.8350000000000001,
+          0.7480000000000001,
+          0.9320000000000002
+        ]
+      },
+      "spread": 0.0020067348581332984
+    },
+    "bases/components.orthogonal.cov": {
+      "group": "bases",
+      "tags": [
+        "variance"
+      ],
+      "control": false,
+      "time_ns_min": 7960.0,
+      "time_ns_median": 8233.333333333334,
+      "bm_evals": 3,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 11104,
+      "alloc_bytes_max": 11104,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "5460dab6e0cef6bf73cbc4c35b1a28bac86ad6f9659e647f97de79d56a59c98e",
+        "sum": 59344.61747508843,
+        "maxabs": 53760.0,
+        "head": [
+          53760.0,
+          135.7645019878171,
+          45.25483399593904,
+          135.7645019878171,
+          1280.0,
+          14.14213562373095,
+          45.25483399593904,
+          14.14213562373095
+        ]
+      },
+      "spread": 0.005360134003350122
+    },
+    "bases/dcontract.ortho_frames": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis",
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 937.2121212121212,
+      "time_ns_median": 947.2424242424242,
+      "bm_evals": 33,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "d82da807cb8bb51f63d1fc61331d40b0a866181990278e524edd2fa6959e08df",
+        "sum": 535378.2012316486,
+        "maxabs": 82205.91302582287,
+        "head": [
+          63014.96075645449,
+          -2474.1692860759963,
+          -7844.29851569338,
+          -2474.1692860759963,
+          80776.68099202511,
+          -4532.466388139691,
+          -7844.29851569338,
+          -4532.466388139691
+        ]
+      },
+      "spread": 0.0009730886479720223
+    },
+    "bases/dcontract.two_frames": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis",
+        "contraction"
+      ],
+      "control": false,
+      "time_ns_min": 228.34505494505495,
+      "time_ns_median": 306.12747252747255,
+      "bm_evals": 455,
+      "bm_samples": 7239,
+      "alloc_bytes_min": 144,
+      "alloc_bytes_max": 144,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "1f2a6afdb87870559bb9c51c94fe2f1f2d0d90b15247ce146a7c0352ac76a583",
+        "sum": 453988.89543402253,
+        "maxabs": 62134.00000000003,
+        "head": [
+          56175.0,
+          614.1222394605112,
+          848.174584033269,
+          614.1222394605112,
+          39149.000000000015,
+          904.7431265281858,
+          848.174584033269,
+          904.7431265281858
+        ]
+      },
+      "spread": 0.0036353375476526834
+    },
+    "bases/express.iso4.rotated": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis"
+      ],
+      "control": false,
+      "time_ns_min": 16.230460921843687,
+      "time_ns_median": 16.382765531062123,
+      "bm_evals": 998,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "6a4b6f87079b24dd2be3258d57ab3b810f97dcade22ff97d21fe23337305eed1",
+        "sum": 323.99999999999994,
+        "maxabs": 36.00000000000001,
+        "head": [
+          35.99999999999999,
+          -2.03117069327614e-15,
+          2.6773118961618755e-15,
+          -2.03117069327614e-15,
+          11.999999999999998,
+          -1.5773254201495052e-16,
+          2.6773118961618755e-15,
+          -1.5773254201495052e-16
+        ]
+      },
+      "spread": 0.0
+    },
+    "bases/express.order2.rotated": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis"
+      ],
+      "control": false,
+      "time_ns_min": 59.978636826042724,
+      "time_ns_median": 63.65055951169888,
+      "bm_evals": 983,
+      "bm_samples": 8302,
+      "alloc_bytes_min": 224,
+      "alloc_bytes_max": 224,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "c13bb7ab074fce243124b7420c3a806b98614333333ee79472c9816f2598a2c6",
+        "sum": 8.5,
+        "maxabs": 2.9999999999999996,
+        "head": [
+          2.9999999999999996,
+          0.4999999999999997,
+          0.30000000000000016,
+          0.4999999999999997,
+          2.000000000000001,
+          0.19999999999999987,
+          0.30000000000000016,
+          0.19999999999999987
+        ]
+      },
+      "spread": 0.00015244118863510237
+    },
+    "bases/express.order4.oblique": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis"
+      ],
+      "control": false,
+      "time_ns_min": 1427.9,
+      "time_ns_median": 1534.0,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 4656,
+      "alloc_bytes_max": 4656,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "fd88ad85ee702f922e6ea00ff9f744e7c0b4294ee6f39cebeaf24890bbcb9363",
+        "sum": 1523.7695526217003,
+        "maxabs": 220.00000000000006,
+        "head": [
+          209.9999999999999,
+          2.1213203435596384,
+          2.8284271247461894,
+          2.121320343559638,
+          79.99999999999997,
+          3.5355339059327417,
+          2.8284271247461894,
+          3.5355339059327364
+        ]
+      },
+      "spread": 7.003291547020733e-5
+    },
+    "bases/express.order4.rotated": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis"
+      ],
+      "control": false,
+      "time_ns_min": 175.01605839416058,
+      "time_ns_median": 185.35182481751824,
+      "bm_evals": 685,
+      "bm_samples": 4735,
+      "alloc_bytes_min": 480,
+      "alloc_bytes_max": 480,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "aa74ae2611d8ce16bee78146b661cf6547f47abbc9f3767044a7f0685452f727",
+        "sum": 1523.7695526217003,
+        "maxabs": 220.00000000000006,
+        "head": [
+          209.9999999999999,
+          2.121320343559617,
+          2.828427124746223,
+          2.121320343559617,
+          79.99999999999999,
+          3.535533905932735,
+          2.828427124746223,
+          3.535533905932735
+        ]
+      },
+      "spread": 0.0032895176016825038
+    },
+    "bases/express.ortho4.rotated": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis"
+      ],
+      "control": false,
+      "time_ns_min": 404.75879396984925,
+      "time_ns_median": 410.4422110552764,
+      "bm_evals": 199,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "cc98c5241032c232c3994773472dda09b730b0d27f6585d2d41382f49e94fdb2",
+        "sum": 2085.0,
+        "maxabs": 219.9999999999999,
+        "head": [
+          219.9999999999999,
+          -2.2378486508931192e-14,
+          9.618713653561465e-15,
+          -2.2378486508931192e-14,
+          194.99999999999997,
+          -1.9771599153679763e-14,
+          9.618713653561465e-15,
+          -1.9771599153679763e-14
+        ]
+      },
+      "spread": 0.0005087606095199749
+    },
+    "bases/express.ti4.rotated": {
+      "group": "bases",
+      "tags": [
+        "change_of_basis"
+      ],
+      "control": false,
+      "time_ns_min": 224.9100418410042,
+      "time_ns_median": 227.86192468619248,
+      "bm_evals": 478,
+      "bm_samples": 9074,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "914351b79a6f624c734a470af5f88fdde56fcd71fb28c73266757d7cd22c0042",
+        "sum": 133.31370849898474,
+        "maxabs": 20.000000000000004,
+        "head": [
+          17.499999999999993,
+          -2.324068558716019e-15,
+          1.479310671705804e-15,
+          -2.324068558716019e-15,
+          12.499999999999998,
+          7.438522893630203e-16,
+          1.479310671705804e-15,
+          7.438522893630203e-16
+        ]
+      },
+      "spread": 4.277217918899405e-5
+    },
+    "bases/components.ortho.rotated": {
+      "group": "bases",
+      "tags": [
+        "components"
+      ],
+      "control": false,
+      "time_ns_min": 648.8231707317074,
+      "time_ns_median": 681.2682926829268,
+      "bm_evals": 164,
+      "bm_samples": 6917,
+      "alloc_bytes_min": 736,
+      "alloc_bytes_max": 736,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "1a5e28802655032e8f9cbf008dbcdede5bcc4e5d93fee1129970c6c4a2a3314a",
+        "sum": 1124.715018899718,
+        "maxabs": 230.1204421990619,
+        "head": [
+          230.1204421990619,
+          -10.748175356008176,
+          -20.71321227323168,
+          -10.748175356008176,
+          132.75729047490333,
+          -8.308580816292498,
+          -20.71321227323168,
+          -8.308580816292498
+        ]
+      },
+      "spread": 0.0009397877959155283
+    },
+    "bases/inv.ortho.rotated": {
+      "group": "bases",
+      "tags": [
+        "inverse"
+      ],
+      "control": false,
+      "time_ns_min": 10.018018018018019,
+      "time_ns_median": 10.03003003003003,
+      "bm_evals": 999,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "6b538b04192a03c89ba2868355289de1a1ee9e53a32ff36c78c0b3d4e873b0a5",
+        "sum": 0.046950130332581566,
+        "maxabs": 0.006151014718143686,
+        "head": [
+          0.006151014718143686,
+          -0.0009639208855083903,
+          -5.804396102715545e-5,
+          -0.0009639208855083903,
+          -0.0016809656843673809,
+          0.0003593882309749349,
+          -5.804396102715545e-5,
+          0.0003593882309749349
+        ]
+      },
+      "spread": 0.0
+    },
+    "bases/oblique.from_matrix": {
+      "group": "bases",
+      "tags": [
+        "construction"
+      ],
+      "control": false,
+      "time_ns_min": 1330.9,
+      "time_ns_median": 1438.9,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 3072,
+      "alloc_bytes_max": 3072,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "b1bfb0b5b020d50b4289d3f12366a4e403441e896cdd477fc63b16a8d999e299",
+        "sum": 3.5999999999999996,
+        "maxabs": 1.1,
+        "head": [
+          1.0,
+          0.0,
+          0.0,
+          0.2,
+          1.1,
+          0.0,
+          0.1,
+          0.3
+        ]
+      },
+      "spread": 0.0022541137576076336
+    },
+    "bases/rotated.from_angles": {
+      "group": "bases",
+      "tags": [
+        "construction"
+      ],
+      "control": false,
+      "time_ns_min": 206.64,
+      "time_ns_median": 326.49739130434784,
+      "bm_evals": 575,
+      "bm_samples": 4997,
+      "alloc_bytes_min": 352,
+      "alloc_bytes_max": 352,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "a5c81a2be8363cde0eebe6b0d55900641df72eb38e208f12012203ee0a4213a4",
+        "sum": 2.515554693767465,
+        "maxabs": 0.843528712310854,
+        "head": [
+          0.6130583995501309,
+          0.4748931062483984,
+          -0.6313762241158432,
+          -0.5216117515318194,
+          0.843528712310854,
+          0.12798629680985413,
+          0.5933637833613874,
+          0.2508701838500143
+        ]
+      },
+      "spread": 0.0033866773560276967
+    },
+    "bases/rotated.from_matrix": {
+      "group": "bases",
+      "tags": [
+        "construction"
+      ],
+      "control": false,
+      "time_ns_min": 480.8102564102564,
+      "time_ns_median": 721.7794871794872,
+      "bm_evals": 195,
+      "bm_samples": 6893,
+      "alloc_bytes_min": 640,
+      "alloc_bytes_max": 640,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "a5c81a2be8363cde0eebe6b0d55900641df72eb38e208f12012203ee0a4213a4",
+        "sum": 2.515554693767465,
+        "maxabs": 0.843528712310854,
+        "head": [
+          0.6130583995501309,
+          0.4748931062483984,
+          -0.6313762241158432,
+          -0.5216117515318194,
+          0.843528712310854,
+          0.12798629680985413,
+          0.5933637833613874,
+          0.2508701838500143
+        ]
+      },
+      "spread": 0.0031997269566330522
+    },
+    "classes/best_sym_tens": {
+      "group": "classes",
+      "tags": [
+        "projection",
+        "search"
+      ],
+      "control": false,
+      "time_ns_min": 11910.0,
+      "time_ns_median": 15569.5,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 17600,
+      "alloc_bytes_max": 17600,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "1fa0e8aff17fa0fc8659ebcac8edea1c8c7a353e729d4e2be15725440a018e9f",
+        "sum": 133.31370849898474,
+        "maxabs": 20.000000000000007,
+        "head": [
+          17.499999999999996,
+          4.276141201816794e-30,
+          9.62901396154287e-15,
+          4.276141201816794e-30,
+          12.499999999999993,
+          -4.295041156178762e-15,
+          9.62901396154287e-15,
+          -4.295041156178762e-15
+        ]
+      },
+      "spread": 0.0007556675062972292
+    },
+    "classes/distance.log_euclidean": {
+      "group": "classes",
+      "tags": [
+        "function",
+        "distance"
+      ],
+      "control": false,
+      "time_ns_min": 10991.0,
+      "time_ns_median": 12000.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 13616,
+      "alloc_bytes_max": 13616,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "37e0050ab9131131fdc2c79d8bd5b1287c2fe4101b88ee6e27f4b10d7ad3b3fe",
+        "sum": 0.15166625914307577,
+        "maxabs": 0.15166625914307577,
+        "head": [
+          0.15166625914307577
+        ]
+      },
+      "spread": 0.0061868801746883815
+    },
+    "classes/isotropify.gen": {
+      "group": "classes",
+      "tags": [
+        "average"
+      ],
+      "control": false,
+      "time_ns_min": 36.84475806451613,
+      "time_ns_median": 38.426411290322584,
+      "bm_evals": 992,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "8fc871bfeabb20df7841529e3ad0a9c5e41e66d7e9b96ecbb0eb29d609fac8e4",
+        "sum": 1634.9999999999998,
+        "maxabs": 181.66666666666666,
+        "head": [
+          181.66666666666666,
+          0.0,
+          0.0,
+          0.0,
+          95.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.012831737346101324
+    },
+    "classes/project.CUBIC.given": {
+      "group": "classes",
+      "tags": [
+        "projection"
+      ],
+      "control": false,
+      "time_ns_min": 1208.9,
+      "time_ns_median": 1282.95,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 2352,
+      "alloc_bytes_max": 2352,
+      "counters": {},
+      "checksum": {
+        "n": 82,
+        "sha256": "4ebf7078f4e484399d74d3f8b9c80d9a6416552b1bae4cc03db2b70f7e3d32a9",
+        "sum": 1502.6586333718788,
+        "maxabs": 208.33333333333334,
+        "head": [
+          208.33333333333334,
+          0.0,
+          0.0,
+          0.0,
+          81.66666666666669,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.000909090909090834
+    },
+    "classes/project.CUBIC.searched": {
+      "group": "classes",
+      "tags": [
+        "projection",
+        "search"
+      ],
+      "control": false,
+      "time_ns_min": 181537.0,
+      "time_ns_median": 182837.0,
+      "bm_evals": 1,
+      "bm_samples": 5404,
+      "alloc_bytes_min": 14328,
+      "alloc_bytes_max": 14328,
+      "counters": {},
+      "checksum": {
+        "n": 82,
+        "sha256": "8f809a23c76837f1a5b0d7212e2361e5221daaec59e025642854522334d655aa",
+        "sum": 1501.8360796452441,
+        "maxabs": 208.37228839124424,
+        "head": [
+          208.3093070071885,
+          1.4796933260013545,
+          1.8740399201588864,
+          1.4796933260013545,
+          81.65735786470294,
+          0.04191273368215005,
+          1.8740399201588864,
+          0.04191273368215005
+        ]
+      },
+      "spread": 0.0009850536001232693
+    },
+    "classes/project.ISO.given": {
+      "group": "classes",
+      "tags": [
+        "projection"
+      ],
+      "control": false,
+      "time_ns_min": 435.04040404040404,
+      "time_ns_median": 475.8989898989899,
+      "bm_evals": 198,
+      "bm_samples": 7773,
+      "alloc_bytes_min": 2560,
+      "alloc_bytes_max": 2560,
+      "counters": {},
+      "checksum": {
+        "n": 82,
+        "sha256": "f7c624b82f9794f4a82d2ac9bfc4214ff8dbea8ee705c9d52a68a8413e258350",
+        "sum": 1713.0918262901653,
+        "maxabs": 181.66666666666666,
+        "head": [
+          181.66666666666666,
+          0.0,
+          0.0,
+          0.0,
+          95.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0015092061575611004
+    },
+    "classes/project.ORTHO.given": {
+      "group": "classes",
+      "tags": [
+        "projection"
+      ],
+      "control": false,
+      "time_ns_min": 1124.0,
+      "time_ns_median": 1204.0,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 2400,
+      "alloc_bytes_max": 2400,
+      "counters": {},
+      "checksum": {
+        "n": 82,
+        "sha256": "61d72e03d0946da70d7e0404142d5450fac15a6025d6df06f3d27857686a9ba3",
+        "sum": 1487.8452325786652,
+        "maxabs": 220.0,
+        "head": [
+          210.0,
+          0.0,
+          0.0,
+          0.0,
+          80.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0017793594306049821
+    },
+    "classes/project.ORTHO.searched": {
+      "group": "classes",
+      "tags": [
+        "projection",
+        "search"
+      ],
+      "control": false,
+      "time_ns_min": 196276.0,
+      "time_ns_median": 197957.0,
+      "bm_evals": 1,
+      "bm_samples": 4989,
+      "alloc_bytes_min": 17624,
+      "alloc_bytes_max": 17624,
+      "counters": {},
+      "checksum": {
+        "n": 82,
+        "sha256": "1bd144267c83f6bdfa6ead15156a27d81cf0d11cc62a91efd1068cbd9ea03a88",
+        "sum": 1485.3408749264843,
+        "maxabs": 219.92517382046287,
+        "head": [
+          210.15945203446535,
+          1.5469175812074563,
+          1.7607819687063726,
+          1.5469175812074563,
+          80.02333593676958,
+          -0.02403577263458535,
+          1.7607819687063726,
+          -0.02403577263458535
+        ]
+      },
+      "spread": 0.0018307939543115198
+    },
+    "classes/project.TI.given": {
+      "group": "classes",
+      "tags": [
+        "projection"
+      ],
+      "control": false,
+      "time_ns_min": 656.7169811320755,
+      "time_ns_median": 690.4905660377359,
+      "bm_evals": 159,
+      "bm_samples": 6947,
+      "alloc_bytes_min": 2032,
+      "alloc_bytes_max": 2032,
+      "counters": {},
+      "checksum": {
+        "n": 82,
+        "sha256": "bc851b7b7c1a9ce1e0540004ffc09d9e1c3052fa1d60a20b672c4719640a4531",
+        "sum": 1595.3500236518396,
+        "maxabs": 220.0,
+        "head": [
+          185.625,
+          0.0,
+          0.0,
+          0.0,
+          96.875,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.002681530004405362
+    },
+    "classes/project.TI.searched": {
+      "group": "classes",
+      "tags": [
+        "projection",
+        "search"
+      ],
+      "control": false,
+      "time_ns_min": 95528.0,
+      "time_ns_median": 99268.0,
+      "bm_evals": 1,
+      "bm_samples": 9907,
+      "alloc_bytes_min": 10000,
+      "alloc_bytes_max": 10000,
+      "counters": {},
+      "checksum": {
+        "n": 82,
+        "sha256": "b9c889c1cc595665dc4c36f6e2be0b917b2e1908586c1015a9c1ec55b5285c9c",
+        "sum": 1574.0497436942949,
+        "maxabs": 210.17500273117875,
+        "head": [
+          210.17500273117875,
+          1.0030235220831965,
+          1.542077894185345,
+          1.0030235220831965,
+          77.52158399239282,
+          0.029690131140816686,
+          1.542077894185345,
+          0.029690131140816686
+        ]
+      },
+      "spread": 0.001465538899589649
+    },
+    "classes/tensor_function.log.gen": {
+      "group": "classes",
+      "tags": [
+        "function"
+      ],
+      "control": false,
+      "time_ns_min": 5463.166666666667,
+      "time_ns_median": 5768.333333333333,
+      "bm_evals": 6,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 6800,
+      "alloc_bytes_max": 6800,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "ace2dcf6845132cb3322a4be71913a113b1efe92ee3a6380038fa233c818bd33",
+        "sum": 42.6952563788485,
+        "maxabs": 5.255643189980494,
+        "head": [
+          5.225139779736009,
+          0.019412543504748414,
+          0.023032124806612913,
+          0.019412543504748414,
+          0.3635544951468814,
+          0.03374202734271566,
+          0.023032124806612913,
+          0.03374202734271566
+        ]
+      },
+      "spread": 0.00274566033130968
+    },
+    "classes/tensor_function.log.iso": {
+      "group": "classes",
+      "tags": [
+        "function"
+      ],
+      "control": false,
+      "time_ns_min": 10.50950950950951,
+      "time_ns_median": 10.61061061061061,
+      "bm_evals": 999,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "9bffcfb9563cc36207e0b9a682d953c1e0b9eb6fb4a4562b3aa4d870c12465eb",
+        "sum": 31.351356668753983,
+        "maxabs": 3.483484074305997,
+        "head": [
+          3.483484074305997,
+          0.0,
+          0.0,
+          0.0,
+          0.3054302439580516,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.002000190494332759
+    },
+    "classes/tensor_function.log.ti": {
+      "group": "classes",
+      "tags": [
+        "function"
+      ],
+      "control": false,
+      "time_ns_min": 32.19215291750503,
+      "time_ns_median": 32.72635814889336,
+      "bm_evals": 994,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "80ffaa19a739f78f3f8b1a89bed4b47a4aa7d5dd9c643ea8a835d344174de682",
+        "sum": 21.75890022831844,
+        "maxabs": 2.980396523035284,
+        "head": [
+          2.4994711861135217,
+          0.0,
+          0.0,
+          0.0,
+          0.8900332736794215,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.0
+    },
+    "classes/ti_average_mandel": {
+      "group": "classes",
+      "tags": [
+        "average"
+      ],
+      "control": false,
+      "time_ns_min": 205.870796460177,
+      "time_ns_median": 215.41238938053098,
+      "bm_evals": 565,
+      "bm_samples": 5178,
+      "alloc_bytes_min": 768,
+      "alloc_bytes_max": 768,
+      "counters": {},
+      "checksum": {
+        "n": 36,
+        "sha256": "1cc82b53dee1d7fdec0403fc821a793a8fa9c49c3a8d513cf213761473ebeac3",
+        "sum": 1328.75,
+        "maxabs": 220.0,
+        "head": [
+          185.625,
+          96.875,
+          82.49999999999999,
+          0.0,
+          0.0,
+          0.0,
+          96.875,
+          185.625
+        ]
+      },
+      "spread": 0.0046295503944958375
+    },
+    "classes/ti_average_matrix": {
+      "group": "classes",
+      "tags": [
+        "average"
+      ],
+      "control": false,
+      "time_ns_min": 531.2526315789473,
+      "time_ns_median": 811.9026315789474,
+      "bm_evals": 190,
+      "bm_samples": 6508,
+      "alloc_bytes_min": 656,
+      "alloc_bytes_max": 656,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "c3266361940120af83a1b979ace7b07eaa6f31f9f0c476229b08ea5b732fafd7",
+        "sum": 6.5,
+        "maxabs": 2.5,
+        "head": [
+          2.5,
+          0.0,
+          0.0,
+          0.0,
+          2.5,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.01149220313459759
+    },
+    "classes/transverse_isotropify.gen": {
+      "group": "classes",
+      "tags": [
+        "average"
+      ],
+      "control": false,
+      "time_ns_min": 263.9233128834356,
+      "time_ns_median": 273.1226993865031,
+      "bm_evals": 326,
+      "bm_samples": 7726,
+      "alloc_bytes_min": 384,
+      "alloc_bytes_max": 384,
+      "counters": {},
+      "checksum": {
+        "n": 81,
+        "sha256": "e7a227fafcb440fc2736f5369883bc3125b502011da11cefa8c178dcd118ed1d",
+        "sum": 1542.5,
+        "maxabs": 220.0,
+        "head": [
+          185.625,
+          0.0,
+          0.0,
+          0.0,
+          96.875,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "spread": 0.00010459278542209529
+    },
+    "fields/acoustic_components.pernode": {
+      "group": "fields",
+      "tags": [
+        "waves",
+        "pernode"
+      ],
+      "control": false,
+      "time_ns_min": 24.075301204819276,
+      "time_ns_median": 24.88855421686747,
+      "bm_evals": 996,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "bb969d753999d136d93d8cb1068c8168e81570dc044a3ed8f7c25e72250ebbdd",
+        "sum": 0.02624073747919886,
+        "maxabs": 0.02361537561682238,
+        "head": [
+          0.02361537561682238,
+          -0.0044602257714776465,
+          -0.002740545403068887,
+          -0.0044602257714776465,
+          0.019156203975753447,
+          -0.0054211877059819275,
+          -0.002740545403068887,
+          -0.0054211877059819275
+        ]
+      },
+      "spread": 0.011218149213895577
+    },
+    "fields/acoustic_tensor.gen": {
+      "group": "fields",
+      "tags": [
+        "waves"
+      ],
+      "control": false,
+      "time_ns_min": 42.362626262626264,
+      "time_ns_median": 42.564646464646465,
+      "bm_evals": 990,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "e62315166b2d35096d43ff7b47ef0c35c33ca1faa0de487f1ec749f26df3827f",
+        "sum": 468.0550622762029,
+        "maxabs": 154.57843154592874,
+        "head": [
+          49.15208277851638,
+          19.200202459664734,
+          27.406099257293388,
+          19.200202459664734,
+          70.85867052627096,
+          50.126636995785304,
+          27.406099257293388,
+          50.126636995785304
+        ]
+      },
+      "spread": 0.00023838470523731872
+    },
+    "fields/lattice_harmonics.n4": {
+      "group": "fields",
+      "tags": [
+        "harmonics",
+        "lattice"
+      ],
+      "control": false,
+      "time_ns_min": 88988.0,
+      "time_ns_median": 91188.0,
+      "bm_evals": 1,
+      "bm_samples": 9550,
+      "alloc_bytes_min": 192944,
+      "alloc_bytes_max": 192944,
+      "counters": {},
+      "checksum": {
+        "n": 30,
+        "sha256": "1727637206fb6cbb44d08e7c76e95bdf2a3d46c27aacd6a23acfb48fa522e4c0",
+        "sum": -656.1751997678367,
+        "maxabs": 560.3062952696092,
+        "head": [
+          -0.6269435198627826,
+          -1.6186191654439013e-18,
+          -0.23031054085413843,
+          -1.6184527347114345e-18,
+          0.7661218050327657,
+          -1.4459814969745215,
+          0.5780040728830247,
+          3.999999914528438e-17
+        ]
+      },
+      "spread": 0.0013484964264844697
+    },
+    "fields/plane_waves.gen": {
+      "group": "fields",
+      "tags": [
+        "waves"
+      ],
+      "control": false,
+      "time_ns_min": 760.0796460176991,
+      "time_ns_median": 767.9070796460177,
+      "bm_evals": 113,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "84bea43afbc84f1c073f73e80ad1eb526f1b612c67baf6b73e6ac775ed4f4163",
+        "sum": 16.37978675240738,
+        "maxabs": 8.299453145060433,
+        "head": [
+          8.299453145060433,
+          4.334173591685258,
+          3.7461600156616917
+        ]
+      },
+      "spread": 0.0017272129169956445
+    },
+    "fields/plane_waves.ti": {
+      "group": "fields",
+      "tags": [
+        "waves"
+      ],
+      "control": false,
+      "time_ns_min": 764.0964912280701,
+      "time_ns_median": 771.7368421052631,
+      "bm_evals": 114,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 0,
+      "alloc_bytes_max": 0,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "ea842c942fc9eab234cec7b7a3e3f3c17361ce300105421636b069790d472820",
+        "sum": 5.198223833774204,
+        "maxabs": 2.4275248463732773,
+        "head": [
+          2.4275248463732773,
+          1.635473143214341,
+          1.1352258441865857
+        ]
+      },
+      "spread": 0.003019559897203456
+    },
+    "fields/solid_harmonics.irregular.n8": {
+      "group": "fields",
+      "tags": [
+        "harmonics"
+      ],
+      "control": false,
+      "time_ns_min": 178.8657142857143,
+      "time_ns_median": 186.91,
+      "bm_evals": 700,
+      "bm_samples": 4533,
+      "alloc_bytes_min": 848,
+      "alloc_bytes_max": 848,
+      "counters": {},
+      "checksum": {
+        "n": 90,
+        "sha256": "5ce271bfaeb7f9a0d871dc926f077445386b8ae2b9d0be1b6bd73f7b044c72c5",
+        "sum": 7.10416257756512e6,
+        "maxabs": 2.8049284992456427e6,
+        "head": [
+          1.414213562373095,
+          0.0,
+          1.414213562373095,
+          0.0,
+          0.8485281374238569,
+          -1.131370849898476,
+          1.414213562373095,
+          0.0
+        ]
+      },
+      "spread": 0.0009654743191810061
+    },
+    "fields/solid_harmonics.regular.n8": {
+      "group": "fields",
+      "tags": [
+        "harmonics"
+      ],
+      "control": false,
+      "time_ns_min": 163.52933507170795,
+      "time_ns_median": 168.993481095176,
+      "bm_evals": 767,
+      "bm_samples": 5244,
+      "alloc_bytes_min": 848,
+      "alloc_bytes_max": 848,
+      "counters": {},
+      "checksum": {
+        "n": 90,
+        "sha256": "5d24b796ed7ce291c37c32153b06ec51bf8451b4489cc6fbe2e0e1166adfe755",
+        "sum": 1.3993089123683375,
+        "maxabs": 1.0,
+        "head": [
+          1.0,
+          0.0,
+          0.5,
+          0.0,
+          0.15,
+          -0.2,
+          0.0625,
+          0.0
+        ]
+      },
+      "spread": 7.972129435495917e-5
+    },
+    "operators/position.basis": {
+      "group": "operators",
+      "tags": [
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 1771.0,
+      "time_ns_median": 1919.9,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 2592,
+      "alloc_bytes_max": 2592,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "b9af0fa5b6b90e9786b973a36851403609f8b4cde3e0ecde731009b5bc2b9dc0",
+        "sum": 1.5658262487936985,
+        "maxabs": 0.8660254037844386,
+        "head": [
+          0.35355339059327384,
+          0.3535533905932738,
+          -0.8660254037844386,
+          -0.7071067811865475,
+          0.7071067811865477,
+          0.0,
+          0.6123724356957946,
+          0.6123724356957945
+        ]
+      },
+      "spread": 0.0044409466524257075
+    },
+    "operators/position.christoffel": {
+      "group": "operators",
+      "tags": [
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 4365.571428571428,
+      "time_ns_median": 4614.142857142857,
+      "bm_evals": 7,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 6656,
+      "alloc_bytes_max": 6656,
+      "counters": {},
+      "checksum": {
+        "n": 27,
+        "sha256": "09d96006ba0784db09de00e5ee6d64990fd55a5885f71bfe52d205f4f520622c",
+        "sum": -0.7783121635129673,
+        "maxabs": 1.9999999999999996,
+        "head": [
+          7.437084071668729e-18,
+          9.146812179850737e-18,
+          0.5,
+          9.146812179850737e-18,
+          -0.43301270189221935,
+          2.020766919085577e-18,
+          0.5,
+          2.020766919085577e-18
+        ]
+      },
+      "spread": 0.004908537583036124
+    },
+    "operators/position.curl.vector": {
+      "group": "operators",
+      "tags": [
+        "curl"
+      ],
+      "control": false,
+      "time_ns_min": 6443.8,
+      "time_ns_median": 6936.0,
+      "bm_evals": 5,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 9472,
+      "alloc_bytes_max": 9472,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "f6edc44e1a2e13b7ec37de0f4f2fd7ae9fa29a61d0ff377913dbf9a24e7447a8",
+        "sum": 2.0824829046386295,
+        "maxabs": 4.0824829046386295,
+        "head": [
+          -1.7071067811865475,
+          -0.29289321881345254,
+          4.0824829046386295
+        ]
+      },
+      "spread": 3.103758651724419e-5
+    },
+    "operators/position.div.tensor": {
+      "group": "operators",
+      "tags": [
+        "div"
+      ],
+      "control": false,
+      "time_ns_min": 16650.0,
+      "time_ns_median": 19130.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 25440,
+      "alloc_bytes_max": 25440,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "64967360bea40424edf3207e58878536e37dee227c7474fd340211bb06d5fc6e",
+        "sum": 28.70829037796122,
+        "maxabs": 11.236537347486486,
+        "head": [
+          8.675877175706665,
+          11.236537347486486,
+          8.79587585476807
+        ]
+      },
+      "spread": 0.0017417417417417418
+    },
+    "operators/position.div.vector": {
+      "group": "operators",
+      "tags": [
+        "div"
+      ],
+      "control": false,
+      "time_ns_min": 11280.0,
+      "time_ns_median": 12900.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 16000,
+      "alloc_bytes_max": 16000,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "a9aee7b45b8c11a11b23b5e3d893b70fd160b73335b94ff38a8f7af350f8d6d5",
+        "sum": 21.055642892665826,
+        "maxabs": 21.055642892665826,
+        "head": [
+          21.055642892665826
+        ]
+      },
+      "spread": 0.0017730496453900709
+    },
+    "operators/position.grad.scalar": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 4495.714285714285,
+      "time_ns_median": 4851.285714285715,
+      "bm_evals": 7,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 4512,
+      "alloc_bytes_max": 4512,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "a1e8c0f2aad0950433c30ae1d4e3bb772a6222af76714e6393775c1f943bf7e9",
+        "sum": 5.815772872090271,
+        "maxabs": 2.7635488687477294,
+        "head": [
+          2.7635488687477294,
+          2.1861985995581033,
+          0.8660254037844387
+        ]
+      },
+      "spread": 0.000920664148068337
+    },
+    "operators/position.grad.vector": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 14639.0,
+      "time_ns_median": 16270.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 19264,
+      "alloc_bytes_max": 19264,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "1107bf5f135a30104cf64feb8caa526d902d6869da6c1e377e2b5dc676af782c",
+        "sum": 35.77608738818199,
+        "maxabs": 8.260829263215943,
+        "head": [
+          7.444332682288216,
+          3.9721541286211273,
+          2.3611013951348605,
+          -0.11032877601750192,
+          8.260829263215943,
+          2.36110139513486,
+          2.068208176321408,
+          4.068208176321408
+        ]
+      },
+      "spread": 0.008948698681603934
+    },
+    "operators/position.hess.scalar": {
+      "group": "operators",
+      "tags": [
+        "hess"
+      ],
+      "control": false,
+      "time_ns_min": 21380.0,
+      "time_ns_median": 28908.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 25312,
+      "alloc_bytes_max": 25312,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "c944a45675a98e1e9bb80c96d9a624cba739aa253d3efaaa38677c0a960e787d",
+        "sum": 4.900186760461577,
+        "maxabs": 2.102492680537097,
+        "head": [
+          1.6310881597460647,
+          0.08176673837340642,
+          0.08838834764831856,
+          0.08176673837340642,
+          2.102492680537097,
+          0.08838834764831853,
+          0.08838834764831856,
+          0.08838834764831853
+        ]
+      },
+      "spread": 0.00509822263797942
+    },
+    "operators/position.laplacian.scalar": {
+      "group": "operators",
+      "tags": [
+        "laplacian"
+      ],
+      "control": false,
+      "time_ns_min": 17520.0,
+      "time_ns_median": 19740.5,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 22176,
+      "alloc_bytes_max": 22176,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "d8cc360e3bf647604ee24784e6aa49bb93837e2042665b28285e96744b7e1f67",
+        "sum": 4.38309989312149,
+        "maxabs": 4.38309989312149,
+        "head": [
+          4.38309989312149
+        ]
+      },
+      "spread": 0.0073654390934844195
+    },
+    "operators/position.symgrad.vector": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 15250.0,
+      "time_ns_median": 16940.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 19568,
+      "alloc_bytes_max": 19568,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "4f9aa81f5307ad0d9bb973c48d32113c1c98887068bc5ff7f8bffb10973165c1",
+        "sum": 35.77608738818199,
+        "maxabs": 8.26082926321594,
+        "head": [
+          7.444332682288215,
+          1.9309126763018125,
+          2.2146547857281345,
+          1.9309126763018125,
+          8.26082926321594,
+          3.214654785728134,
+          2.2146547857281345,
+          3.214654785728134
+        ]
+      },
+      "spread": 0.0005898158463857395
+    },
+    "operators/spherical.basis": {
+      "group": "operators",
+      "tags": [
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 352.9674418604651,
+      "time_ns_median": 372.8325581395349,
+      "bm_evals": 215,
+      "bm_samples": 8029,
+      "alloc_bytes_min": 928,
+      "alloc_bytes_max": 928,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "0d2fa28e58b2488b217a6e178d76f1e8f8d547db5cd5db7af921eeb82630230c",
+        "sum": 1.5658262487936985,
+        "maxabs": 0.8660254037844386,
+        "head": [
+          0.35355339059327384,
+          0.3535533905932738,
+          -0.8660254037844386,
+          -0.7071067811865475,
+          0.7071067811865476,
+          0.0,
+          0.6123724356957946,
+          0.6123724356957945
+        ]
+      },
+      "spread": 0.010365619969221817
+    },
+    "operators/spherical.christoffel": {
+      "group": "operators",
+      "tags": [
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 445.85353535353534,
+      "time_ns_median": 467.16161616161617,
+      "bm_evals": 198,
+      "bm_samples": 7018,
+      "alloc_bytes_min": 1008,
+      "alloc_bytes_max": 1008,
+      "counters": {},
+      "checksum": {
+        "n": 27,
+        "sha256": "6c1c192677af1bc9cf9740b655485ebf3cc5a142aa56dbacdf4c367f6d119a39",
+        "sum": -0.7783121635129671,
+        "maxabs": 2.0,
+        "head": [
+          0.0,
+          0.0,
+          0.5,
+          0.0,
+          -0.4330127018922194,
+          0.0,
+          0.5,
+          0.0
+        ]
+      },
+      "spread": 0.010203051945867864
+    },
+    "operators/spherical.curl.vector": {
+      "group": "operators",
+      "tags": [
+        "curl"
+      ],
+      "control": false,
+      "time_ns_min": 815.2567567567568,
+      "time_ns_median": 882.9459459459459,
+      "bm_evals": 74,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 1952,
+      "alloc_bytes_max": 1952,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "616576e946c1e97cd6b8ae0b96b55e84d82a0deb42c4f030bea9035c8957df08",
+        "sum": 2.0824829046386304,
+        "maxabs": 4.08248290463863,
+        "head": [
+          -1.7071067811865477,
+          -0.2928932188134523,
+          4.08248290463863
+        ]
+      },
+      "spread": 0.016366921381093677
+    },
+    "operators/spherical.div.tensor": {
+      "group": "operators",
+      "tags": [
+        "div"
+      ],
+      "control": false,
+      "time_ns_min": 6704.75,
+      "time_ns_median": 7407.25,
+      "bm_evals": 4,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 12928,
+      "alloc_bytes_max": 12928,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "bc8c760ea7cd5e154921fa496dd9a31e69b69d7d686d5f62897d7a76f6481876",
+        "sum": 28.70829037796122,
+        "maxabs": 11.236537347486484,
+        "head": [
+          8.675877175706665,
+          11.236537347486484,
+          8.79587585476807
+        ]
+      },
+      "spread": 0.011894552369588725
+    },
+    "operators/spherical.div.vector": {
+      "group": "operators",
+      "tags": [
+        "div"
+      ],
+      "control": false,
+      "time_ns_min": 3595.0,
+      "time_ns_median": 3891.125,
+      "bm_evals": 8,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 5136,
+      "alloc_bytes_max": 5136,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "a9aee7b45b8c11a11b23b5e3d893b70fd160b73335b94ff38a8f7af350f8d6d5",
+        "sum": 21.055642892665826,
+        "maxabs": 21.055642892665826,
+        "head": [
+          21.055642892665826
+        ]
+      },
+      "spread": 0.008275862068965517
+    },
+    "operators/spherical.grad.scalar": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 1155.0,
+      "time_ns_median": 1301.9,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 1664,
+      "alloc_bytes_max": 1664,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "a1e8c0f2aad0950433c30ae1d4e3bb772a6222af76714e6393775c1f943bf7e9",
+        "sum": 5.815772872090271,
+        "maxabs": 2.7635488687477294,
+        "head": [
+          2.7635488687477294,
+          2.1861985995581033,
+          0.8660254037844387
+        ]
+      },
+      "spread": 0.009523809523809525
+    },
+    "operators/spherical.grad.vector": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 5384.833333333333,
+      "time_ns_median": 5863.166666666667,
+      "bm_evals": 6,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 6720,
+      "alloc_bytes_max": 6720,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "fcc21868ac2c040dc28f6132707ccf9c35f6f9ae0d7f883b1ec49c467ebc3630",
+        "sum": 35.77608738818199,
+        "maxabs": 8.26082926321594,
+        "head": [
+          7.444332682288215,
+          3.9721541286211277,
+          2.3611013951348605,
+          -0.11032877601750203,
+          8.26082926321594,
+          2.36110139513486,
+          2.068208176321408,
+          4.068208176321408
+        ]
+      },
+      "spread": 0.02166578971803528
+    },
+    "operators/spherical.hess.scalar": {
+      "group": "operators",
+      "tags": [
+        "hess"
+      ],
+      "control": false,
+      "time_ns_min": 8480.0,
+      "time_ns_median": 9418.0,
+      "bm_evals": 3,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 8544,
+      "alloc_bytes_max": 8544,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "ec4d2498cae86fc8541dd544bb233bb35398819f69957c988eda5cb5680b5e99",
+        "sum": 4.900186760461577,
+        "maxabs": 2.1024926805370967,
+        "head": [
+          1.6310881597460647,
+          0.0817667383734064,
+          0.08838834764831856,
+          0.0817667383734064,
+          2.1024926805370967,
+          0.08838834764831854,
+          0.08838834764831856,
+          0.08838834764831854
+        ]
+      },
+      "spread": 0.014897798742138436
+    },
+    "operators/spherical.laplacian.scalar": {
+      "group": "operators",
+      "tags": [
+        "laplacian"
+      ],
+      "control": false,
+      "time_ns_min": 6397.8,
+      "time_ns_median": 8740.7,
+      "bm_evals": 5,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 7104,
+      "alloc_bytes_max": 7104,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "d8cc360e3bf647604ee24784e6aa49bb93837e2042665b28285e96744b7e1f67",
+        "sum": 4.38309989312149,
+        "maxabs": 4.38309989312149,
+        "head": [
+          4.38309989312149
+        ]
+      },
+      "spread": 0.0062521491762793455
+    },
+    "operators/spherical.symgrad.vector": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 5523.333333333333,
+      "time_ns_median": 5895.0,
+      "bm_evals": 6,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 7024,
+      "alloc_bytes_max": 7024,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "4f9aa81f5307ad0d9bb973c48d32113c1c98887068bc5ff7f8bffb10973165c1",
+        "sum": 35.77608738818199,
+        "maxabs": 8.26082926321594,
+        "head": [
+          7.444332682288215,
+          1.9309126763018125,
+          2.2146547857281345,
+          1.9309126763018125,
+          8.26082926321594,
+          3.214654785728134,
+          2.2146547857281345,
+          3.214654785728134
+        ]
+      },
+      "spread": 0.018678334339167227
+    },
+    "operators/spheroidal.basis": {
+      "group": "operators",
+      "tags": [
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 360.46666666666664,
+      "time_ns_median": 381.13571428571424,
+      "bm_evals": 210,
+      "bm_samples": 8124,
+      "alloc_bytes_min": 928,
+      "alloc_bytes_max": 928,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "51fe2fb9b135797a37cf392142145a0bda7f8daf182aec0a2ed75a0e4ff44c7f",
+        "sum": 2.69886223384522,
+        "maxabs": 0.955336489125606,
+        "head": [
+          -0.29552020666133955,
+          0.955336489125606,
+          0.0,
+          -0.31795520278745704,
+          -0.09835506997413919,
+          0.9429903335828895,
+          0.9008730745644618,
+          0.278672698260061
+        ]
+      },
+      "spread": 0.007704880170397594
+    },
+    "operators/spheroidal.christoffel": {
+      "group": "operators",
+      "tags": [
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 458.46700507614213,
+      "time_ns_median": 479.0253807106599,
+      "bm_evals": 197,
+      "bm_samples": 7213,
+      "alloc_bytes_min": 1040,
+      "alloc_bytes_max": 1040,
+      "counters": {},
+      "checksum": {
+        "n": 27,
+        "sha256": "a41d71bcc010098286da272bf70c892925d2a8ebc7bb2346842dc4118b0d89f6",
+        "sum": -0.24012698412698275,
+        "maxabs": 1.4010989010989008,
+        "head": [
+          0.0,
+          -0.4761904761904761,
+          0.8994708994708998,
+          -0.4761904761904761,
+          -0.0,
+          0.0,
+          0.8994708994708998,
+          0.0
+        ]
+      },
+      "spread": 0.023804778670918268
+    },
+    "operators/spheroidal.curl.vector": {
+      "group": "operators",
+      "tags": [
+        "curl"
+      ],
+      "control": false,
+      "time_ns_min": 856.9102564102565,
+      "time_ns_median": 917.4230769230769,
+      "bm_evals": 78,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 2016,
+      "alloc_bytes_max": 2016,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "23a912648b4d6ba726c4a7bfb1c4365d3b81b27172004ba3b8281c136f00f63a",
+        "sum": 0.2216648955395304,
+        "maxabs": 1.3794434147046155,
+        "head": [
+          0.2420964678380332,
+          -1.3794434147046155,
+          1.3590118424061126
+        ]
+      },
+      "spread": 1.0617714498232648e-5
+    },
+    "operators/spheroidal.div.tensor": {
+      "group": "operators",
+      "tags": [
+        "div"
+      ],
+      "control": false,
+      "time_ns_min": 6759.75,
+      "time_ns_median": 7420.0,
+      "bm_evals": 4,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 12992,
+      "alloc_bytes_max": 12992,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "8de0f135e3d7d6d4a3a928059c503d4880b2ed0df5954f1a27b8f3ef68d64edf",
+        "sum": 10.852074685105524,
+        "maxabs": 5.598562441386218,
+        "head": [
+          5.598562441386218,
+          1.6061321708324745,
+          3.6473800728868317
+        ]
+      },
+      "spread": 0.007063870705277562
+    },
+    "operators/spheroidal.div.vector": {
+      "group": "operators",
+      "tags": [
+        "div"
+      ],
+      "control": false,
+      "time_ns_min": 3676.125,
+      "time_ns_median": 3972.375,
+      "bm_evals": 8,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 5200,
+      "alloc_bytes_max": 5200,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "c31cec9ae8591ef60a4930c3d13ee691ff2f9453118c95b57fbdd446942bf4c4",
+        "sum": 9.416950717129733,
+        "maxabs": 9.416950717129733,
+        "head": [
+          9.416950717129733
+        ]
+      },
+      "spread": 0.009180863001122105
+    },
+    "operators/spheroidal.grad.scalar": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 1169.0,
+      "time_ns_median": 1313.9,
+      "bm_evals": 10,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 1760,
+      "alloc_bytes_max": 1760,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "67e4110ef413724bace0904b52edaad244b03e126fb363dbc3d6c43158ed611e",
+        "sum": 1.7309278505656072,
+        "maxabs": 1.5650415868136713,
+        "head": [
+          0.11618766878598871,
+          1.5650415868136713,
+          0.04969859496594723
+        ]
+      },
+      "spread": 0.007555819679089982
+    },
+    "operators/spheroidal.grad.vector": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 5511.5,
+      "time_ns_median": 5969.833333333333,
+      "bm_evals": 6,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 6816,
+      "alloc_bytes_max": 6816,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "589552987c1dcc2418faea0db352326f84c0e437b4a8d1f7ca87546017a98183",
+        "sum": 12.776455634392867,
+        "maxabs": 4.224444381971821,
+        "head": [
+          4.224444381971821,
+          1.1917495501059194,
+          1.5109020097701031,
+          -0.16726229230019254,
+          2.0901226162385957,
+          0.46737676122992583,
+          0.13145859506548777,
+          0.22528029339189254
+        ]
+      },
+      "spread": 0.003961414013124019
+    },
+    "operators/spheroidal.hess.scalar": {
+      "group": "operators",
+      "tags": [
+        "hess"
+      ],
+      "control": false,
+      "time_ns_min": 8550.0,
+      "time_ns_median": 9586.333333333334,
+      "bm_evals": 3,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 8928,
+      "alloc_bytes_max": 8928,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "523bb1939e8086b5d108d3e41166ffd23b90b3a7a770ba8e26e638feb6afeeff",
+        "sum": 1.4349563461191346,
+        "maxabs": 0.3392237102007483,
+        "head": [
+          0.12052174919563305,
+          0.14342053503836716,
+          0.022989152087382968,
+          0.14342053503836716,
+          0.147704242066174,
+          0.3392237102007483,
+          0.022989152087382968,
+          0.3392237102007483
+        ]
+      },
+      "spread": 0.0019066889762248264
+    },
+    "operators/spheroidal.laplacian.scalar": {
+      "group": "operators",
+      "tags": [
+        "laplacian"
+      ],
+      "control": false,
+      "time_ns_min": 6417.8,
+      "time_ns_median": 8709.6,
+      "bm_evals": 5,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 7456,
+      "alloc_bytes_max": 7456,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "b22df4b9351065fee453d97b65e17b02124f165dd127a89ae1456f8d17d358cb",
+        "sum": 0.42368955146613757,
+        "maxabs": 0.42368955146613757,
+        "head": [
+          0.42368955146613757
+        ]
+      },
+      "spread": 0.008694568232104488
+    },
+    "operators/spheroidal.symgrad.vector": {
+      "group": "operators",
+      "tags": [
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 5614.833333333333,
+      "time_ns_median": 6003.333333333333,
+      "bm_evals": 6,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 7120,
+      "alloc_bytes_max": 7120,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "70de9b5a3930d9851de66ad5c5f808ddba7f6590348aeaac7d28150ad5749300",
+        "sum": 12.776455634392871,
+        "maxabs": 4.224444381971821,
+        "head": [
+          4.224444381971821,
+          0.5122436289028636,
+          0.8211803024177955,
+          0.5122436289028636,
+          2.0901226162385957,
+          0.34632852731090924,
+          0.8211803024177955,
+          0.34632852731090924
+        ]
+      },
+      "spread": 0.010982813381222412
+    },
+    "operators/surface.christoffel": {
+      "group": "operators",
+      "tags": [
+        "surface",
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 7956.333333333333,
+      "time_ns_median": 8843.0,
+      "bm_evals": 3,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 8000,
+      "alloc_bytes_max": 8000,
+      "counters": {},
+      "checksum": {
+        "n": 18,
+        "sha256": "4c9ddfb9c12b6710e32b330be51be5345e2813a6800e7a1255cd829b379d6e94",
+        "sum": -1.7783121635129673,
+        "maxabs": 2.0,
+        "head": [
+          0.0,
+          0.0,
+          0.0,
+          -0.4330127018922194,
+          0.5,
+          -0.0,
+          -0.0,
+          0.577350269189626
+        ]
+      },
+      "spread": 0.00046084879969839163
+    },
+    "operators/surface.curvature": {
+      "group": "operators",
+      "tags": [
+        "surface",
+        "geometry"
+      ],
+      "control": false,
+      "time_ns_min": 11600.0,
+      "time_ns_median": 12739.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 13136,
+      "alloc_bytes_max": 13136,
+      "counters": {},
+      "checksum": {
+        "n": 9,
+        "sha256": "a6f0b61b04bbc550e358f7d5e56224ebfd6fe89b4770663349d3591795a83f7a",
+        "sum": -0.012627564304205419,
+        "maxabs": 0.37499999999999994,
+        "head": [
+          -0.3125,
+          0.18750000000000006,
+          0.15309310892394865,
+          0.18750000000000006,
+          -0.31250000000000017,
+          0.15309310892394865,
+          0.15309310892394865,
+          0.15309310892394865
+        ]
+      },
+      "spread": 0.013793103448275862
+    },
+    "operators/surface.grad.scalar": {
+      "group": "operators",
+      "tags": [
+        "surface",
+        "grad"
+      ],
+      "control": false,
+      "time_ns_min": 3503.625,
+      "time_ns_median": 3853.625,
+      "bm_evals": 8,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 4688,
+      "alloc_bytes_max": 4688,
+      "counters": {},
+      "checksum": {
+        "n": 3,
+        "sha256": "85a9b9447e3f90deae60281eac51d957c7692bac7e9293dfc2f1e3f96c6b36ec",
+        "sum": 0.04865869199884565,
+        "maxabs": 0.2651650429449553,
+        "head": [
+          -0.25259074277046134,
+          0.03608439182435169,
+          0.2651650429449553
+        ]
+      },
+      "spread": 0.001104775481111903
+    },
+    "operators/surface.laplacian.scalar": {
+      "group": "operators",
+      "tags": [
+        "surface",
+        "laplacian"
+      ],
+      "control": false,
+      "time_ns_min": 16920.0,
+      "time_ns_median": 18750.0,
+      "bm_evals": 1,
+      "bm_samples": 10000,
+      "alloc_bytes_min": 17456,
+      "alloc_bytes_max": 17456,
+      "counters": {},
+      "checksum": {
+        "n": 1,
+        "sha256": "00634847aa22692b34b5400114b5598520fe58706ef0b4bc8cd7a01ca46531a8",
+        "sum": -0.29462782549439487,
+        "maxabs": 0.29462782549439487,
+        "head": [
+          -0.29462782549439487
+        ]
+      },
+      "spread": 0.002304964539007092
+    }
+  }
+}

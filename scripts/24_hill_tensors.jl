@@ -45,11 +45,11 @@ using SymPyPythonCall
 # and the angular dependence is explicit.
 
 Cartesian = coorsys_cartesian(symbols("x y z", real = true))
-𝐞₁, 𝐞₂, 𝐞₃ = unitvec(Cartesian)
+𝐞₁, 𝐞₂, 𝐞₃ = unit_vectors(Cartesian)
 
 Spherical = coorsys_spherical((symbols("θ ϕ", real = true)..., symbols("ξ", positive = true)))
-θ, ϕ, ξ = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+θ, ϕ, ξ = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
 
 𝕀, 𝕁, 𝕂 = iso_projectors(Val(3), Val(Sym))
 𝟏 = tens_Id2(Val(3), Val(Sym))
@@ -117,13 +117,13 @@ typeof(ℂᵗⁱ), walpole_coeffs(ℂᵗⁱ)
 # modulus ``C_{3333}`` and the doubly degenerate shear modulus ``C_{2323}``:
 
 𝐊ᵃˣ = tsimplify(𝐞₃ ⋅ ℂᵗⁱ ⋅ 𝐞₃)
-get_array(𝐊ᵃˣ)
+components(𝐊ᵃˣ)
 
 # In the isotropy plane, ``\underline{\xi}=\underline{e}_1``, the three
 # eigenvalues are all distinct — the anisotropy is fully visible:
 
 𝐊ᵗ = tsimplify(𝐞₁ ⋅ ℂᵗⁱ ⋅ 𝐞₁)
-get_array(𝐊ᵗ)
+components(𝐊ᵗ)
 
 # The two coincide only when the material is isotropic. Substituting the
 # isotropic relations ``C_{1111}=C_{3333}=\lambda+2\mu``,
@@ -133,7 +133,7 @@ iso_subs = Dict(
     C₁₁₁₁ => λ + 2μ, C₃₃₃₃ => λ + 2μ,
     C₁₁₂₂ => λ, C₁₁₃₃ => λ, C₂₃₂₃ => μ,
 )
-(tsimplify(subs.(get_array(𝐊ᵃˣ), iso_subs...)), tsimplify(subs.(get_array(𝐊ᵗ), iso_subs...)))
+(tsimplify(subs.(components(𝐊ᵃˣ), iso_subs...)), tsimplify(subs.(components(𝐊ᵗ), iso_subs...)))
 
 # ## The Green operator for the TI medium
 #
@@ -143,7 +143,7 @@ iso_subs = Dict(
 ℾᵗⁱ = 𝐞₃ ⊗ˢ inv(𝐊ᵃˣ) ⊗ˢ 𝐞₃
 𝚲ᵗⁱ = tsimplify(ℂᵗⁱ ⊡ ℾᵗⁱ ⊡ ℂᵗⁱ)
 
-get_array(𝚲ᵗⁱ)[3, 3, 3, 3]
+components(𝚲ᵗⁱ)[3, 3, 3, 3]
 
 # The ``3333`` component is ``C_{3333}`` itself: along the symmetry axis the
 # Green operator exactly undoes the stiffness, as it must for a longitudinal

@@ -87,7 +87,7 @@ _km_of_components(c::AbstractArray{<:Any, 4}, d::Val) = _static_km(d, _mandel_mi
 # `α 𝕁 + β 𝕂 = β 𝕀 + (α − β) 𝕁`, the matrix of 𝕁 being `𝐢 𝐢ᵀ / d`, `𝐢` the
 # Kelvin-Mandel vector of the identity (one on the d diagonal slots).
 function _operator_matrix(t::TensISO{4, dim, T}, ::OrthonormalBasis, ::Bool) where {dim, T}
-    α, β = get_data(t)
+    α, β = coefficients(t)
     c = (α - β) / dim
     n = mandel_length(dim)
     M = [(I == J ? β : zero(T)) + (I ≤ dim && J ≤ dim ? c : zero(T)) for I in 1:n, J in 1:n]

@@ -2,7 +2,7 @@
 #  test_random_bases.jl — every operation is the same whatever basis its
 #  operands are written in.
 #
-#  `get_array(t)` and `t[i, j, …]` read a tensor in its own basis, while an axis
+#  `components(t)` and `t[i, j, …]` read a tensor in its own basis, while an axis
 #  or a frame is given in canonical coordinates. Code tested only with
 #  canonical or structured tensors (which answer in the canonical basis) looks
 #  right and is wrong for a `Tens` written in a rotated basis. Round angles hide
@@ -26,7 +26,7 @@ _rb_unit(rng) = collect(random_axis(rng))
 "A random minor- and major-symmetric 4th-order array (from a symmetric 6×6)."
 function _rb_sym4(rng)
     M = randn(rng, 6, 6)
-    return Array(get_array(TensND.from_mandel(M + transpose(M) + 12I)))
+    return Array(components(TensND.from_mandel(M + transpose(M) + 12I)))
 end
 
 "Components in the frame whose vectors are the columns of `R`."
@@ -77,7 +77,7 @@ _rb_canon(A::AbstractArray) = Array(A)
     end
 
     @testset "an exactly TI tensor is recognized about its own axis" begin
-        ti = Array(get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n)))
+        ti = Array(components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n)))
         t = _rb_rotated(ti, R)
         @test istransverselyisotropic(t, n)
         P, d, drel = project(t, :TI, n)
@@ -97,7 +97,7 @@ _rb_canon(A::AbstractArray) = Array(A)
     end
 
     @testset "an isotropic tensor written in a rotated basis" begin
-        iso = Array(get_array(TensISO{3}(3 * 7.0, 2 * 3.0)))
+        iso = Array(components(TensISO{3}(3 * 7.0, 2 * 3.0)))
         t = _rb_rotated(iso, R)
         # The angle search is the path that brings each candidate back from the
         # tensor's frame, the isotropic one included.
@@ -108,7 +108,7 @@ _rb_canon(A::AbstractArray) = Array(A)
     end
 
     @testset "an exactly orthotropic tensor about a random frame" begin
-        o = Array(get_array(TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, F)))
+        o = Array(components(TensOrtho(10.0, 8.0, 12.0, 3.0, 2.5, 1.5, 2.0, 3.0, 3.5, F)))
         t = _rb_rotated(o, R)
         @test isorthotropic(t, F)
         P, _, drel = project(t, :ORTHO, F)
@@ -147,7 +147,7 @@ _rb_canon(A::AbstractArray) = Array(A)
         @test _rb_canon(dotdot(U, tc, V)) ≈ ref
         # A structured operand: its data is a coefficient tuple, not components.
         ti = ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n)
-        T4 = Array(get_array(ti))
+        T4 = Array(components(ti))
         refti = [sum(u[i] * T4[i, j, k, l] * v[l] for i in 1:3, l in 1:3) for j in 1:3, k in 1:3]
         @test _rb_canon(dotdot(U, ti, V)) ≈ refti
     end
@@ -155,7 +155,7 @@ _rb_canon(A::AbstractArray) = Array(A)
     @testset "(α𝕁 + β𝕂) ⊡ B for a non-symmetric B" begin
         α, β = 3.0 + rand(rng), 1.0 + rand(rng)
         A = TensISO{3}(α, β)
-        AA = Array(get_array(A))
+        AA = Array(components(A))
         b = randn(rng, 3, 3)
         ref = [sum(AA[i, j, k, l] * b[k, l] for k in 1:3, l in 1:3) for i in 1:3, j in 1:3]
         refl = [sum(b[i, j] * AA[i, j, k, l] for i in 1:3, j in 1:3) for k in 1:3, l in 1:3]
@@ -178,12 +178,12 @@ end
     F = RotatedBasis(_rb_rotation(rng))
     t = Tens(C)
     # A tensor in the canonical basis is projected on its own stored components,
-    # with no change of basis: the result is the array kernel's on `get_array(t)`
+    # with no change of basis: the result is the array kernel's on `components(t)`
     # (what the wrappers passed before), to the bit.
     for (args, sym) in (((n,), :TI), ((F,), :ORTHO), ((F,), :CUBIC))
         Pt, dt, rt = project(t, sym, args...)
-        Pa, da, ra = project(get_array(t), sym, args...)
-        @test get_data(Pt) == get_data(Pa)
+        Pa, da, ra = project(components(t), sym, args...)
+        @test coefficients(Pt) == coefficients(Pa)
         @test (dt, rt) == (da, ra)
     end
     @test TensND._orthonormal_components(t)[2] === nothing
@@ -204,7 +204,7 @@ end
     @test_throws ArgumentError RotatedBasis([1.0 0.5 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0])
     rng = Random.Xoshiro(RB_SEED + 200)
     Q = _rb_rotation(rng)
-    @test vecbasis(RotatedBasis(Q)) ≈ Q
+    @test basis_vectors(RotatedBasis(Q)) ≈ Q
 end
 
 @testset "mandel_rotation: the Kelvin-Mandel matrix in a rotated basis" begin

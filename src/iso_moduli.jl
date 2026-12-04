@@ -404,7 +404,7 @@ for (reader, kernel) in (
     @eval Base.@constprop :aggressive @inline function $reader(
             t::TensISO{4, dim}; role::Symbol = :stiffness, convention::Symbol = _default_convention(Val(dim))
         ) where {dim}
-        α, β = get_data(t)
+        α, β = coefficients(t)
         return $kernel(_role(role), Val(dim), _material_dim(Val(dim), convention), α, β)
     end
 end

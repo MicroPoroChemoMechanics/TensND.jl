@@ -200,7 +200,7 @@ eigenstructure candidate (`_candidate_ORTHO_frame`, exact for a genuinely
 orthotropic tensor), then the canonical frame.
 """
 function _ortho_starts(A)
-    a = angles(Matrix(vecbasis(_candidate_ORTHO_frame(A), :cov)))
+    a = angles(Matrix(basis_vectors(_candidate_ORTHO_frame(A), :cov)))
     return [SVector(Float64(a.θ), Float64(a.ϕ), Float64(a.ψ)), SVector(0.0, 0.0, 0.0)]
 end
 
@@ -236,9 +236,15 @@ end
 
 # ── The searches ─────────────────────────────────────────────────────────────
 
-function _proj_tens_opt(::Val{:TI}, A::AbstractArray{T, 4}) where {T <: AbstractFloat}
+# The Kelvin–Mandel matrix of the tensor searched and its squared norm. Static,
+# so that the 6×6 products of each evaluation of the objective are too.
+function _search_matrix(A::AbstractArray{T, 4}) where {T}
     C_KM = _KM_of_array(A)
-    sqnorm_C = sum(x -> x^2, C_KM)
+    return SMatrix{6, 6, T}(C_KM), sum(x -> x^2, C_KM)
+end
+
+function _proj_tens_opt(::Val{:TI}, A::AbstractArray{T, 4}) where {T <: AbstractFloat}
+    C_KM, sqnorm_C = _search_matrix(A)
     if sqnorm_C ≈ zero(T)
         z = zero(T)
         return TensTI{4}(z, z, z, z, z, (z, z, one(T))), z, z
@@ -258,8 +264,7 @@ end
 
 function _proj_tens_opt(v::Val{:ORTHO}, A::AbstractArray{T, 4}) where {T <: AbstractFloat}
     size(A, 1) == 2 && return _proj_plane_opt(v, A)        # the plane: in closed form
-    C_KM = _KM_of_array(A)
-    sqnorm_C = sum(x -> x^2, C_KM)
+    C_KM, sqnorm_C = _search_matrix(A)
     if sqnorm_C ≈ zero(T)
         z = zero(T)
         return TensOrtho(z, z, z, z, z, z, z, z, z, CanonicalBasis{3, T}()), z, z
@@ -282,8 +287,7 @@ end
 
 function _proj_tens_opt(v::Val{:CUBIC}, A::AbstractArray{T, 4}) where {T <: AbstractFloat}
     size(A, 1) == 2 && return _proj_plane_opt(v, A)        # the plane: in closed form
-    C_KM = _KM_of_array(A)
-    sqnorm_C = sum(x -> x^2, C_KM)
+    C_KM, sqnorm_C = _search_matrix(A)
     if sqnorm_C ≈ zero(T)
         z = zero(T)
         return TensCubic{3, T}((z, z, z), CanonicalBasis{3, T}()), z, z

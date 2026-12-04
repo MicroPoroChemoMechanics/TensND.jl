@@ -137,8 +137,8 @@ _ref_sotimes(a, b) = (_ref_otimes(a, b) .+ _ref_otimesu(a, b)) ./ 2
             @test collect(p) ≈ _ref_sotimes(collect(x), collect(y))
         end
         S = Tens(collect(s2))
-        @test get_array(S) isa Tensors.SymmetricTensor{2, 3}
-        @test all(collect(get_array(S ⊗ˢ S)) .=== TensND.sotimes(collect(s2), collect(s2)))
+        @test components(S) isa Tensors.SymmetricTensor{2, 3}
+        @test all(collect(components(S ⊗ˢ S)) .=== TensND.sotimes(collect(s2), collect(s2)))
     end
 
     @testset "exact and generic element types" begin
@@ -362,7 +362,7 @@ end
             t2 = Tens(rand(ntuple(_ -> 3, o2)...), ℬ, v2)
 
             p = t1 ⊗ t2
-            @test get_var(p) == (v1..., v2...)
+            @test variance(p) == (v1..., v2...)
             # Basis-independent invariant: the canonical components of the
             # product are the product of the canonical components.
             @test Array(canonical_components(p)) ≈ _ref_placed(
@@ -374,7 +374,7 @@ end
             # same way — a mismatch there would be silent on an orthonormal
             # basis and wrong on any other.
             pu = t1 ⊠ t2
-            @test get_var(pu) == (v1[1:(end - 1)]..., v2[1], v1[end], v2[2:end]...)
+            @test variance(pu) == (v1[1:(end - 1)]..., v2[1], v1[end], v2[2:end]...)
             @test Array(canonical_components(pu)) ≈ _ref_placed(
                 Array(canonical_components(t1)), Array(canonical_components(t2)),
                 _ec_otimesu(o1, o2)...
@@ -404,7 +404,7 @@ end
     # The same on real arrays, and the plain-array route agrees with the
     # tensor one.
     R2 = real(A2)
-    @test Tensors.dcontract(R2, B2) ≈ get_array(Tens(R2)) ⊡ get_array(Tens(B2))
+    @test Tensors.dcontract(R2, B2) ≈ components(Tens(R2)) ⊡ components(Tens(B2))
     @test Tensors.dcontract(R2, B2) ≈ Tens(R2) ⊡ Tens(B2)
     # A symbol of unknown reality is not conjugated either.
     @syms a b
@@ -424,7 +424,7 @@ end
         @test norm(Tens(a, ℬ)) ≈ ref
         @test norm(Tens(a)) isa Float64
     end
-    @test norm(TensISO{3}(1.0 + 2im, 3.0 - 1im)) ≈ sqrt(sum(abs2, Array(get_array(TensISO{3}(1.0 + 2im, 3.0 - 1im)))))
+    @test norm(TensISO{3}(1.0 + 2im, 3.0 - 1im)) ≈ sqrt(sum(abs2, Array(components(TensISO{3}(1.0 + 2im, 3.0 - 1im)))))
     @test conj(Tens(ComplexF64[1 + 2im 0 0; 0 1 0; 0 0 1im]))[1, 1] == 1 - 2im
     # sqnorm: the square, without the root, smooth at zero.
     @test sqnorm(Tens(randn(rng, ComplexF64, 3, 3))) isa Float64
@@ -446,26 +446,26 @@ end
         t = a ⊗ˢ N ⊗ˢ a
         # The same bits as the general method on plain arrays, and the same
         # tensor as the half sum of the two symmetrized box products.
-        ref = TensND.sotimes(TensND.sotimes(Array(get_array(a)), Array(get_array(N))), Array(get_array(a)))
-        @test Array(get_array(t)) == ref
-        @test get_array(t) ≈ get_array(((a ⊗ a) ⊠ˢ N + N ⊠ˢ (a ⊗ a)) / 2)
-        @test get_array(a ⊗ˢ N) isa TensND.SymmetricFirstPair
-        @test get_array(t) isa Tensors.SymmetricTensor{4, 3}
+        ref = TensND.sotimes(TensND.sotimes(Array(components(a)), Array(components(N))), Array(components(a)))
+        @test Array(components(t)) == ref
+        @test components(t) ≈ components(((a ⊗ a) ⊠ˢ N + N ⊠ˢ (a ⊗ a)) / 2)
+        @test components(a ⊗ˢ N) isa TensND.SymmetricFirstPair
+        @test components(t) isa Tensors.SymmetricTensor{4, 3}
     end
     # 2-D, and a non-symmetric second-order tensor: the two symmetrizations,
     # of (i, j) and of (k, l), give the minor symmetries whatever `B` is.
     a2, B = Tens(randn(rng, 2)), Tens(randn(rng, 2, 2))
-    @test Array(get_array(a2 ⊗ˢ B ⊗ˢ a2)) ==
-        TensND.sotimes(TensND.sotimes(Array(get_array(a2)), Array(get_array(B))), Array(get_array(a2)))
-    @test get_array(a2 ⊗ˢ B ⊗ˢ a2) isa Tensors.SymmetricTensor{4, 2}
+    @test Array(components(a2 ⊗ˢ B ⊗ˢ a2)) ==
+        TensND.sotimes(TensND.sotimes(Array(components(a2)), Array(components(B))), Array(components(a2)))
+    @test components(a2 ⊗ˢ B ⊗ˢ a2) isa Tensors.SymmetricTensor{4, 2}
     # Symbolic, exactly.
     y = Tens([symbols("y$i", real = true) for i in 1:3])
     m = [symbols("n$(min(i, j))$(max(i, j))", real = true) for i in 1:3, j in 1:3]
     Ns = Tens(m)
-    d = get_array(y ⊗ˢ Ns ⊗ˢ y) - get_array(((y ⊗ y) ⊠ˢ Ns + Ns ⊠ˢ (y ⊗ y)) / 2)
+    d = components(y ⊗ˢ Ns ⊗ˢ y) - components(((y ⊗ y) ⊠ˢ Ns + Ns ⊠ˢ (y ⊗ y)) / 2)
     @test all(iszero ∘ simplify, d)
     # Duals.
-    f(x) = get_array(Tens([x, 1.0, 0.5]) ⊗ˢ Tens([2.0 1.0 0.0; 1.0 3.0 0.0; 0.0 0.0 1.0]) ⊗ˢ Tens([x, 1.0, 0.5]))[1, 1, 1, 1]
+    f(x) = components(Tens([x, 1.0, 0.5]) ⊗ˢ Tens([2.0 1.0 0.0; 1.0 3.0 0.0; 0.0 0.0 1.0]) ⊗ˢ Tens([x, 1.0, 0.5]))[1, 1, 1, 1]
     @test ForwardDiff.derivative(f, 0.7) ≈ 2 * 2.0 * 0.7    # (2x²)′ = 4x, N₁₁ = 2
 end
 
@@ -490,28 +490,28 @@ end
             C = Tens(sym ? Array(Tensors.minorsymmetric(Tensor{4, dim}(M))) : M)
             y = Tens(randn(rng, dim))
             K = y ⋅ C ⋅ y
-            ref = gen(get_array(y), get_array(C), get_array(y))
+            ref = gen(components(y), components(C), components(y))
             # The sums run in index order where the general method calls BLAS: to an ulp.
-            @test maximum(abs, Array(get_array(K)) - ref) <= 4 * eps(maximum(abs, ref))
-            @test get_array(y ⋅ C) isa TensND.SArray
+            @test maximum(abs, Array(components(K)) - ref) <= 4 * eps(maximum(abs, ref))
+            @test components(y ⋅ C) isa TensND.SArray
         end
     end
     # Symbolic, exactly, and through derivatives.
     y = Tens([symbols("y$i", real = true) for i in 1:3])
     Cs = iso_stiffness(symbols("k", positive = true), symbols("μ", positive = true))
-    Cg = Tens(Tensors.SymmetricTensor{4, 3}(get_array(Cs)))
-    @test all(iszero ∘ simplify, get_array(y ⋅ Cg ⋅ y) - gen(get_array(y), get_array(Cg), get_array(y)))
-    f(x) = get_array(Tens([x, 0.0, 0.0]) ⋅ Tens(Tensors.SymmetricTensor{4, 3}(get_array(iso_stiffness(5.0, 2.0)))) ⋅ Tens([x, 0.0, 0.0]))[1, 1]
+    Cg = Tens(Tensors.SymmetricTensor{4, 3}(components(Cs)))
+    @test all(iszero ∘ simplify, components(y ⋅ Cg ⋅ y) - gen(components(y), components(Cg), components(y)))
+    f(x) = components(Tens([x, 0.0, 0.0]) ⋅ Tens(Tensors.SymmetricTensor{4, 3}(components(iso_stiffness(5.0, 2.0)))) ⋅ Tens([x, 0.0, 0.0]))[1, 1]
     @test ForwardDiff.derivative(f, 0.7) ≈ 2 * 0.7 * (5.0 + 4 * 2.0 / 3)    # (k + 4μ/3) x²
 end
 
 @testsection "a ⊗ˢ N carries its symmetry in its type" begin
     a = Tens([1.0, 2.0, 3.0])
     N = Tens([2.0 1.0 0.5; 1.0 3.0 0.0; 0.5 0.0 1.0])
-    t = get_array(a ⊗ˢ N)
+    t = components(a ⊗ˢ N)
     @test t isa TensND.SymmetricFirstPair{3, Float64} && size(t) == (3, 3, 3)
     @test all(t[i, j, k] == t[j, i, k] for i in 1:3, j in 1:3, k in 1:3)
-    @test Array(t) == TensND.sotimes(Array(get_array(a)), Array(get_array(N)))
+    @test Array(t) == TensND.sotimes(Array(components(a)), Array(components(N)))
 end
 
 @testsection "minorsymmetric on tensors" begin
@@ -528,24 +528,24 @@ end
     M = randn(rng, 3, 3, 3, 3)
     t = Tens(M, RotatedBasis(0.3, 0.2, 0.1))
     s = Tensors.minorsymmetric(t)
-    @test get_basis(s) == get_basis(t) && get_array(s) isa Tensors.SymmetricTensor{4, 3}
-    @test Array(get_array(s)) ≈ avg(M)
+    @test basis(s) == basis(t) && components(s) isa Tensors.SymmetricTensor{4, 3}
+    @test Array(components(s)) ≈ avg(M)
     @test Tensors.minorsymmetric(s) == s
     # The half sum of the two box products, for a symmetric N.
     a = Tens(randn(rng, 3)); B = randn(rng, 3, 3); N = Tens(B + transpose(B))
-    @test get_array(Tensors.minorsymmetric((a ⊗ a) ⊠ˢ N)) ≈ get_array(((a ⊗ a) ⊠ˢ N + N ⊠ˢ (a ⊗ a)) / 2)
+    @test components(Tensors.minorsymmetric((a ⊗ a) ⊠ˢ N)) ≈ components(((a ⊗ a) ⊠ˢ N + N ⊠ˢ (a ⊗ a)) / 2)
     # In a basis that is not orthonormal, the transposed indices share a variance.
     ℬ = Basis([1.0 0.2 0.0; 0.0 1.0 0.3; 0.1 0.0 1.0])
     u = Tens(M, ℬ)
     su = Tensors.minorsymmetric(u)
-    @test get_var(su) == (:cont, :cont, :cont, :cont)
+    @test variance(su) == (:cont, :cont, :cont, :cont)
     @test Array(components(su, CanonicalBasis{3, Float64}())) ≈ avg(Array(components(u, CanonicalBasis{3, Float64}())))
     # Beyond dimension 3, a plain array.
     P = randn(rng, 4, 4, 4, 4)
-    @test Array(get_array(Tensors.minorsymmetric(Tens(P)))) ≈ avg(P)
+    @test Array(components(Tensors.minorsymmetric(Tens(P)))) ≈ avg(P)
     # Symbolic, exactly.
     S = [symbols("c$i$j$k$l", real = true) for i in 1:2, j in 1:2, k in 1:2, l in 1:2]
-    @test all(iszero ∘ simplify, Array(get_array(Tensors.minorsymmetric(Tens(S)))) - avg(S))
+    @test all(iszero ∘ simplify, Array(components(Tensors.minorsymmetric(Tens(S)))) - avg(S))
 end
 
 @testsection "Tensors built from a value whose storage is decided at run time" begin
@@ -558,8 +558,8 @@ end
                 Tens(data), Tens(data, RotatedBasis(0.1, 0.2, 0.3)), Tens(data, Basis([1.0 0.2 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0])),
                 Tens(data, Basis([2.0 0.0 0.0; 0.0 1.0 0.0; 0.0 0.0 3.0])),
             )
-            @test get_array(t) isa (data == F ? Tensor{2, 3} : Tensors.SymmetricTensor{2, 3})
-            @test Array(get_array(t)) == Array(data)
+            @test components(t) isa (data == F ? Tensor{2, 3} : Tensors.SymmetricTensor{2, 3})
+            @test Array(components(t)) == Array(data)
         end
     end
     # No allocation once compiled.
@@ -573,7 +573,7 @@ end
     rng = Xoshiro(20261202)
     rot() = (Q = Matrix(qr(randn(rng, 3, 3)).Q); det(Q) < 0 && (Q[:, 1] .*= -1); RotatedBasis(Q))
     ℬg = Basis([1.0 0.3 0.1; 0.0 1.2 0.2; 0.1 0.0 0.9])          # neither orthogonal nor normed
-    L = RotatedBasis(vecbasis(rot(), :cov) * Diagonal([1.0, 1.0, -1.0]))   # left-handed
+    L = RotatedBasis(basis_vectors(rot(), :cov) * Diagonal([1.0, 1.0, -1.0]))   # left-handed
     B = randn(rng, 3, 3) + im * randn(rng, 3, 3)
     for t in (Tens(B), express(Tens(B), rot()), express(Tens(B), ℬg, (:cov, :cont)))
         @test conj(t) isa AbstractTens{2, 3}
@@ -601,5 +601,5 @@ end
     θ = TensND.Symbolics.@variables(θ)[1]
     ℬs = RotatedBasis([cos(θ) -sin(θ) 0; sin(θ) cos(θ) 0; 0 0 1])
     cs = Tens(Vec{3}((1, 0, 0)), ℬs) × Tens(Vec{3}((0, 1, 0)), ℬs)
-    @test all(isequal.(TensND.Symbolics.simplify.(get_array(cs)), [0, 0, 1]))
+    @test all(isequal.(TensND.Symbolics.simplify.(components(cs)), [0, 0, 1]))
 end

@@ -100,7 +100,7 @@ interface_waves(ℂ::TensISO{4, 3}, ρ, ν, sₜ) =
     _iso_interface_waves(Val(is_hard_numeric(promote_type(eltype(ℂ), typeof(ρ), map(typeof, _extract_vec(ν))..., map(typeof, _extract_vec(sₜ))...))), ℂ, ρ, ν, sₜ)
 _iso_interface_waves(::Val{true}, ℂ, ρ, ν, sₜ) = invoke(interface_waves, Tuple{AbstractTens{4, 3}, Any, Any, Any}, ℂ, ρ, ν, sₜ)
 function _iso_interface_waves(::Val{false}, ℂ, ρ, ν, sₜ)
-    α, β = get_data(ℂ)                              # 3k and 2μ
+    α, β = coefficients(ℂ)                              # 3k and 2μ
     M, μ = (α + 2 * β) / 3, β / 2                   # λ + 2μ and μ
     # The waves carry complex numbers, which need a real element type: the
     # symbols of Symbolics are, those of SymPy are not.

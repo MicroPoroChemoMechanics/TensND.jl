@@ -3,7 +3,7 @@
 
 @testsection "frame_from_axis" begin
     rng = Xoshiro(20261024)
-    frame(ℬ) = Matrix(vecbasis(ℬ))
+    frame(ℬ) = Matrix(basis_vectors(ℬ))
     for _ in 1:5
         n = randn(rng, 3)
         a = randn(rng, 3)
@@ -46,7 +46,7 @@ end
 # reversing one vector after an odd permutation.
 @testsection "permute_basis" begin
     rng = Xoshiro(20261023)
-    cols(ℬ) = Matrix(vecbasis(ℬ))
+    cols(ℬ) = Matrix(basis_vectors(ℬ))
     perms = ((1, 2, 3), (2, 3, 1), (3, 1, 2), (2, 1, 3), (1, 3, 2), (3, 2, 1))
     for _ in 1:3
         Q = Matrix(qr(randn(rng, 3, 3)).Q)
@@ -69,7 +69,7 @@ end
     @test_throws ArgumentError permute_basis(RotatedBasis(0.3, 0.2, 0.1), (1, 1, 3))
     @test_throws ArgumentError permute_basis(RotatedBasis(0.3, 0.2, 0.1), (2, 1, 3); negate = 4)
     # Any orthonormal basis, whatever its type; any other is refused.
-    Rg = Matrix(vecbasis(RotatedBasis(0.3, 0.2, 0.1)))
+    Rg = Matrix(basis_vectors(RotatedBasis(0.3, 0.2, 0.1)))
     @test cols(permute_basis(Basis(Rg), (3, 1, 2))) == Rg[:, [3, 1, 2]]
     @test_throws ArgumentError permute_basis(Basis([1.0 0.5 0; 0 1 0; 0 0 1]), (2, 1, 3))
     # The dimension comes from the type of the basis, so the result infers: a
@@ -86,7 +86,7 @@ end
         TensND._with_eltype(BigFloat, RotatedBasis(0.3, 0.2, 0.1))
     )
     @test Rb isa RotatedBasis{3, BigFloat}
-    @test Matrix(vecbasis(Rb)) == BigFloat.(Rg)
+    @test Matrix(basis_vectors(Rb)) == BigFloat.(Rg)
     # A dual frame: the derivative of the permuted basis is the permuted
     # derivative.
     D(f) = ForwardDiff.derivative(f, 0.7)
@@ -102,7 +102,7 @@ end
 end
 
 @testsection "euler_basis and the element type of a canonical frame" begin
-    cols(ℬ) = Matrix(vecbasis(ℬ))
+    cols(ℬ) = Matrix(basis_vectors(ℬ))
     @test euler_basis(()) isa CanonicalBasis{3, Float64}
     @test euler_basis((0, 0, 0)) isa CanonicalBasis{3, Float64}
     @test cols(euler_basis((π / 2,))) ≈ cols(RotatedBasis(π / 2, 0.0, 0.0))
@@ -124,4 +124,16 @@ end
     @test frame_from_axis((0.0, 0.0, 2.0)) isa CanonicalBasis
     @test frame_from_axis((0.0, 0.0, 2.0); T = typeof(θ)) isa CanonicalBasis{3, typeof(θ)}
     @test frame_from_axis((0.0, 1.0, 1.0); T = typeof(θ)) isa RotatedBasis
+end
+
+import Symbolics
+
+@testset "canonical basis of a symbolic real type" begin
+    # `Symbolics.Num <: Real`: it is its exact 0 and 1 that the canonical basis
+    # carries, as for any symbolic type.
+    Symbolics.@variables ϑ
+    @test canonical_eltype(typeof(ϑ)) === typeof(ϑ)
+    @test euler_basis((0 * ϑ, 0 * ϑ, 0 * ϑ)) isa CanonicalBasis{3, typeof(ϑ)}
+    @test canonical_eltype(Rational{Int}) === Float64 && canonical_eltype(BigFloat) === Float64
+    @test canonical_eltype(typeof(ForwardDiff.Dual(1.0, 1.0))) === Float64
 end

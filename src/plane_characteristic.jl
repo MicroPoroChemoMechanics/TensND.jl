@@ -92,7 +92,7 @@ numbers), and must be major-symmetric. See [`characteristic_roots`](@ref).
 characteristic_pair(ℂ::TensISO{4, 2}) = (complex(zero(eltype(ℂ)), 2 * one(eltype(ℂ))), complex(-one(eltype(ℂ))))
 function characteristic_pair(ℂ::Union{TensOrtho{4, 2, <:Any, 4}, TensCubic{2}})
     M = mandel_material(inv(ℂ))
-    e = vecbasis(frame(ℂ))
+    e = basis_vectors(frame(ℂ))
     return _turned_pair(_material_pair(M[1, 1], M[2, 2], M[1, 2], 2 * M[3, 3])..., e[1, 1], e[2, 1])
 end
 characteristic_pair(ℂ::AbstractTens{4, 2}) = _characteristic_pair(Val(is_hard_numeric(eltype(ℂ))), ℂ)

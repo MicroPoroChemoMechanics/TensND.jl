@@ -220,7 +220,7 @@ differential operators act
 
 ```@example charts
 Sph = coorsys_spherical()
-θ, ϕ, r = get_coords(Sph)
+θ, ϕ, r = coordinates(Sph)
 @syms kₜ::positive kᵣ::positive s::real
 𝐊 = tensor_at(radial_ti(SphericalChart(), kₜ, kᵣ), Sph)
 T = r^s * cos(θ)

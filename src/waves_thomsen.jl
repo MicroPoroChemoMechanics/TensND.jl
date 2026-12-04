@@ -11,7 +11,7 @@
 #       δ = [(C₁₃ + C₄₄)² − (C₃₃ − C₄₄)²] / [2C₃₃(C₃₃ − C₄₄)] ,
 #
 #  exact definitions, whatever the strength of the anisotropy. They are a
-#  `form` of `ti_constants` / `ti_from_constants` (`tens_anisotropic.jl`),
+#  `form` of `ti_constants` / `ti_from_constants` (`tens_ti.jl`),
 #  with the density as a keyword.
 #
 #  To first order in (ε, δ, γ) the exact velocities of `wave_modes`

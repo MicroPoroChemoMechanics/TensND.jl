@@ -5,7 +5,7 @@
 # Rule: a binary operation on two structured tensors returns the             #
 # highest-symmetry type compatible with both operands' references            #
 # (axis / material frame).  When references are incompatible the operation   #
-# falls back to the generic `Tens` route via `get_array`.                     #
+# falls back to the generic `Tens` route via `components`.                     #
 #                                                                            #
 # Symmetry lattice at 4th order (major-symmetric):                           #
 #                                                                            #
@@ -53,14 +53,14 @@ julia> O = iso_to_ortho(I4, CanonicalBasis{3,Float64}());
 julia> O isa TensOrtho{4, 3, Float64, 9}
 true
 
-julia> get_data(O)[1], get_data(O)[4], get_data(O)[7]
+julia> coefficients(O)[1], coefficients(O)[4], coefficients(O)[7]
 (2.6666666666666665, -0.3333333333333333, 1.5)
 ```
 
 See also [`walpole_to_ortho`](@ref), [`iso_to_ti`](@ref).
 """
 function iso_to_ortho(A::TensISO{4, 3, T}, frame::OrthonormalBasis{3}) where {T}
-    α, β = get_data(A)
+    α, β = coefficients(A)
     C_diag = (α + 2β) / 3          # C₁₁ = C₂₂ = C₃₃
     C_off = (α - β) / 3            # C₁₂ = C₁₃ = C₂₃
     C_sh = β / 2                   # C₄₄ = C₅₅ = C₆₆
@@ -95,7 +95,7 @@ julia> TensND._axis_on_frame_index((1.0, 1.0, 0.0) ./ √2, CanonicalBasis{3,Flo
 """
 function _axis_on_frame_index(n, frame::OrthonormalBasis{3}; atol = 1.0e-10)
     nv = _extract_vec(n)
-    E = vecbasis(frame, :cov)
+    E = basis_vectors(frame, :cov)
     for k in 1:3
         dot_val = nv[1] * E[1, k] + nv[2] * E[2, k] + nv[3] * E[3, k]
         if abs(abs(dot_val) - one(dot_val)) < atol
@@ -239,7 +239,7 @@ julia> cubic_anisotropy(C)          # isotropic, so exactly zero
 ```
 """
 function iso_to_cubic(A::TensISO{4, dim, T}, frame::OrthonormalBasis{dim}) where {dim, T}
-    α, β = get_data(A)
+    α, β = coefficients(A)
     return TensCubic{dim, T}((α, β, β), frame)
 end
 
@@ -295,11 +295,11 @@ end
 
 for (order, dim, N) in _ORTHO_SHAPES
     @eval @inline _same_frame_binary(op::F, A::TensOrtho{$order, $dim, <:Any, $N}, B::TensOrtho{$order, $dim, <:Any, $N}) where {F} =
-        _rebuild(A, map(op, get_data(A), get_data(B)))
+        _rebuild(A, map(op, coefficients(A), coefficients(B)))
 end
 @inline _same_frame_binary(op::F, A::TensOrtho{4, dim}, B::TensOrtho{4, dim}) where {F, dim} =
     _same_frame_binary(op, _ortho_general(A), _ortho_general(B))
-@inline _same_frame_binary(op::F, A::TensCubic{dim}, B::TensCubic{dim}) where {F, dim} = _rebuild(A, map(op, get_data(A), get_data(B)))
+@inline _same_frame_binary(op::F, A::TensCubic{dim}, B::TensCubic{dim}) where {F, dim} = _rebuild(A, map(op, coefficients(A), coefficients(B)))
 
 # ── The generic route between structured fourth-order tensors ──────────────
 # When two structured tensors share no class, their sum is the general tensor of
@@ -411,13 +411,13 @@ end
 
 for OP in (:+, :-)
     @eval function Base.$OP(A::TensISO{2, 3}, B::TensTI{2, <:Any, 2})
-        λ = get_data(A)[1]
-        a, b = get_data(B)
+        λ = coefficients(A)[1]
+        a, b = coefficients(B)
         return TensTI{2}($OP(λ, a), $OP(λ, b), axis(B))
     end
     @eval function Base.$OP(A::TensTI{2, <:Any, 2}, B::TensISO{2, 3})
-        a, b = get_data(A)
-        λ = get_data(B)[1]
+        a, b = coefficients(A)
+        λ = coefficients(B)[1]
         return TensTI{2}($OP(a, λ), $OP(b, λ), axis(A))
     end
 end
@@ -445,8 +445,8 @@ end
 #   new_b = (α − β)·(2a + b)/3 + β·b
 
 function Tensors.dcontract(A::TensISO{4, 3}, B::TensTI{2, <:Any, 2})
-    α, β = get_data(A)
-    a, b = get_data(B)
+    α, β = coefficients(A)
+    a, b = coefficients(B)
     sph = (α - β) * (2a + b) / 3
     return TensTI{2}(sph + β * a, sph + β * b, axis(B))
 end
@@ -467,12 +467,12 @@ end
 # array path and came back as an unstructured `Tens`.
 
 function Tensors.dcontract(A::TensISO{2, 3}, B::TensTI{4})
-    λ = get_data(A)[1]
+    λ = coefficients(A)[1]
     return Tensors.dcontract(TensTI{2}(λ, λ, axis(B)), B)
 end
 
 function Tensors.dcontract(A::TensTI{4}, B::TensISO{2, 3})
-    λ = get_data(B)[1]
+    λ = coefficients(B)[1]
     return Tensors.dcontract(A, TensTI{2}(λ, λ, axis(A)))
 end
 
@@ -483,7 +483,7 @@ function Tensors.dcontract(A::TensTI{4}, B::TensTI{2, <:Any, 2})
         return Tensors.dcontract(generic_tens(A), generic_tens(B))
     T = promote_type(eltype(A), eltype(B))
     ℓ₁, ℓ₂, ℓ₃, ℓ₄, _, _ = walpole_coeffs(A)
-    a, b = get_data(B)
+    a, b = coefficients(B)
     sq2 = sqrt(T(2))
     new_a = ℓ₂ * a + ℓ₄ * b / sq2
     new_b = ℓ₁ * b + sq2 * ℓ₃ * a
@@ -495,7 +495,7 @@ function Tensors.dcontract(A::TensTI{2, <:Any, 2}, B::TensTI{4})
         return Tensors.dcontract(generic_tens(A), generic_tens(B))
     T = promote_type(eltype(A), eltype(B))
     ℓ₁, ℓ₂, ℓ₃, ℓ₄, _, _ = walpole_coeffs(B)
-    a, b = get_data(A)
+    a, b = coefficients(A)
     sq2 = sqrt(T(2))
     # For `t ⊡ W`, the contraction is on the FIRST pair of W, swapping the
     # roles of ℓ₃ (W₃) and ℓ₄ (W₄) in the axial/transverse mix.
@@ -518,8 +518,8 @@ end
 function LinearAlgebra.dot(A::TensTI{2, <:Any, 2}, B::TensTI{2, <:Any, 2})
     axis(A) == axis(B) ||
         return LinearAlgebra.dot(generic_tens(A), generic_tens(B))
-    a₁, b₁ = get_data(A)
-    a₂, b₂ = get_data(B)
+    a₁, b₁ = coefficients(A)
+    a₂, b₂ = coefficients(B)
     return TensTI{2}(a₁ * a₂, b₁ * b₂, axis(A))
 end
 
@@ -540,21 +540,21 @@ end
 # A TensND vector is an `AbstractVector` too: its canonical components, and a
 # tensor back, as the generic contraction gives.
 LinearAlgebra.dot(A::TensTI{2}, v::AbstractTens{1, 3}) = Tens(A ⋅ Vec{3}(Tuple(canonical_components(v))))
-_ti2_abc(A::TensTI{2, T, 2}) where {T} = (get_data(A)..., zero(T))
-_ti2_abc(A::TensTI{2, T, 3}) where {T} = get_data(A)
+_ti2_abc(A::TensTI{2, T, 2}) where {T} = (coefficients(A)..., zero(T))
+_ti2_abc(A::TensTI{2, T, 3}) where {T} = coefficients(A)
 
 # ── TensTI{2} · TensISO{2,3} ────────────────────────────────────────────────
 # TensISO{2,3}(λ) ≡ λ·𝟏, so A·B = λ·A (TI output preserved).
 
 function LinearAlgebra.dot(A::TensTI{2, <:Any, 2}, B::TensISO{2, 3})
-    a, b = get_data(A)
-    λ = get_data(B)[1]
+    a, b = coefficients(A)
+    λ = coefficients(B)[1]
     return TensTI{2}(a * λ, b * λ, axis(A))
 end
 
 function LinearAlgebra.dot(A::TensISO{2, 3}, B::TensTI{2, <:Any, 2})
-    λ = get_data(A)[1]
-    a, b = get_data(B)
+    λ = coefficients(A)[1]
+    a, b = coefficients(B)
     return TensTI{2}(λ * a, λ * b, axis(B))
 end
 
@@ -621,7 +621,7 @@ end
 promotion.
 """
 function iso_to_ortho(A::TensISO{2, 3}, frame::OrthonormalBasis{3})
-    λ = get_data(A)[1]
+    λ = coefficients(A)[1]
     return TensOrtho{2}(λ, λ, λ, frame)
 end
 
@@ -632,7 +632,7 @@ end
 `a` on the two others.
 """
 function walpole_to_ortho(A::TensTI{2, T, 2}, frame::OrthonormalBasis{3}, axis_idx::Int) where {T}
-    a, b = get_data(A)
+    a, b = coefficients(A)
     1 ≤ axis_idx ≤ 3 || error("axis_idx must be 1, 2 or 3; got $axis_idx")
     return TensOrtho{2}(ntuple(m -> m == axis_idx ? b : a, Val(3))..., frame)
 end
@@ -663,7 +663,7 @@ end
 """
 function LinearAlgebra.dot(A::TensOrtho{2, dim}, B::TensOrtho{2, dim}) where {dim}
     frame(A) == frame(B) || return dot(generic_tens(A), generic_tens(B))
-    return _rebuild(A, map(*, get_data(A), get_data(B)))
+    return _rebuild(A, map(*, coefficients(A), coefficients(B)))
 end
 function LinearAlgebra.dot(A::TensTI{2, <:Any, 2}, B::TensOrtho{2, 3})
     k = _axis_on_frame_index(axis(A), frame(B))
@@ -675,8 +675,8 @@ function LinearAlgebra.dot(A::TensOrtho{2, 3}, B::TensTI{2, <:Any, 2})
     k == 0 && return dot(generic_tens(A), generic_tens(B))
     return dot(A, walpole_to_ortho(B, frame(A), k))
 end
-LinearAlgebra.dot(A::TensOrtho{2, dim}, B::TensISO{2, dim}) where {dim} = _rebuild(A, get_data(A) .* get_data(B)[1])
-LinearAlgebra.dot(A::TensISO{2, dim}, B::TensOrtho{2, dim}) where {dim} = _rebuild(B, get_data(A)[1] .* get_data(B))
+LinearAlgebra.dot(A::TensOrtho{2, dim}, B::TensISO{2, dim}) where {dim} = _rebuild(A, coefficients(A) .* coefficients(B)[1])
+LinearAlgebra.dot(A::TensISO{2, dim}, B::TensOrtho{2, dim}) where {dim} = _rebuild(B, coefficients(A)[1] .* coefficients(B))
 
 """
     dot(A::TensOrtho{2, 3}, v) → Vec{3}
@@ -686,8 +686,8 @@ LinearAlgebra.dot(A::TensISO{2, dim}, B::TensOrtho{2, dim}) where {dim} = _rebui
 function LinearAlgebra.dot(A::TensOrtho{2, dim}, v::AbstractVector) where {dim}
     length(v) == dim ||
         throw(DimensionMismatch("a vector of $dim components is contracted with a TensOrtho{2, $dim}; got $(length(v))"))
-    E = SMatrix{dim, dim}(vecbasis(frame(A), :cov))
-    return Vec{dim}(Tuple(E * (SVector(get_data(A)) .* (transpose(E) * SVector{dim}(ntuple(i -> v[i], Val(dim)))))))
+    E = SMatrix{dim, dim}(basis_vectors(frame(A), :cov))
+    return Vec{dim}(Tuple(E * (SVector(coefficients(A)) .* (transpose(E) * SVector{dim}(ntuple(i -> v[i], Val(dim)))))))
 end
 LinearAlgebra.dot(A::TensOrtho{2, dim}, v::AbstractTens{1, dim}) where {dim} = Tens(A ⋅ Vec{dim}(Tuple(canonical_components(v))))
 
@@ -699,11 +699,11 @@ LinearAlgebra.dot(A::TensOrtho{2, dim}, v::AbstractTens{1, dim}) where {dim} = T
 
 function Tensors.dcontract(A::TensOrtho{4, dim}, B::TensOrtho{2, dim}) where {dim}
     frame(A) == frame(B) || return Tensors.dcontract(generic_tens(A), generic_tens(B))
-    return _rebuild(B, Tuple(_ortho_normal_block(A) * SVector(get_data(B))))
+    return _rebuild(B, Tuple(_ortho_normal_block(A) * SVector(coefficients(B))))
 end
 function Tensors.dcontract(A::TensOrtho{2, dim}, B::TensOrtho{4, dim}) where {dim}
     frame(A) == frame(B) || return Tensors.dcontract(generic_tens(A), generic_tens(B))
-    return _rebuild(A, Tuple(transpose(_ortho_normal_block(B)) * SVector(get_data(A))))
+    return _rebuild(A, Tuple(transpose(_ortho_normal_block(B)) * SVector(coefficients(A))))
 end
 @inline Tensors.dcontract(A::TensISO{4, dim}, B::TensOrtho{2, dim}) where {dim} = Tensors.dcontract(iso_to_ortho(A, frame(B)), B)
 @inline Tensors.dcontract(A::TensOrtho{2, dim}, B::TensISO{4, dim}) where {dim} = Tensors.dcontract(A, iso_to_ortho(B, frame(A)))
@@ -736,14 +736,14 @@ _no_shear(z, ::Val{2}) = (z,)
 # (twelve), as `TensTI{2} ⊗ TensTI{2}` gives N=5 and N=6.
 
 function Tensors.otimes(A::TensOrtho{2, dim}) where {dim}
-    a = SVector(get_data(A))
+    a = SVector(coefficients(A))
     z = zero(eltype(a))
     O = _ortho_from_blocks(a * transpose(a), _no_shear(z, Val(dim)), frame(A))
     return Tensors.majorsymmetric(O)
 end
 function Tensors.otimes(A::TensOrtho{2, dim}, B::TensOrtho{2, dim}) where {dim}
     frame(A) == frame(B) || return Tensors.otimes(generic_tens(A), generic_tens(B))
-    a, b = SVector(get_data(A)), SVector(get_data(B))
+    a, b = SVector(coefficients(A)), SVector(coefficients(B))
     z = zero(promote_type(eltype(a), eltype(b)))
     return _ortho_from_blocks(a * transpose(b), _no_shear(z, Val(dim)), frame(A))
 end

@@ -85,19 +85,19 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
         @test G isa TensOrtho{4, 2, Float64, 5, RB}
         @test Q isa TensCubic{2, Float64, RB}
         @test a isa TensOrtho{2, 2, Float64, 2, RB}
-        @test get_data(O) == (10.0, 6.0, 3.0, 2.0)
-        @test get_data(G) == (10.0, 6.0, 3.0, 2.0, 2.5)
-        @test get_data(a) == (2.0, 5.0)
+        @test coefficients(O) == (10.0, 6.0, 3.0, 2.0)
+        @test coefficients(G) == (10.0, 6.0, 3.0, 2.0, 2.5)
+        @test coefficients(a) == (2.0, 5.0)
         # α = C₁₁ + C₁₂, β = C₁₁ − C₁₂, γ = 2C₄₄.
-        @test get_data(Q) == (14.0, 6.0, 4.0)
+        @test coefficients(Q) == (14.0, 6.0, 4.0)
         @test cubic_constants(Q) == (10.0, 4.0, 2.0)
-        @test get_data(TensCubic(14.0, 6.0, 4.0, ℬ)) == get_data(Q)
+        @test coefficients(TensCubic(14.0, 6.0, 4.0, ℬ)) == coefficients(Q)
         for t in (O, G, Q)
             @test frame(t) === ℬ
             @test size(t) == (2, 2, 2, 2) && length(t) == 16
-            @test get_dim(t) == 2 && eltype(t) === Float64
+            @test dimension(t) == 2 && eltype(t) === Float64
         end
-        @test size(a) == (2, 2) && length(a) == 4 && get_dim(a) == 2 && frame(a) === ℬ
+        @test size(a) == (2, 2) && length(a) == 4 && dimension(a) == 2 && frame(a) === ℬ
         # Mixed argument types promote.
         @test TensOrtho(10, 6.0, 3, 2, ℬc) isa TensOrtho{4, 2, Float64, 4}
         @test TensOrtho(10, 6, 3, 2, 1.5, ℬc) isa TensOrtho{4, 2, Float64, 5}
@@ -105,10 +105,10 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
         @test cubic_from_constants(10, 4, 2, ℬc) isa TensCubic{2, Float64}
         # From the Kelvin-Mandel matrix in the material frame.
         MO, MG, MQ = plc_ortho_km(10.0, 6.0, 3.0, 2.0), plc_ortho_km(10.0, 6.0, 3.0, 2.0, 2.5), plc_square_km(10.0, 4.0, 2.0)
-        @test get_data(TensOrtho(MO, ℬ)) == get_data(O)
-        @test get_data(TensOrtho(MO, ℬ, Val(4))) == get_data(O)
-        @test get_data(TensOrtho(MG, ℬ, Val(5))) == get_data(G)
-        @test get_data(TensCubic(MQ, ℬ)) == get_data(Q)
+        @test coefficients(TensOrtho(MO, ℬ)) == coefficients(O)
+        @test coefficients(TensOrtho(MO, ℬ, Val(4))) == coefficients(O)
+        @test coefficients(TensOrtho(MG, ℬ, Val(5))) == coefficients(G)
+        @test coefficients(TensCubic(MQ, ℬ)) == coefficients(Q)
         # Refusals: a wrong number of coefficients, four constants on a frame of space.
         @test_throws ArgumentError TensOrtho{4, 2, Float64}((1.0, 2.0, 3.0), ℬc)
         @test_throws MethodError TensOrtho(1.0, 2.0, 3.0, 4.0, CanonicalBasis{3, Float64}())
@@ -128,7 +128,7 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
             R′ = plc_rot(θ′)
             for (t, M) in cases
                 A = plc_array(M, R)
-                At = Array(get_array(t))
+                At = Array(components(t))
                 @test At ≈ A
                 @test all(t[i, j, k, l] ≈ A[i, j, k, l] for i in 1:2, j in 1:2, k in 1:2, l in 1:2)
                 @test canonical_components(t) ≈ A
@@ -136,16 +136,16 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
                 @test mandel_material(t) ≈ M
                 @test At ≈ permutedims(At, (2, 1, 3, 4)) && At ≈ permutedims(At, (1, 2, 4, 3))
                 # In another frame: the components of the reference brought into it.
-                @test Array(get_array(express(t, Basis(θ′)))) ≈ ref_rotate_back(R′, A)
+                @test Array(components(express(t, Basis(θ′)))) ≈ ref_rotate_back(R′, A)
                 # In its own frame: the material components.
-                @test Array(get_array(express(t, ℬ))) ≈ plc_material_array(M)
+                @test Array(components(express(t, ℬ))) ≈ plc_material_array(M)
             end
             a = TensOrtho{2}(c[1], c[2], ℬ)
             Aa = plc_array2((c[1], c[2]), R)
-            @test Array(get_array(a)) ≈ Aa
+            @test Array(components(a)) ≈ Aa
             @test all(a[i, j] ≈ Aa[i, j] for i in 1:2, j in 1:2)
             @test canonical_components(a) ≈ Aa
-            @test Array(get_array(express(a, ℬ))) ≈ Diagonal([c[1], c[2]])
+            @test Array(components(express(a, ℬ))) ≈ Diagonal([c[1], c[2]])
         end
     end
 
@@ -204,20 +204,20 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
         # Transpose and major-symmetric part.
         @test transpose(O) === O
         Gt = transpose(G)
-        @test get_data(Gt) == (d[1], d[2], d[5], d[4], d[3])
+        @test coefficients(Gt) == (d[1], d[2], d[5], d[4], d[3])
         @test mandel_material(Gt) ≈ transpose(MG)
         @test plc_arr(Gt) ≈ permutedims(plc_arr(G), (3, 4, 1, 2))
         S = majorsymmetric(G)
         @test S isa TensOrtho{4, 2, Float64, 4}
-        @test collect(get_data(S)) ≈ [d[1], d[2], (d[3] + d[5]) / 2, d[4]]
+        @test collect(coefficients(S)) ≈ [d[1], d[2], (d[3] + d[5]) / 2, d[4]]
         @test majorsymmetric(O) === O
         @test issymmetric(O) && ismajorsymmetric(O) && isminorsymmetric(O)
         @test !issymmetric(G) && !ismajorsymmetric(G) && isminorsymmetric(G)
         @test issymmetric(TensOrtho(1.0, 2.0, 0.5, 0.7, 0.5, ℬ))
         @test issymmetric(Q) && ismajorsymmetric(Q)
         # zero and one of the square class stay in the class and on the frame.
-        @test zero(Q) isa TensCubic{2} && all(iszero, get_data(zero(Q))) && frame(zero(Q)) === ℬ
-        @test get_data(one(Q)) == (1.0, 1.0, 1.0)
+        @test zero(Q) isa TensCubic{2} && all(iszero, coefficients(zero(Q))) && frame(zero(Q)) === ℬ
+        @test coefficients(one(Q)) == (1.0, 1.0, 1.0)
         @test mandel(one(Q)) ≈ Matrix(1.0I, 3, 3)
         @test all(iszero, plc_arr(zero(O)))
         # Class predicates.
@@ -255,7 +255,7 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
         θ = plc_angle(rng)
         ℬ, R = Basis(θ), plc_rot(θ)
         a, b = TensOrtho{2}(2.0 + rand(rng), 5.0 + rand(rng), ℬ), TensOrtho{2}(1.0 + rand(rng), 3.0 + rand(rng), ℬ)
-        Aa, Ab = plc_array2(get_data(a), R), plc_array2(get_data(b), R)
+        Aa, Ab = plc_array2(coefficients(a), R), plc_array2(coefficients(b), R)
         @test tr(a) ≈ tr(Aa)
         @test inv(a) isa TensOrtho{2, 2, Float64, 2}
         @test plc_arr(inv(a)) ≈ inv(Aa)
@@ -286,7 +286,7 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
         a⊥ = TensOrtho{2}(0.7, -1.3, Basis(θ + π / 2))
         @test a + a⊥ isa TensOrtho{2, 2}
         @test plc_arr(a + a⊥) ≈ Aa + plc_arr(a⊥)
-        @test collect(get_data(a + a⊥)) ≈ collect(get_data(a)) .+ [-1.3, 0.7]
+        @test collect(coefficients(a + a⊥)) ≈ collect(coefficients(a)) .+ [-1.3, 0.7]
         # Sums with an isotropic tensor, and on two unrelated frames.
         @test λ + a isa TensOrtho{2, 2}
         @test plc_arr(λ + a) ≈ Aa + 1.5I && plc_arr(a - λ) ≈ Aa - 1.5I
@@ -334,12 +334,12 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
     @testsection "promotions and the rotational average" begin
         k, μ = 4.0 + rand(rng), 1.5 + rand(rng)
         L = iso_stiffness(Val(2), k, μ)
-        @test collect(get_data(L)) ≈ [2k, 2μ]
+        @test collect(coefficients(L)) ≈ [2k, 2μ]
         ℬ = Basis(plc_angle(rng))
         # α𝕁 + β𝕂 on any frame: C₁₁ = C₂₂ = k + μ, C₁₂ = k − μ, C₆₆ = μ.
         Lo = iso_to_ortho(L, ℬ)
         @test Lo isa TensOrtho{4, 2, Float64, 4}
-        @test collect(get_data(Lo)) ≈ [k + μ, k + μ, k - μ, μ]
+        @test collect(coefficients(Lo)) ≈ [k + μ, k + μ, k - μ, μ]
         @test mandel(Lo) ≈ mandel(L)
         Lc = iso_to_cubic(L, ℬ)
         @test Lc isa TensCubic{2, Float64}
@@ -352,16 +352,16 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
         Q = cubic_from_constants(C11, C12, C44, ℬ)
         Qo = cubic_to_ortho(Q)
         @test Qo isa TensOrtho{4, 2, Float64, 4} && frame(Qo) === ℬ
-        @test collect(get_data(Qo)) ≈ [C11, C11, C12, C44]
+        @test collect(coefficients(Qo)) ≈ [C11, C11, C12, C44]
         @test mandel(Qo) ≈ mandel(Q)
         @test cubic_anisotropy(Q) ≈ (C11 - C12 - 2C44) / C11
         # The average over the rotations of the plane: the entries are
         # trigonometric polynomials of degree 4 in θ, of period π/2 for the
         # square, so a uniform grid of 64 angles integrates them exactly.
-        α, β, γ = get_data(Q)
+        α, β, γ = coefficients(Q)
         Qa = isotropify(Q)
         @test Qa isa TensISO{4, 2}
-        @test collect(get_data(Qa)) ≈ [α, (β + γ) / 2]
+        @test collect(coefficients(Qa)) ≈ [α, (β + γ) / 2]
         n = 64
         avg = sum(mandel(cubic_from_constants(C11, C12, C44, Basis((m - 0.5) * π / (2n)))) for m in 1:n) / n
         @test avg ≈ mandel(Qa)
@@ -389,7 +389,7 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
                 @test mandel(ε) ≈ M6[idx, idx]
                 @test mandel(σ) ≈ inv(inv(M6)[idx, idx])
             end
-            @test get_data(plane_strain_stiffness(ℂ)) == get_data(plane_strain_stiffness(ℂ, 3))
+            @test coefficients(plane_strain_stiffness(ℂ)) == coefficients(plane_strain_stiffness(ℂ, 3))
             @test_throws ArgumentError plane_strain_stiffness(ℂ, 4)
             @test_throws ArgumentError plane_stress_stiffness(ℂ, 0)
         end
@@ -423,7 +423,7 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
             t = rand(rng, Tt; definite = true)
             @test all(>(0), eigvals(Symmetric(Matrix(mandel(t)))))
         end
-        @test all(>(0), get_data(rand(rng, TensOrtho{2, 2}; definite = true)))
+        @test all(>(0), coefficients(rand(rng, TensOrtho{2, 2}; definite = true)))
         ℬ = Basis(0.3)
         for Tt in (TensOrtho{4, 2}, TensOrtho{4, 2, Float64, 5}, TensOrtho{2, 2}, TensCubic{2})
             @test frame(rand(rng, Tt; frame = ℬ)) === ℬ
@@ -497,7 +497,7 @@ plc_inferred_blocks(t) = @inferred symmetry_blocks(t)
         Os = inv(TensOrtho(s11, s22, s12, s66, CanonicalBasis{2, Sy.Num}()))
         @test Os isa TensOrtho{4, 2, Sy.Num, 4}
         vals = Dict(s11 => 10.0, s22 => 6.0, s12 => 3.0, s66 => 2.0)
-        num = [Sy.value(Sy.substitute(x, vals; fold = Val(true))) for x in get_data(Os)]
-        @test num ≈ collect(get_data(inv(TensOrtho(10.0, 6.0, 3.0, 2.0, ℬc))))
+        num = [Sy.value(Sy.substitute(x, vals; fold = Val(true))) for x in coefficients(Os)]
+        @test num ≈ collect(coefficients(inv(TensOrtho(10.0, 6.0, 3.0, 2.0, ℬc))))
     end
 end

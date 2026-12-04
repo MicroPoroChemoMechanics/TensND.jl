@@ -4,6 +4,9 @@
 
 @testsection "One name per operation: the former names are gone" begin
     former = (
+        # renamed in 0.20: accessors are nouns, without `get_` nor abbreviation
+        :get_array, :get_data, :get_basis, :get_var, :get_order, :get_dim, :get_coords,
+        :vecbasis, :natvec, :unitvec,
         # renamed in 0.11
         :change_tens, :change_tens_canon, :components_canon, :mandel66, :mandel66_minor, :mandel33_minor,
         :array_from_mandel66, :array_from_mandel33, :ti_args, :ti_args_eng,
@@ -18,6 +21,15 @@
         :coorsys_spherical_num, :intrinsic, :print_tensor, :Riemann,
     )
     @test all(n -> !isdefined(TensND, n), former)
+    # What replaced the accessors of 0.19, on a tensor, a basis and a system.
+    ℬ = RotatedBasis(0.3, 0.2, 0.1)
+    t = Tens([1.0 2.0 0.0; 2.0 3.0 0.0; 0.0 0.0 4.0], ℬ)
+    @test components(t) ≈ [1.0 2.0 0.0; 2.0 3.0 0.0; 0.0 0.0 4.0]
+    @test basis(t) === ℬ && variance(t) == (:cov, :cov)
+    @test ndims(t) == 2 && dimension(t) == 3 == dimension(ℬ)
+    @test basis_vectors(ℬ) ≈ Matrix(ℬ) && basis_vectors(ℬ, 2) ≈ Matrix(ℬ)[:, 2]
+    𝕀 = TensISO{3}(3.0, 2.0)
+    @test coefficients(𝕀) == (3.0, 2.0) && size(components(𝕀)) == (3, 3, 3, 3) && ndims(𝕀) == 4
 end
 
 @testsection "Moduli: the symbols are aliases of the words" begin

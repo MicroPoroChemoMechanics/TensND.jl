@@ -1,7 +1,7 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # Shared operations for structured tensor types (TensISO, TensTI{4}, TensTI,
 # TensOrtho, TensCubic).  Each type must implement:
-#   • get_data(t)        → NTuple of scalar coefficients
+#   • coefficients(t)        → NTuple of scalar coefficients
 #   • _rebuild(t, data) → new tensor of the same kind with updated data
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -11,7 +11,7 @@
 
 for OP in (:tsimplify, :tfactor, :tsubs, :tdiff, :ttrigsimp, :texpand_trig, :tlimit)
     @eval $OP(A::Union{TensISO, TensTI{4}, TensTI, TensOrtho, TensCubic}, args...; kwargs...) =
-        _rebuild(A, $OP(get_data(A), args...; kwargs...))
+        _rebuild(A, $OP(coefficients(A), args...; kwargs...))
 end
 
 # ── Explicit Num dispatch ────────────────────────────────────────────────────
@@ -21,28 +21,28 @@ end
 
 for OP in (:tsimplify, :tsubs, :tdiff)
     @eval $OP(A::TensISO{order, dim, Num}, args...; kwargs...) where {order, dim} =
-        _rebuild(A, $OP(get_data(A), args...; kwargs...))
+        _rebuild(A, $OP(coefficients(A), args...; kwargs...))
     @eval $OP(A::TensTI{4, Num, N}, args...; kwargs...) where {N} =
-        _rebuild(A, $OP(get_data(A), args...; kwargs...))
+        _rebuild(A, $OP(coefficients(A), args...; kwargs...))
     @eval $OP(A::TensTI{order, Num, N}, args...; kwargs...) where {order, N} =
-        _rebuild(A, $OP(get_data(A), args...; kwargs...))
+        _rebuild(A, $OP(coefficients(A), args...; kwargs...))
     @eval $OP(A::TensOrtho{order, dim, Num}, args...; kwargs...) where {order, dim} =
-        _rebuild(A, $OP(get_data(A), args...; kwargs...))
+        _rebuild(A, $OP(coefficients(A), args...; kwargs...))
     @eval $OP(A::TensCubic{dim, Num}, args...; kwargs...) where {dim} =
-        _rebuild(A, $OP(get_data(A), args...; kwargs...))
+        _rebuild(A, $OP(coefficients(A), args...; kwargs...))
 end
 
 # ── Scalar arithmetic ────────────────────────────────────────────────────────
 # Negation, scalar multiplication, and scalar division are identical across all
-# structured tensor types: apply the operation element-wise on get_data, then
+# structured tensor types: apply the operation element-wise on coefficients, then
 # _rebuild.  Type promotion is handled correctly by _rebuild (which uses
 # eltype(new_data)), supporting generic Number types including ForwardDiff.Dual.
 
 for ST in (TensISO, TensTI{4}, TensTI, TensOrtho, TensCubic)
-    @eval @inline Base.:-(A::$ST) = _rebuild(A, .-(get_data(A)))
-    @eval @inline Base.:*(α::Number, A::$ST) = _rebuild(A, α .* get_data(A))
-    @eval @inline Base.:*(A::$ST, α::Number) = _rebuild(A, get_data(A) .* α)
-    @eval @inline Base.:/(A::$ST, α::Number) = _rebuild(A, get_data(A) ./ α)
+    @eval @inline Base.:-(A::$ST) = _rebuild(A, .-(coefficients(A)))
+    @eval @inline Base.:*(α::Number, A::$ST) = _rebuild(A, α .* coefficients(A))
+    @eval @inline Base.:*(A::$ST, α::Number) = _rebuild(A, coefficients(A) .* α)
+    @eval @inline Base.:/(A::$ST, α::Number) = _rebuild(A, coefficients(A) ./ α)
 end
 
 # `Symbolics.Num <: Real`, and Symbolics divides any real array by a `Num`
@@ -52,7 +52,7 @@ end
 # intersection of the two signatures, which keeps the result structured.
 for ST in (TensISO, TensTI{4}, TensTI, TensOrtho, TensCubic)
     @eval @inline Base.:/(A::$(typeintersect(ST, AbstractArray{<:Real})), α::Symbolics.Num) =
-        _rebuild(A, get_data(A) ./ α)
+        _rebuild(A, coefficients(A) ./ α)
 end
 
 # ── Tensors.jl form of a fourth-order structured tensor ──────────────────────
@@ -70,7 +70,7 @@ end
 @inline _static_tensor(t::TensISO{order, dim}) where {order, dim} =
     order in (2, 4) && dim in (2, 3) ?
     SymmetricTensor{order, dim, eltype(t)}((ij...) -> @inbounds t[ij...]) :
-    _static_tensor(get_array(t), Val(dim), Val(order))
+    _static_tensor(components(t), Val(dim), Val(order))
 
 # ── Real and imaginary parts ──────────────────────────────────────────────────
 
@@ -94,14 +94,14 @@ The complex conjugate of the tensor `t`, in its class, as `real` and
 """
 Base.conj(t::AbstractTens) = _part(conj, t)
 
-_part(f, t::Union{TensISO, TensOrtho, TensCubic}) = _rebuild(t, map(f, get_data(t)))
+_part(f, t::Union{TensISO, TensOrtho, TensCubic}) = _rebuild(t, map(f, coefficients(t)))
 function _part(f, t::TensTI{order, T, N}) where {order, T, N}
-    d = map(f, get_data(t))
+    d = map(f, coefficients(t))
     return TensTI{order, eltype(d), N}(d, map(x -> convert(eltype(d), real(x)), axis(t)))
 end
-_part(f, t::AbstractTens) = _part(f, t, get_basis(t))
+_part(f, t::AbstractTens) = _part(f, t, basis(t))
 _part(f, t::AbstractTens, ℬ::Union{CanonicalBasis, AbstractBasis{<:Any, <:Real}}) =
-    Tens(f.(Array(get_array(t))), ℬ, get_var(t))
+    Tens(f.(Array(components(t))), ℬ, variance(t))
 _part(f, t::AbstractTens{order, dim}, ::AbstractBasis) where {order, dim} =
     Tens(f.(Array(canonical_components(t))), CanonicalBasis{dim, real(eltype(t))}())
 
@@ -111,7 +111,7 @@ _part(f, t::AbstractTens{order, dim}, ::AbstractBasis) where {order, dim} =
     rebuild(t, data)
 
 The tensor of the class of `t` — same order, same axis or frame — whose
-coefficients ([`get_data`](@ref), in the same order) are `data`, a tuple or a
+coefficients ([`coefficients`](@ref), in the same order) are `data`, a tuple or a
 vector. The coefficients are promoted to a common type; a transversely isotropic
 tensor also promotes its axis, which shares their type. A `TensTI` given six or
 eight coefficients becomes the six- or eight-parameter form.
@@ -121,9 +121,9 @@ julia> rebuild(TensISO{3}(3.0, 2.0), (1.0, 4.0)) == TensISO{3}(1.0, 4.0)
 true
 ```
 """
-rebuild(t::Union{TensISO, TensOrtho, TensCubic}, data) = _rebuild(t, _common_tuple(data))
+rebuild(t::Union{TensISO, TensOrtho, TensCubic}, data) = _rebuild(t, _common_tuple(t, data))
 function rebuild(t::TensTI{order}, data) where {order}
-    d = _common_tuple(data)
+    d = _common_tuple(t, data)
     # The axis is a real geometry stored in the type of the coefficients: a
     # complex prototype rebuilt from real coefficients is real, as `real` gives.
     T = promote_type(eltype(d), real(eltype(t)))
@@ -136,19 +136,39 @@ function _common_tuple(data)
     return map(x -> convert(T, x), d)
 end
 
+# A vector of one concrete element type (the state of an ODE or of a solver) is
+# already of a common type: read as a tuple of static length, where `Tuple(data)`
+# has a length the compiler ignores.
+_common_tuple(t, data) = _common_tuple(data)
+# Classes with a fixed number of coefficients: the result is inferred.
+function _common_tuple(t::Union{TensISO, TensCubic}, data::AbstractVector{T}) where {T}
+    isconcretetype(T) || return _common_tuple(data)
+    return _static_tuple(coefficients(t), data)
+end
+# Classes with several forms (five, six or eight coefficients about an axis,
+# nine or twelve in a frame): static when the vector has the form of `t`.
+function _common_tuple(t::Union{TensTI, TensOrtho}, data::AbstractVector{T}) where {T}
+    (isconcretetype(T) && length(data) == length(coefficients(t))) || return _common_tuple(data)
+    return _static_tuple(coefficients(t), data)
+end
+function _static_tuple(::NTuple{N, Any}, data::AbstractVector) where {N}
+    length(data) == N || throw(DimensionMismatch("$N coefficients expected, got $(length(data))"))
+    return ntuple(i -> data[begin + i - 1], Val(N))
+end
+
 """
     param_norms(t) → NTuple
 
 The Frobenius norms of the tensors the coefficients of `t` multiply,
 `‖rebuild(t, eᵢ)‖`: `(1, √5)` for the isotropic `(𝕁, 𝕂)` in 3-D, the norms of
 the Walpole, orthotropic or cubic basis tensors for the other classes. These
-bases are orthogonal, so `norm(t) == norm(param_norms(t) .* get_data(t))`: the
+bases are orthogonal, so `norm(t) == norm(param_norms(t) .* coefficients(t))`: the
 weights that make the Euclidean norm of the coefficients the norm of the tensor.
 For a generic tensor, whose [`to_vector`](@ref) coordinates are orthonormal
 Kelvin-Mandel components, they are all one.
 """
 function param_norms(t::Union{TensISO, TensTI, TensOrtho, TensCubic})
-    d = get_data(t)
+    d = coefficients(t)
     N = length(d)
     o, z = one(eltype(d)), zero(eltype(d))
     return ntuple(i -> norm(rebuild(t, ntuple(j -> j == i ? o : z, N))), N)
@@ -162,13 +182,13 @@ param_norms(t::AbstractTens) = ones(primal_type(real(eltype(t))), length(to_vect
     from_vector(prototype, v)
 
 A tensor as a flat vector of real coordinates, and back: its coefficients
-([`get_data`](@ref)) for a `TensISO`, `TensTI`, `TensOrtho` or `TensCubic`, the
+([`coefficients`](@ref)) for a `TensISO`, `TensTI`, `TensOrtho` or `TensCubic`, the
 Kelvin-Mandel components in the canonical basis otherwise (6 or 9 at order 2, 36
 or 81 at order 4). `from_vector` rebuilds a tensor of the class of `prototype`,
 with its axis or frame; a generic tensor comes back in the canonical basis. Both
 are linear, for an ODE state, a nonlinear solver or a sequence accelerator.
 """
-to_vector(t::Union{TensISO, TensTI, TensOrtho, TensCubic}) = collect(get_data(t))
+to_vector(t::Union{TensISO, TensTI, TensOrtho, TensCubic}) = collect(coefficients(t))
 to_vector(t::AbstractTens{order, dim}) where {order, dim} = vec(collect(mandel(t, CanonicalBasis{dim, eltype(t)}())))
 
 """

@@ -1,11 +1,14 @@
 # [API overview](@id api-index)
 
-The public interface, grouped by theme. Every exported name appears on exactly
-one of the pages below; the last one is a catch-all that lists anything not yet
-curated, so a newly exported symbol can never go undocumented.
+The functions most scripts need are on one page, [Essentials](@ref essentials).
+This chapter is the whole public interface, grouped by theme. Every exported
+name appears on exactly one of the pages below; the last one is a catch-all
+that lists anything not yet curated, so a newly exported symbol can never go
+undocumented.
 
 | Page | Covers |
 | :--- | :--- |
+| [Essentials](essentials.md) | the functions most scripts need, by object |
 | [Bases](bases.md) | basis types, metric, accessors, `init_*` |
 | [Tensors](tensors.md) | `AbstractTens`, `Tens`, components, Kelvin-Mandel |
 | [Structured tensors](structured.md) | `TensISO` and the isotropic projectors |

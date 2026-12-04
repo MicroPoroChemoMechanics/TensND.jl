@@ -29,7 +29,7 @@ end
     @testsection "space: the constants read on tests" begin
         E₁, E₂, E₃, ν₁₂, ν₁₃, ν₂₃, G₂₃, G₁₃, G₁₂ = OCS_CONSTANTS
         for frame in (CanonicalBasis{3, Float64}(), RotatedBasis(0.3, 0.7, 1.1))
-            e = Matrix(vecbasis(frame))
+            e = Matrix(basis_vectors(frame))
             S = @inferred ortho_from_constants(OCS_CONSTANTS..., frame)
             @test S isa TensOrtho{4, 3, Float64, 9}
             ε = ocs_strain(S, e, 1, 1)
@@ -66,7 +66,7 @@ end
     @testsection "plane" begin
         E₁, E₂, ν₁₂, G₁₂ = OCS_PLANE
         for frame in (CanonicalBasis{2, Float64}(), Basis(0.37))
-            e = Matrix(vecbasis(frame))
+            e = Matrix(basis_vectors(frame))
             S = @inferred ortho_from_constants(OCS_PLANE..., frame)
             @test S isa TensOrtho{4, 2, Float64, 4}
             ε = ocs_strain(S, e, 1, 1)

@@ -263,11 +263,11 @@ julia> mandel(C)
 mandel(t::Tensors.AllTensors; symmetrize::Bool = false, kwargs...) =
     symmetrize ? _mandel_minor(t) : tomandel(t; kwargs...)
 mandel(t::AbstractTens; symmetrize::Bool = false, kwargs...) =
-    symmetrize ? _mandel_minor(get_array(t)) : _mandel(t; kwargs...)
+    symmetrize ? _mandel_minor(components(t)) : _mandel(t; kwargs...)
 
 # Without symmetrization, a structured tensor has a method of its own, written
 # from its coefficients; any other is read from its stored components.
-_mandel(t::AbstractTens; kwargs...) = _tomandel(get_array(t); kwargs...)
+_mandel(t::AbstractTens; kwargs...) = _tomandel(components(t); kwargs...)
 
 # Tensors.jl's notation for its own types, the same one written here for the
 # plain arrays of dimension 4 and above.

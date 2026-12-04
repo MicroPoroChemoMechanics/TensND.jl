@@ -43,13 +43,13 @@ using Printf
 # natural basis and compare with the stored array. In spherical coordinates:
 
 Spherical = coorsys_spherical()
-coords = get_coords(Spherical)
+coords = coordinates(Spherical)
 Γ = christoffel(Spherical)
 d = 3
 
 residuals = [
     tsimplify(
-        ∂(natvec(Spherical, j, :cov), coords[i], Spherical) ⋅ natvec(Spherical, k, :cont)
+        ∂(natural_vectors(Spherical, j, :cov), coords[i], Spherical) ⋅ natural_vectors(Spherical, k, :cont)
             - Γ[i, j, k],
     )
         for i in 1:d, j in 1:d, k in 1:d
@@ -66,7 +66,7 @@ tsimplify(maximum(abs.(Γ - permutedims(Γ, (2, 1, 3)))))
 # Only the non-vanishing symbols are listed.
 
 function christoffel_table(name, CS)
-    c = get_coords(CS)
+    c = coordinates(CS)
     G = christoffel(CS)
     dim = length(c)
     println("── ", name, "   coords = ", c, "   Lamé = ", lame_coefficients(CS))
@@ -96,11 +96,11 @@ christoffel_table("spherical", coorsys_spherical())
 # although the field has constant components ``(0,0,1)`` in the normalized
 # basis. The whole answer comes from the connection.
 
-θ, ϕ, r = get_coords(Spherical)
-𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical)
+θ, ϕ, r = coordinates(Spherical)
+𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical)
 @set_coorsys Spherical
 
-get_array(𝐞ʳ), tsimplify(divergence(𝐞ʳ))
+components(𝐞ʳ), tsimplify(divergence(𝐞ʳ))
 
 # ## Symbolic and numerical computations agree
 #
@@ -140,7 +140,7 @@ println("‖Γ_num − Γ_sym‖ at (θ,ϕ,r) = ", x₀, " : ", norm(Γnum - Γs
 # ```
 
 Spheroidal = coorsys_spheroidal()
-get_coords(Spheroidal)
+coordinates(Spheroidal)
 
 #-
 
@@ -162,7 +162,7 @@ simplify(laplacian(position_vector(Spheroidal)[1]^2, Spheroidal))
 # in this chart — a genuine test of the connection, since the result is zero
 # only if every ``\Gamma`` term is right.
 
-ϕs, ps, qs = get_coords(Spheroidal)
+ϕs, ps, qs = coordinates(Spheroidal)
 P = sympy.assoc_legendre
 
 for (n, m) in ((2, 0), (2, 1), (3, 2))

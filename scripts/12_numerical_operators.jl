@@ -198,12 +198,12 @@ dε_ad = ForwardDiff.derivative(εθθ_of_p, p_i)
 
 rotation(ω) = x -> [zero(ω), ω * x[3] * sin(x[1]), zero(ω)]       # (v_θ, v_φ, v_r)
 ω₀ = 0.5
-(get_array(curl(rotation(ω₀), CS_sph)(x₀)), 2ω₀ .* [-sin(x₀[1]), 0.0, cos(x₀[1])])
+(components(curl(rotation(ω₀), CS_sph)(x₀)), 2ω₀ .* [-sin(x₀[1]), 0.0, cos(x₀[1])])
 
 # Its derivative with respect to ``\omega``, through the same operator, is
 # ``2\,\underline{e}_3``:
 
-ForwardDiff.derivative(ω -> get_array(curl(rotation(ω), CS_sph)(x₀)), ω₀)
+ForwardDiff.derivative(ω -> components(curl(rotation(ω), CS_sph)(x₀)), ω₀)
 
 # ## A custom system from an `OM` function
 #

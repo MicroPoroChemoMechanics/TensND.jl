@@ -52,7 +52,7 @@ S = coorsys_spherical((θ, ϕ, r))
 S′ = coorsys_spherical((θ′, ϕ′, r′))
 
 Cartesian = coorsys_cartesian(symbols("x y z", real = true))
-𝐞₁, 𝐞₂, 𝐞₃ = unitvec(Cartesian)
+𝐞₁, 𝐞₂, 𝐞₃ = unit_vectors(Cartesian)
 R = symbols("R", positive = true)
 
 𝐱′ = position_vector(S′) + R * 𝐞₃
@@ -110,7 +110,7 @@ tsimplify(subs(ρ, θ => Sym(0), θ′ => Sym(0)))
 
 # and the separation direction becomes ``\pm\underline{e}_3``:
 
-tsimplify(subs(get_array(𝐧)[3], θ => Sym(0), θ′ => Sym(0)))
+tsimplify(subs(components(𝐧)[3], θ => Sym(0), θ′ => Sym(0)))
 
 # ## Coincident frames
 #

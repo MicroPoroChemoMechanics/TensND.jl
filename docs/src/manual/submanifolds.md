@@ -53,11 +53,11 @@ tsimplify.(canonical_components(normal(Sphere)))
 | [`connection`](@ref) | the intrinsic connection coefficients ``\Gamma^\gamma_{\alpha\beta}`` |
 
 ```@example sm
-get_array(submetric(Sphere))
+components(submetric(Sphere))
 ```
 
 ```@example sm
-tsimplify.(get_array(curvature(Sphere)))
+tsimplify.(components(curvature(Sphere)))
 ```
 
 Both are returned as ``d``-dimensional order-2 tensors with a vanishing last row
@@ -66,7 +66,7 @@ and column, so they combine directly with tensors in the embedded frame.
 For a sphere with the outward normal, ``\boldsymbol{b}=-\boldsymbol{a}/R``:
 
 ```@example sm
-tsimplify.(get_array(curvature(Sphere)) + get_array(submetric(Sphere)) / R)
+tsimplify.(components(curvature(Sphere)) + components(submetric(Sphere)) / R)
 ```
 
 !!! warning "The orientation decides the sign"
@@ -94,8 +94,8 @@ normalized trace the mean curvature.
 
 ```@example sm
 using LinearAlgebra
-a2 = tsimplify.(get_array(submetric(Sphere))[1:2, 1:2])
-b2 = tsimplify.(get_array(curvature(Sphere))[1:2, 1:2])
+a2 = tsimplify.(components(submetric(Sphere))[1:2, 1:2])
+b2 = tsimplify.(components(curvature(Sphere))[1:2, 1:2])
 S = tsimplify.(inv(a2) * b2)
 (tsimplify(det(S)), tsimplify(tr(S) / 2))
 ```
@@ -119,7 +119,7 @@ relation read as a gradient,
 
 !!! warning "Compare tensors, not stored arrays"
     The two sides are stored on different bases and variances, so subtracting
-    their [`get_array`](@ref)s gives a nonzero — and plausible-looking — wrong
+    their [`components`](@ref) gives a nonzero — and plausible-looking — wrong
     answer. Bring both to a common basis and variance first:
 
     ```julia

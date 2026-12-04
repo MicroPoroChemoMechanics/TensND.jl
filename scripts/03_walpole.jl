@@ -30,7 +30,7 @@ using Printf
 
 n = (0.0, 0.0, 1.0)          # symmetry axis
 W = walpole_basis(n)
-arr(x) = get_array(x)
+arr(x) = components(x)
 
 # ## The six tensors, in Kelvin–Mandel form
 #

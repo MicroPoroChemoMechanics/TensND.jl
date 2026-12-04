@@ -15,12 +15,12 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
 
     c = symbols("c", positive = true)
     τ = symbols("τ", positive = true)
-    (ϕ, p, q) = get_coords(coorsys_spheroidal())
+    (ϕ, p, q) = coordinates(coorsys_spheroidal())
     s∂² = tsimplify ∘ laplacian
 
     @testsection "Prolate spheroidal (unchanged behavior)" begin
         S = coorsys_spheroidal()
-        @test get_coords(S) == (ϕ, p, q)
+        @test coordinates(S) == (ϕ, p, q)
         OM = position_vector(S)
         χ = lame_coefficients(S)
         expected = (c^2 * (1 - p^2) * (q^2 - 1), c^2 * (q^2 - p^2) / (1 - p^2), c^2 * (q^2 - p^2) / (q^2 - 1))
@@ -45,7 +45,7 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
 
     @testsection "Oblate spheroidal" begin
         O = coorsys_spheroidal_oblate()
-        @test get_coords(O) == (ϕ, p, τ)
+        @test coordinates(O) == (ϕ, p, τ)
         OM = position_vector(O)
         χ = lame_coefficients(O)
         closed = (
@@ -85,7 +85,7 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
         ν = symbols("ν", real = true)
         h₂, h₃ = symbols("h₂ h₃", positive = true)
         ρ̄₂, ρ̄₃, μ̄₂, μ̄₃, ν̄₂, ν̄₃ = symbols("ρ̄₂ ρ̄₃ μ̄₂ μ̄₃ ν̄₂ ν̄₃", positive = true)
-        @test get_coords(E) == (ρ, μ, ν)
+        @test coordinates(E) == (ρ, μ, ν)
         OM = position_vector(E)
         # position vector: components of the chart, at a point
         ξ₀ = (2.5, 1.3, -0.4)
@@ -247,7 +247,7 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
             )
             CS = mk(Symbolics.Num)
             @test CS isa CoordinateSystem{3, Symbolics.Num}
-            ϕn, pn, qn = get_coords(CS)
+            ϕn, pn, qn = coordinates(CS)
             OM = position_vector(CS)
             𝐟 = OM[1]^2 - OM[3]^2 + OM[2] * OM[3]
             Δ = divergence(grad(𝐟, CS), CS)
@@ -261,7 +261,7 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
         end
         CS = coorsys_ellipsoidal(Symbolics.Num)
         @test CS isa CoordinateSystem{3, Symbolics.Num}
-        ρn, μn, νn = get_coords(CS)
+        ρn, μn, νn = coordinates(CS)
         OM = position_vector(CS)
         Symbolics.@variables h₂ h₃
         d = Dict(h₂ => 2.0, h₃ => 1.0, ρn => 2.5, μn => 1.3, νn => -0.4)
@@ -284,7 +284,7 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
         @test Rn' * Rn ≈ I(3)
         # the identity gives back the canonical basis
         Sp = coorsys_spherical()
-        θ, φ, r = get_coords(Sp)
+        θ, φ, r = coordinates(Sp)
         ℬˢ = tsubs(normalized_basis(Sp), θ => 0, φ => 0)
         @test ℬˢ isa CanonicalBasis
         @test tsubs(normalized_basis(Sp), θ => 0.7, φ => 0.2) isa RotatedBasis
@@ -292,7 +292,7 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
         # Symbolics
         Sn = coorsys_spheroidal(Symbolics.Num)
         ℬn = normalized_basis(Sn)
-        ϕn, pn, qn = get_coords(Sn)
+        ϕn, pn, qn = coordinates(Sn)
         ℬn₀ = tsubs(ℬn, ϕn => 0.3, pn => 0.4, qn => 1.7)
         @test ℬn₀ isa RotatedBasis
         fold(x) = Float64(Symbolics.value(Symbolics.substitute(x, Dict(); fold = Val(true))))
@@ -300,7 +300,7 @@ _cf_local(chart, ξ, V) = TensND._frame(chart, ξ)' * V(coords_to_cartesian(char
         # No simplification of `cos(0)` on a `Num`: the identity is not recognized
         # as such, but it is the identity once evaluated.
         Spn = coorsys_spherical(Symbolics.Num)
-        θn, φn, rn = get_coords(Spn)
+        θn, φn, rn = coordinates(Spn)
         ℬˢn = tsubs(normalized_basis(Spn), θn => 0, φn => 0)
         @test ℬˢn isa RotatedBasis
         @test [fold(ℬˢn.eᵢ[i, j]) for i in 1:3, j in 1:3] ≈ I(3) atol = 1.0e-14

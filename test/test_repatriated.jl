@@ -26,50 +26,50 @@ rep_inferred_hill(t) = @inferred hill_moduli(t, Val(6))
             As = (As + permutedims(As, (1, 2, 4, 3))) / 2
             # The components of `Tens(a, ℬ)`, with a type known from the arguments.
             @test rep_inferred_symmetric((a + a') / 2, ℬ) == Tens((a + a') / 2, ℬ)
-            @test get_array(rep_inferred_symmetric(a, ℬ)) ≈ (a + a') / 2          # the mean over the symmetry
-            @test get_array(rep_inferred_symmetric(a, ℬ)) isa SymmetricTensor{2, d, Float64}
-            @test get_array(rep_inferred_symmetric(As, ℬ)) isa SymmetricTensor{4, d, Float64}
-            @test get_array(rep_inferred_symmetric(A, ℬ)) ≈ As
+            @test components(rep_inferred_symmetric(a, ℬ)) ≈ (a + a') / 2          # the mean over the symmetry
+            @test components(rep_inferred_symmetric(a, ℬ)) isa SymmetricTensor{2, d, Float64}
+            @test components(rep_inferred_symmetric(As, ℬ)) isa SymmetricTensor{4, d, Float64}
+            @test components(rep_inferred_symmetric(A, ℬ)) ≈ As
             @test rep_inferred_symmetric(As, ℬ) ≈ Tens(As, ℬ)
             @test static_tens(a, ℬ) == Tens(a, ℬ) && static_tens(As, ℬ) == Tens(As, ℬ)
-            @test get_basis(static_tens(a, ℬ)) == ℬ
+            @test basis(static_tens(a, ℬ)) == ℬ
             @test static_tens(SMatrix{d, d}(a), CanonicalBasis{d, Float64}()) == Tens(a)
             @test Base.return_types(static_tens, (Matrix{Float64}, typeof(ℬ))) |> only |> isconcretetype |> !   # two storages
         end
         # Dual numbers and symbols keep their type.
         s = [symbols("s$(min(i, j))$(max(i, j))", real = true) for i in 1:2, j in 1:2]
         @test eltype(symmetric_tens(s, CanonicalBasis{2, Sym}())) <: Sym
-        dA = ForwardDiff.derivative(x -> get_array(symmetric_tens([x 2x; 0 x^2], CanonicalBasis{2, Float64}())), 3.0)
+        dA = ForwardDiff.derivative(x -> components(symmetric_tens([x 2x; 0 x^2], CanonicalBasis{2, Float64}())), 3.0)
         @test dA ≈ [1.0 1.0; 1.0 6.0]
     end
 
     @testsection "exact membership of a class" begin
         ℬ = random_basis(rng)
         O = TensOrtho(10.0, 6.0, 8.0, 3.0, 2.0, 1.0, 4.0, 5.0, 6.0, ℬ)
-        t = Tens(get_array(O))
+        t = Tens(components(O))
         @test project_exact(t, :ORTHO, ℬ) ≈ O
         @test project_exact(t, :ORTHO, ℬ) isa TensOrtho{4, 3}
         @test project_exact(t, Val(:ISO)) === nothing
         @test project_exact(t, :CUBIC, ℬ) === nothing
         @test project_exact(t, :ISO; rtol = 10.0) isa TensISO{4, 3}                  # the tolerance is the caller's
         L = iso_stiffness(3.0, 1.0)
-        @test project_exact(Tens(get_array(L)), :ISO) ≈ L
+        @test project_exact(Tens(components(L)), :ISO) ≈ L
         n = random_axis(rng)
         W = ti_from_constants(19.0, 5.0, 11.0, 12.0, 4.0, n; form = :hill)
-        @test project_exact(Tens(get_array(W)), :TI, n) ≈ W
-        @test project_exact(Tens(get_array(W)), :TI, random_axis(rng)) === nothing
+        @test project_exact(Tens(components(W)), :TI, n) ≈ W
+        @test project_exact(Tens(components(W)), :TI, random_axis(rng)) === nothing
         @test all(iszero, project_exact(Tens(zeros(3, 3, 3, 3)), :ISO))             # the null tensor is of every class
         # The plane.
         O₂ = TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(0.4))
-        @test project_exact(Tens(get_array(O₂)), :ORTHO, Basis(0.4)) ≈ O₂
-        @test project_exact(Tens(get_array(O₂)), :ISO) === nothing
+        @test project_exact(Tens(components(O₂)), :ORTHO, Basis(0.4)) ≈ O₂
+        @test project_exact(Tens(components(O₂)), :ISO) === nothing
         # Symbols: a distance cannot be compared; the isotropic tensor is of every class.
         k, μ = symbols("k μ", positive = true)
         Lˢ = iso_stiffness(k, μ)
         @test project_exact(Lˢ, :ISO) == Lˢ
-        @test project_exact(Tens(get_array(Lˢ)), :ISO) === nothing
+        @test project_exact(Tens(components(Lˢ)), :ISO) === nothing
         # Dual numbers are compared by their values.
-        d = ForwardDiff.derivative(x -> bulk_modulus(project_exact(Tens(get_array(iso_stiffness(x, 1.0))), :ISO)), 3.0)
+        d = ForwardDiff.derivative(x -> bulk_modulus(project_exact(Tens(components(iso_stiffness(x, 1.0))), :ISO)), 3.0)
         @test d ≈ 1
     end
 
@@ -78,7 +78,7 @@ rep_inferred_hill(t) = @inferred hill_moduli(t, Val(6))
         e₃ = (0.0, 0.0, 1.0)
         t = ti_from_constants(k, l, m, n, p, lt, e₃; form = :hill)
         @test t isa TensTI{4, Float64, 6}
-        C = get_array(t)
+        C = components(t)
         # The definitions of the moduli, read on the components.
         @test (C[1, 1, 1, 1] + C[1, 1, 2, 2]) / 2 ≈ k && (C[1, 1, 1, 1] - C[1, 1, 2, 2]) / 2 ≈ m
         @test C[1, 1, 3, 3] ≈ l && C[3, 3, 1, 1] ≈ lt

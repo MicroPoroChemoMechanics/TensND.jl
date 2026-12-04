@@ -81,7 +81,7 @@ end
 Compute Christoffel symbols from position vector function `OM` via nested AD.
 `OM_func(x)` returns a vector of Cartesian coordinates.
 """
-function _christoffel_from_OM(OM_func::Function, x::AbstractVector{T}) where {T}
+function _christoffel_from_OM(OM_func::F, x::AbstractVector) where {F}
     dim = length(x)
     # Jacobian J[α,i] = ∂OM[α]/∂x[i]
     J = ForwardDiff.jacobian(OM_func, x)
@@ -93,14 +93,18 @@ function _christoffel_from_OM(OM_func::Function, x::AbstractVector{T}) where {T}
     #   dg[a,b,c] = ∂g[a,b]/∂x[c]
     # (column-major: vec(g)[(b-1)*dim+a] = g[a,b], so dg_flat[(b-1)*dim+a, c] = ∂g[a,b]/∂x[c])
     dg = reshape(ForwardDiff.jacobian(y -> vec(g_func(y)), x), dim, dim, dim)
-    # Metric and its inverse at x
-    g = J' * J
-    ginv = inv(g)
-    Γ = zeros(T, dim, dim, dim)
+    return _christoffel_from_metric(inv(J' * J), dg)
+end
+
+# Γᵏᵢⱼ = ½ gᵏˡ (∂ᵢgⱼₗ + ∂ⱼgᵢₗ − ∂ₗgᵢⱼ), from the inverse metric and
+# dg[a, b, c] = ∂g[a, b]/∂x[c]. The position vector may capture a parameter that carries a derivative: the
+# element type is that of the metric, not that of the point.
+function _christoffel_from_metric(ginv::AbstractMatrix, dg::AbstractArray{<:Any, 3})
+    dim = size(ginv, 1)
+    Tg = promote_type(eltype(ginv), eltype(dg))
+    Γ = zeros(Tg, dim, dim, dim)
     for i in 1:dim, j in 1:dim, k in 1:dim
-        # Γᵏᵢⱼ = ½ gᵏˡ (∂ᵢgⱼₗ + ∂ⱼgᵢₗ - ∂ₗgᵢⱼ)
-        #       = ½ gᵏˡ (dg[l,j,i] + dg[l,i,j] - dg[j,i,l])
-        val = zero(T)
+        val = zero(Tg)
         for l in 1:dim
             val += ginv[k, l] * (dg[l, j, i] + dg[l, i, j] - dg[j, i, l])
         end
@@ -182,25 +186,26 @@ function ∂(f::Function, i::Integer, CS::_PointwiseSystem{dim, T}, x₀::Abstra
 end
 
 # A scalar field: the plain partial derivative, no Christoffel correction.
-function _∂(::Number, f_arr, i, CS, x₀)
-    Jac = ForwardDiff.jacobian(x -> [f_arr(x)], collect(x₀))
-    return Jac[1, i]
+_∂(::Number, f_arr::F, i, CS, x₀) where {F} = ForwardDiff.gradient(f_arr, collect(x₀))[i]
+
+_∂(val::AbstractArray, f_arr, i, CS, x₀) = _covariant_derivative(_covariant_data(val, f_arr, CS, x₀), i, size(val))
+
+# What the covariant derivatives of an array field share at a point, whatever
+# the direction: the Jacobian of its natural contravariant components
+# t_nat = t_phys / (χᵢ₁ ⋯ χᵢₙ), one column per direction, these components, the
+# Christoffel symbols and the products χᵢ₁ ⋯ χᵢₙ. `grad` and `divergence` take
+# every direction from one of these.
+function _covariant_data(val::AbstractArray, f_arr::F, CS, x₀) where {F}
+    χ = _χ_func(CS)
+    order = ndims(val)
+    scale = _χ_outer(χ(x₀), order)
+    Jac = ForwardDiff.jacobian(x -> vec(f_arr(x) ./ _χ_outer(χ(x), order)), collect(x₀))
+    return (; Jac, val_nat = Array(val ./ scale), Γ = _Γ_func(CS)(x₀), scale)
 end
 
-function _∂(val::AbstractArray, f_arr, i, CS, x₀)
-    χ₀ = _χ_func(CS)(x₀)
-    order = ndims(val)
-    # Convert to natural contravariant components: t_nat = t_phys / (χᵢ₁ ⋯ χᵢₙ)
-    f_nat = x -> f_arr(x) ./ _χ_outer(_χ_func(CS)(x), order)
-    Jac_nat = ForwardDiff.jacobian(x -> vec(f_nat(x)), collect(x₀))
-    ∂_nat = reshape(Jac_nat[:, i], size(val))
-    # Christoffel correction in natural contravariant frame
-    val_nat = val ./ _χ_outer(χ₀, order)
-    Γᵢ = _Γ_func(CS)(x₀)[i, :, :]
-    correction_nat = _apply_christoffel(Array(val_nat), Γᵢ)
-    # Convert back to physical (normalized) components
-    return (∂_nat .+ correction_nat) .* _χ_outer(χ₀, order)
-end
+# ∇ᵢt in physical components: the partial derivative and the Christoffel
+# correction in the natural frame, brought back to the normalized one.
+_covariant_derivative(d, i, sz) = (reshape(d.Jac[:, i], sz) .+ _apply_christoffel(d.val_nat, d.Γ[i, :, :])) .* d.scale
 
 # ─────────────────────────────────────────────────────────────────
 # Point-wise basis accessors (the exact geometry stores them as fields)
@@ -214,8 +219,8 @@ Return the normalized (orthonormal) basis at point `x₀` as a `RotatedBasis` or
 """
 function normalized_basis(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where {dim, T}
     R = _R_func(CS)(x₀)
-    ET = eltype(R)
-    return RotatedBasis(Matrix{ET}(R))
+    # The dimension is that of the system: no dispatch on the size of `R`.
+    return RotatedBasis(Matrix{eltype(R)}(R), Val(dim))
 end
 
 """
@@ -232,22 +237,21 @@ function natural_basis(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where
 end
 
 """
-    natvec(CS::_PointwiseSystem, x₀, i, var=:cov) → AbstractTens
+    natural_vectors(CS::_PointwiseSystem, x₀, i, var=:cov) → AbstractTens
 
 Return the `i`-th natural basis vector at point `x₀`, either covariant (`var=:cov`,
 proportional to `χᵢ`) or contravariant (`var=:cont`, proportional to `1/χᵢ`).
 """
-natvec(CS::_PointwiseSystem, x₀::AbstractVector, i::Integer, var::Symbol = :cov) =
-    _by_variance(natvec, var, CS, x₀, i)
+natural_vectors(CS::_PointwiseSystem, x₀::AbstractVector, i::Integer, var::Symbol = :cov) = _by_variance(natural_vectors, var, CS, x₀, i)
 
-function natvec(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cov}) where {dim}
+function natural_vectors(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cov}) where {dim}
     χ = _χ_func(CS)(x₀)
     ET = eltype(χ)
     data = Vec{dim}(j -> j == i ? χ[i] : zero(ET))
     return Tens(data, normalized_basis(CS, x₀), (:cov,))
 end
 
-function natvec(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cont}) where {dim}
+function natural_vectors(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cont}) where {dim}
     χ = _χ_func(CS)(x₀)
     ET = eltype(χ)
     data = Vec{dim}(j -> j == i ? one(ET) / χ[i] : zero(ET))
@@ -255,11 +259,11 @@ function natvec(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::V
 end
 
 """
-    unitvec(CS::_PointwiseSystem, x₀, i) → AbstractTens
+    unit_vectors(CS::_PointwiseSystem, x₀, i) → AbstractTens
 
 Return the `i`-th unit vector of the normalized basis at point `x₀`.
 """
-function unitvec(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector, i::Integer) where {dim, T}
+function unit_vectors(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector, i::Integer) where {dim, T}
     ℬnorm = normalized_basis(CS, x₀)
     ET = eltype(_χ_func(CS)(x₀))
     data = Vec{dim}(j -> j == i ? one(ET) : zero(ET))
@@ -295,16 +299,17 @@ end
 
 # The components along the directions of differentiation; on a submanifold the
 # normal one vanishes.
-function _grad_at(::Number, f_arr, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {dim}
-    Jac = ForwardDiff.jacobian(x -> [f_arr(x)], collect(x₀))
-    return [i ≤ nderiv(CS) ? Jac[1, i] / χ[i] : zero(ET) for i in 1:dim]
+function _grad_at(::Number, f_arr::F, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {F, dim}
+    ∇f = ForwardDiff.gradient(f_arr, collect(x₀))
+    return [i ≤ nderiv(CS) ? ∇f[i] / χ[i] : zero(ET) for i in 1:dim]
 end
 
 function _grad_at(val::AbstractArray, f_arr, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {dim}
     order = ndims(val)
     result = zeros(ET, size(val)..., dim)
+    d = _covariant_data(val, f_arr, CS, x₀)
     for i in 1:nderiv(CS)
-        result[fill(:, order)..., i] = ∂(f_arr, i, CS, x₀) ./ χ[i]
+        result[fill(:, order)..., i] = _covariant_derivative(d, i, size(val)) ./ χ[i]
     end
     return result
 end
@@ -319,8 +324,9 @@ function _div_raw(f::Function, CS::_PointwiseSystem{dim}) where {dim}
         # Same promotion as in `_grad_raw`: the buffer holds geometry *and*
         # field, so a field carrying `Dual` numbers stays differentiable.
         result = zeros(promote_type(eltype(χ), eltype(val)), result_size...)
+        d = _covariant_data(val, f_arr, CS, x₀)
         for i in 1:nderiv(CS)
-            cov_∂ = ∂(f_arr, i, CS, x₀)
+            cov_∂ = _covariant_derivative(d, i, size(val))
             sl = selectdim(cov_∂, order, i)
             result .+= sl ./ χ[i]
         end
@@ -438,7 +444,7 @@ curl(f::Function, CS::CoordinateSystem{2, <:Real, <:PointwiseGeometry}) = x₀ -
 curl(::Function, CS::_PointwiseSystem) = throw(
     ArgumentError(
         "curl: a vector field on a pointwise coordinate system of dimension 2 or 3 is needed, " *
-            "got a $(nameof(typeof(CS))) of dimension $(get_dim(CS)); " *
+            "got a $(nameof(typeof(CS))) of dimension $(dimension(CS)); " *
             "`skewgrad(f, CS)`, the skew part of the gradient, is defined in any case."
     )
 )

@@ -35,7 +35,7 @@
         )
         s = majorsymmetric(t)
         @test canonical_components(s) ≈ msym(A)
-        @test get_basis(s) == get_basis(t)
+        @test basis(s) == basis(t)
     end
 
     # Order 2.
@@ -54,14 +54,14 @@
     @test ForwardDiff.derivative(f, 0.4) ≈ ForwardDiff.derivative(x -> canonical_components(TensTI{4, typeof(x), 8}((x, 2.0, 0.3, 0.7, 4.0, 5.0, x^2, 0.1), n))[1, 1, 1, 1], 0.4)
     TensND.Symbolics.@variables a b c
     Ps = symmetric(TensTI{2}(a, b, c, (0, 0, 1)))
-    @test isequal(get_data(Ps), (a, b))
+    @test isequal(coefficients(Ps), (a, b))
 
     # Skew parts, against the canonical arrays.
     mskew(A) = (A - permutedims(A, (3, 4, 1, 2))) / 2
     pair(A, p, sgn) = (A + sgn * permutedims(A, p == 1 ? (2, 1, 3, 4) : (1, 2, 4, 3))) / 2
     for t in (Tens(B), express(Tens(B), ℬr), express(Tens(B), ℬg, (:cov, :cont)))
         @test canonical_components(skew(t)) ≈ (B - transpose(B)) / 2
-        @test get_basis(skew(t)) == get_basis(t)
+        @test basis(skew(t)) == basis(t)
         @test symmetric(t) + skew(t) ≈ t
     end
     G = randn(rng, 3, 3, 3, 3)          # no symmetry at all
@@ -70,7 +70,7 @@
         @test majorsymmetric(t) + majorskew(t) ≈ t
         for p in (1, 2), (f, sgn) in ((minorsymmetric, 1), (minorskew, -1))
             @test canonical_components(f(t, Val(p))) ≈ pair(G, p, sgn)
-            @test get_basis(f(t, Val(p))) == get_basis(t)
+            @test basis(f(t, Val(p))) == basis(t)
         end
         @test canonical_components(minorskew(t)) ≈ pair(pair(G, 1, -1), 2, -1)
         parts = (
@@ -101,5 +101,5 @@
     # Derivatives and symbols go through the skew parts as well.
     @test ForwardDiff.derivative(x -> canonical_components(skew(Tens([x 2x; x^2 1.0])))[1, 2], 0.3) ≈ (2 - 2 * 0.3) / 2
     Ss = skew(Tens([a b; c a]))
-    @test isequal(TensND.Symbolics.simplify(get_array(Ss)[1, 2]), TensND.Symbolics.simplify((b - c) / 2))
+    @test isequal(TensND.Symbolics.simplify(components(Ss)[1, 2]), TensND.Symbolics.simplify((b - c) / 2))
 end

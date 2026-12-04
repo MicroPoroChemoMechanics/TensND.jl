@@ -40,8 +40,8 @@ _im_pair_reader(p, q) = getfield(TensND, Symbol(p, :_, q))
             ((p, q) == (:lame, :poisson) && iszero(ν)) && continue
             B = _im_builder(p, q)(v, ref[p], ref[q])
             @test B isa TensISO{4, v === Val(3) ? 3 : 2}
-            @test all(isapprox.(get_data(B), get_data(C); atol = 1.0e-10 * μ))
-            v === Val(3) && @test get_data(_im_builder(p, q)(ref[p], ref[q])) == get_data(B)
+            @test all(isapprox.(coefficients(B), coefficients(C); atol = 1.0e-10 * μ))
+            v === Val(3) && @test coefficients(_im_builder(p, q)(ref[p], ref[q])) == coefficients(B)
         end
     end
     # The other root of the 2-D (k, E) conversion.
@@ -56,8 +56,8 @@ _im_pair_reader(p, q) = getfield(TensND, Symbol(p, :_, q))
     B = iso_stiffness_young_pwave(ref.young, ref.pwave)
     @test poisson_ratio(B) > 0 && young_modulus(B) ≈ ref.young && pwave_modulus(B) ≈ ref.pwave
     # The builders of 0.10 keep their results.
-    @test get_data(iso_stiffness(5.0, 2.0)) == (15.0, 4.0)
-    @test get_data(iso_stiffness_young_poisson(200.0, 0.3)) == get_data(iso_stiffness(200.0 / (3 * 0.4), 200.0 / 2.6))
+    @test coefficients(iso_stiffness(5.0, 2.0)) == (15.0, 4.0)
+    @test coefficients(iso_stiffness_young_poisson(200.0, 0.3)) == coefficients(iso_stiffness(200.0 / (3 * 0.4), 200.0 / 2.6))
 end
 
 @testset "isotropic moduli: derivatives and inference" begin
@@ -119,19 +119,19 @@ end
     λ, μ = lame_shear(C)
     # Plane strain: the in-plane block of the 3-D stiffness.
     P = plane_strain_stiffness(C)
-    @test get_array(P) ≈ get_array(C)[1:2, 1:2, 1:2, 1:2]
+    @test components(P) ≈ components(C)[1:2, 1:2, 1:2, 1:2]
     @test all(young_poisson(P) .≈ (E, ν))
     # Plane stress: ε₃₃ condensed out of the 3-D Hooke law, σ₃₃ = 0.
     S = plane_stress_stiffness(C)
-    A = get_array(C)
+    A = components(C)
     cond = [A[i, j, k, l] - A[i, j, 3, 3] * A[3, 3, k, l] / A[3, 3, 3, 3] for i in 1:2, j in 1:2, k in 1:2, l in 1:2]
-    @test get_array(S) ≈ cond
+    @test components(S) ≈ cond
     @test lame_lambda(S) ≈ E * ν / (1 - ν^2)
     # The equivalent moduli, both ways.
     @test all(young_poisson(S) .≈ plane_stress_to_plane_strain(E, ν))
-    @test all(get_data(iso_stiffness_young_poisson(Val(2), plane_stress_to_plane_strain(E, ν)...)) .≈ get_data(S))
+    @test all(coefficients(iso_stiffness_young_poisson(Val(2), plane_stress_to_plane_strain(E, ν)...)) .≈ coefficients(S))
     E′, ν′ = plane_strain_to_plane_stress(E, ν)
-    @test all(get_data(plane_stress_stiffness(iso_stiffness_young_poisson(E′, ν′))) .≈ get_data(P))
+    @test all(coefficients(plane_stress_stiffness(iso_stiffness_young_poisson(E′, ν′))) .≈ coefficients(P))
     @test all(plane_stress_to_plane_strain(plane_strain_to_plane_stress(E, ν)...) .≈ (E, ν))
     # Symbolic, exactly.
     e, n = symbols("E ν", positive = true)
@@ -143,13 +143,13 @@ end
 @testset "plane strain and plane stress of a transversely isotropic material" begin
     c = (11.0, 4.0, 3.0, 20.0, 2.5)                  # C₁₁₁₁, C₁₁₂₂, C₁₁₃₃, C₃₃₃₃, C₂₃₂₃
     C = ti_from_constants(c..., [0.0, 0.0, 1.0])
-    A = get_array(C)
+    A = components(C)
     P = @inferred plane_strain_stiffness(C)
     S = @inferred plane_stress_stiffness(C)
     # Plane strain: the block of the plane of isotropy; plane stress: ε₃₃
     # eliminated from σ₃₃ = 0 in the 3-D law.
-    @test get_array(P) ≈ A[1:2, 1:2, 1:2, 1:2]
-    @test get_array(S) ≈ [A[i, j, k, l] - A[i, j, 3, 3] * A[3, 3, k, l] / A[3, 3, 3, 3] for i in 1:2, j in 1:2, k in 1:2, l in 1:2]
+    @test components(P) ≈ A[1:2, 1:2, 1:2, 1:2]
+    @test components(S) ≈ [A[i, j, k, l] - A[i, j, 3, 3] * A[3, 3, k, l] / A[3, 3, 3, 3] for i in 1:2, j in 1:2, k in 1:2, l in 1:2]
     # The engineering constants of the plane are those of the plane-stress stiffness.
     E₁, _, ν₁₂ = ti_constants(C; form = :engineering, role = :stiffness)
     @test bulk_modulus(S) ≈ E₁ / (2 * (1 - ν₁₂))
@@ -158,20 +158,20 @@ end
     # The axis of the material does not enter: the result is that of its plane.
     n = normalize([0.3, -0.5, 0.8])
     Cn = ti_from_constants(c..., n)
-    @test all(get_data(plane_strain_stiffness(Cn)) .≈ get_data(P))
-    @test all(get_data(plane_stress_stiffness(Cn)) .≈ get_data(S))
+    @test all(coefficients(plane_strain_stiffness(Cn)) .≈ coefficients(P))
+    @test all(coefficients(plane_stress_stiffness(Cn)) .≈ coefficients(S))
     # An isotropic material is a transversely isotropic one about any axis.
     Ci = iso_stiffness_young_poisson(70.0, 0.33)
-    Ai = get_array(Ci)
+    Ai = components(Ci)
     Ct = ti_from_constants(Ai[1, 1, 1, 1], Ai[1, 1, 2, 2], Ai[1, 1, 3, 3], Ai[3, 3, 3, 3], Ai[2, 3, 2, 3], n)
-    @test all(get_data(plane_strain_stiffness(Ct)) .≈ get_data(plane_strain_stiffness(Ci)))
-    @test all(get_data(plane_stress_stiffness(Ct)) .≈ get_data(plane_stress_stiffness(Ci)))
+    @test all(coefficients(plane_strain_stiffness(Ct)) .≈ coefficients(plane_strain_stiffness(Ci)))
+    @test all(coefficients(plane_stress_stiffness(Ct)) .≈ coefficients(plane_stress_stiffness(Ci)))
     # Back to three dimensions.
-    @test all(get_data(@inferred iso_from_plane_strain(plane_strain_stiffness(Ci))) .≈ get_data(Ci))
-    @test all(get_data(@inferred iso_from_plane_stress(plane_stress_stiffness(Ci))) .≈ get_data(Ci))
+    @test all(coefficients(@inferred iso_from_plane_strain(plane_strain_stiffness(Ci))) .≈ coefficients(Ci))
+    @test all(coefficients(@inferred iso_from_plane_stress(plane_stress_stiffness(Ci))) .≈ coefficients(Ci))
     # The isotropic material that behaves as C does in its plane, in each state.
-    @test all(get_data(plane_strain_stiffness(iso_from_plane_strain(P))) .≈ get_data(P))
-    @test all(get_data(plane_stress_stiffness(iso_from_plane_stress(S))) .≈ get_data(S))
+    @test all(coefficients(plane_strain_stiffness(iso_from_plane_strain(P))) .≈ coefficients(P))
+    @test all(coefficients(plane_stress_stiffness(iso_from_plane_stress(S))) .≈ coefficients(S))
     # Derivatives: ∂k*/∂C₃₃₃₃ = (C₁₁₃₃/C₃₃₃₃)², and that of the lift, λ = 2λ*μ/(2μ − λ*).
     kstar(x) = bulk_modulus(plane_stress_stiffness(ti_from_constants(c[1], c[2], c[3], x, c[5], n)))
     @test ForwardDiff.derivative(kstar, c[4]) ≈ (c[3] / c[4])^2
@@ -193,7 +193,7 @@ end
 
 # The readers of 0.11.0 on a stiffness, frozen: the new ones must give their bits.
 function _im_frozen(C::TensISO{4, 3})
-    α, β = get_data(C)
+    α, β = coefficients(C)
     k, μ = α / 3, β / 2
     return (
         bulk = k, young = 9 * k * μ / (3 * k + μ), lame = (α - β) / 3, shear = μ,
@@ -201,7 +201,7 @@ function _im_frozen(C::TensISO{4, 3})
     )
 end
 function _im_frozen(C::TensISO{4, 2})
-    α, β = get_data(C)
+    α, β = coefficients(C)
     μ, ν = β / 2, (α - β) / (2 * α)
     return (bulk = α / 2, young = 2 * μ * (1 + ν), lame = (α - β) / 2, shear = μ, poisson = ν, pwave = (α - β) / 2 + 2 * μ)
 end
@@ -241,13 +241,13 @@ end
             B = getfield(TensND, (p, q) == (:bulk, :shear) ? :iso_compliance : Symbol(:iso_compliance_, p, :_, q))
             Sb = B(v, ref[p], ref[q])
             @test Sb isa TensISO{4, v === Val(3) ? 3 : 2}
-            @test all(isapprox.(get_data(Sb), get_data(S); rtol = 1.0e-10))
-            v === Val(3) && @test get_data(B(ref[p], ref[q])) == get_data(Sb)
+            @test all(isapprox.(coefficients(Sb), coefficients(S); rtol = 1.0e-10))
+            v === Val(3) && @test coefficients(B(ref[p], ref[q])) == coefficients(Sb)
         end
     end
     # From (E, ν), the closed form (1 − 2ν)/E 𝕁 + (1 + ν)/E 𝕂.
-    @test get_data(iso_compliance_young_poisson(200.0, 0.3)) == ((1 - 0.6) / 200.0, 1.3 / 200.0)
-    @test get_data(iso_compliance(5.0, 2.0)) == (inv(15.0), inv(4.0))
+    @test coefficients(iso_compliance_young_poisson(200.0, 0.3)) == ((1 - 0.6) / 200.0, 1.3 / 200.0)
+    @test coefficients(iso_compliance(5.0, 2.0)) == (inv(15.0), inv(4.0))
     @test_throws "unknown role `:stifness`" young_modulus(iso_stiffness(5.0, 2.0); role = :stifness)
 end
 
@@ -264,7 +264,7 @@ end
     e, n = symbols("E ν", positive = true)
     for v in (Val(3), Val(2))
         Ss, Cs = iso_compliance_young_poisson(v, e, n), iso_stiffness_young_poisson(v, e, n)
-        @test all(iszero ∘ simplify, get_data(Ss) .- inv.(get_data(Cs)))
+        @test all(iszero ∘ simplify, coefficients(Ss) .- inv.(coefficients(Cs)))
     end
 end
 

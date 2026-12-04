@@ -59,7 +59,7 @@ shows a condensed version of it.
 ```julia
 julia> using SymPyPythonCall, TensND
 
-julia> Spherical = coorsys_spherical() ; θ, ϕ, r = get_coords(Spherical) ; 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unitvec(Spherical) ;
+julia> Spherical = coorsys_spherical() ; θ, ϕ, r = coordinates(Spherical) ; 𝐞ᶿ, 𝐞ᵠ, 𝐞ʳ = unit_vectors(Spherical) ;
 
 julia> @set_coorsys Spherical
 

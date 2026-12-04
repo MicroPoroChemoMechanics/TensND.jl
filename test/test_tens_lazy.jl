@@ -5,7 +5,7 @@
 import Symbolics
 
 # Canonical contravariant components, as a plain array.
-_lz_full(t) = Array(components(t, CanonicalBasis{get_dim(t), Float64}(), ntuple(_ -> :cont, Val(get_order(t)))))
+_lz_full(t) = Array(components(t, CanonicalBasis{dimension(t), Float64}(), ntuple(_ -> :cont, Val(ndims(t)))))
 _lz_full(t::Number) = t
 _lz_δ(i, j) = i == j ? 1.0 : 0.0
 _lz_id2(d) = [_lz_δ(i, j) for i in 1:d, j in 1:d]
@@ -33,9 +33,9 @@ _lz_id4f(d) = [_lz_δ(i, k) * _lz_δ(j, l) for i in 1:d, j in 1:d, k in 1:d, l i
             @test mandel(TensZero{4, d, Float64}()) == zeros(d * (d + 1) ÷ 2, d * (d + 1) ÷ 2)
             @test mandel(TensZero{2, d, Float64}()) == zeros(d * (d + 1) ÷ 2)
         end
-        @test get_data(𝟎₂) == () && get_data(𝕀) == (3.0,)
-        @test get_basis(𝕀) == CanonicalBasis{3, Float64}()
-        @test get_var(𝕀) == (:cont, :cont, :cont, :cont) && get_var(𝟏, 2) == :cont
+        @test coefficients(𝟎₂) == () && coefficients(𝕀) == (3.0,)
+        @test basis(𝕀) == CanonicalBasis{3, Float64}()
+        @test variance(𝕀) == (:cont, :cont, :cont, :cont) && variance(𝟏, 2) == :cont
         @test components(𝟏) == 2 * _lz_id2(3)
         @test components(𝟏, (:cov, :cont)) == 2 * _lz_id2(3)
         ℬ = random_basis(rng, Float64)
@@ -95,9 +95,9 @@ _lz_id4f(d) = [_lz_δ(i, k) * _lz_δ(j, l) for i in 1:d, j in 1:d, k in 1:d, l i
             rand(rng, TensOrtho{2, 3}), rand(rng, TensOrtho{4, 3}), rand(rng, TensCubic),
         )
         for (op, n) in ((dot, 1), (dcontract, 2), (qcontract, 4), (otimes, 0), (Tensors.otimesu, 0), (TensND.otimesul, 0), (TensND.sotimes, 0))
-            for B in partners, Z in (TensZero{get_order(B), 3, Float64}(), TensZero{4, 3, Float64}())
-                o = get_order(Z) + get_order(B) - 2n
-                if get_order(Z) ≥ n && get_order(B) ≥ n
+            for B in partners, Z in (TensZero{ndims(B), 3, Float64}(), TensZero{4, 3, Float64}())
+                o = ndims(Z) + ndims(B) - 2n
+                if ndims(Z) ≥ n && ndims(B) ≥ n
                     @test op(Z, B) == (o == 0 ? 0.0 : TensZero{o, 3, Float64}())
                     @test op(B, Z) == (o == 0 ? 0.0 : TensZero{o, 3, Float64}())
                 else
@@ -136,8 +136,8 @@ _lz_id4f(d) = [_lz_δ(i, k) * _lz_δ(j, l) for i in 1:d, j in 1:d, k in 1:d, l i
         for B in (S, TensISO{3}(2.0), TensISO{3}(2.0, 1.0), rand(rng, TensTI{2}), rand(rng, TensTI{4}), rand(rng, TensOrtho{2, 3}), rand(rng, TensOrtho{4, 3}), rand(rng, TensCubic))
             @test dcontract(𝕀, B) ≈ λ₄ * B
             @test dcontract(B, 𝕀) ≈ λ₄ * B
-            @test _lz_full(dcontract(𝟏, B)) ≈ λ₂ * (get_order(B) == 2 ? tr(_lz_full(B)) : _lz_full(dcontract(TensISO{3}(1.0), B)))
-            @test _lz_full(dcontract(B, 𝟏)) ≈ λ₂ * (get_order(B) == 2 ? tr(_lz_full(B)) : _lz_full(dcontract(B, TensISO{3}(1.0))))
+            @test _lz_full(dcontract(𝟏, B)) ≈ λ₂ * (ndims(B) == 2 ? tr(_lz_full(B)) : _lz_full(dcontract(TensISO{3}(1.0), B)))
+            @test _lz_full(dcontract(B, 𝟏)) ≈ λ₂ * (ndims(B) == 2 ? tr(_lz_full(B)) : _lz_full(dcontract(B, TensISO{3}(1.0))))
         end
         g(L, B) = dcontract(L, B)
         Ciso = TensISO{3}(2.0, 1.0)
@@ -188,7 +188,7 @@ _lz_id4f(d) = [_lz_δ(i, k) * _lz_δ(j, l) for i in 1:d, j in 1:d, k in 1:d, l i
         for t in (-𝕀ᶠ, 2𝕀ᶠ, 𝕀ᶠ * 2, 𝕀ᶠ / 2, inv(𝕀ᶠ), 𝕀ᶠ^2, one(𝕀ᶠ), adjoint(𝕀ᶠ), transpose(𝕀ᶠ))
             @test t isa TensIdentity{4, 3, Float64, :full}
         end
-        @test get_data(inv(𝕀ᶠ)) == (1 / λ,) && get_data(𝕀ᶠ^2) == (λ^2,) && get_data(one(𝕀ᶠ)) == (1.0,)
+        @test coefficients(inv(𝕀ᶠ)) == (1 / λ,) && coefficients(𝕀ᶠ^2) == (λ^2,) && coefficients(one(𝕀ᶠ)) == (1.0,)
         @test 𝕀ᶠ / Symbolics.Num(2) isa TensIdentity{4, 3, <:Any, :full}
         # equality: 𝕀 and 𝕀ᶠ differ unless both vanish
         @test 𝕀ᶠ == TensIdentity{4, 3}(λ, Val(:full))
@@ -234,7 +234,7 @@ _lz_id4f(d) = [_lz_δ(i, k) * _lz_δ(j, l) for i in 1:d, j in 1:d, k in 1:d, l i
         @test ForwardDiff.derivative(λ -> _lz_full(TensIdentity{2, 3}(λ) + A), 0.7) ≈ _lz_full(TensIdentity{2, 3}(1.0))
         Symbolics.@variables μ
         Ls = TensIdentity{4, 3}(μ)
-        @test isequal(get_data(dcontract(Ls, TensIdentity{4, 3}(2))), (2μ,))
+        @test isequal(coefficients(dcontract(Ls, TensIdentity{4, 3}(2))), (2μ,))
         @test isequal(tr(TensIdentity{2, 3}(μ)), 3μ)
         @test (@inferred dcontract(𝕀, Ciso)) isa TensISO{4, 3, Float64}
         @test (@inferred dot(𝟏, v)) == 2 * v

@@ -42,14 +42,14 @@ using Tensors
 
 ℬ = Basis(Sym[1 0 0; 0 1 0; 0 1 1])
 
-# The four stored matrices. `vecbasis(ℬ, :cov)` holds the ``\underline{e}_i``,
-# `vecbasis(ℬ, :cont)` the dual vectors ``\underline{e}^i``.
+# The four stored matrices. `basis_vectors(ℬ, :cov)` holds the ``\underline{e}_i``,
+# `basis_vectors(ℬ, :cont)` the dual vectors ``\underline{e}^i``.
 
-vecbasis(ℬ, :cov)
+basis_vectors(ℬ, :cov)
 
 #-
 
-vecbasis(ℬ, :cont)
+basis_vectors(ℬ, :cont)
 
 # The covariant metric ``g_{ij}`` and its inverse ``g^{ij}``:
 
@@ -68,7 +68,7 @@ tsimplify(metric(ℬ, :cont) * metric(ℬ, :cov))
 
 #-
 
-tsimplify(transpose(vecbasis(ℬ, :cont)) * vecbasis(ℬ, :cov))
+tsimplify(transpose(basis_vectors(ℬ, :cont)) * basis_vectors(ℬ, :cov))
 
 # The basis is neither orthogonal nor orthonormal, which is exactly why variance
 # will matter below:
@@ -175,7 +175,7 @@ round.(diag(metric(ℬχ, :cov)) .- [χ[i]^2 for i in 1:3], digits = 14)
 # and the dual vectors are ``\underline{e}^i=\underline{e}_i/\chi_i^2``:
 
 round.(
-    vecbasis(ℬχ, :cont) .- vecbasis(ℬχ, :cov) * diagm([1 / χ[i]^2 for i in 1:3]),
+    basis_vectors(ℬχ, :cont) .- basis_vectors(ℬχ, :cov) * diagm([1 / χ[i]^2 for i in 1:3]),
     digits = 14,
 )
 

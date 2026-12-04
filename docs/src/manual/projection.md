@@ -34,7 +34,7 @@ tolerance on it is independent of the units of the moduli.
 using TensND, LinearAlgebra
 
 n = [0.0, 0.0, 1.0]
-C = get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n))
+C = components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n))
 
 B, d, drel = project(C, :TI, n)
 (typeof(B), drel)
@@ -57,7 +57,7 @@ it:
 ```@example proj
 θ, ϕ = 0.6, 1.1
 n_tilt = [sin(θ)cos(ϕ), sin(θ)sin(ϕ), cos(θ)]
-C_tilt = get_array(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n_tilt))
+C_tilt = components(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, n_tilt))
 
 B_opt, _, drel_opt = project(C_tilt, :TI)
 (round.(collect(axis(B_opt)), digits = 8), drel_opt)
@@ -118,7 +118,7 @@ coinciding there.
 ```@example proj
 ℬ = CanonicalBasis{3, Float64}()
 cub = cubic_from_constants(10.0, 4.0, 2.0, ℬ)
-B, d, drel = project(get_array(cub), :CUBIC, ℬ)
+B, d, drel = project(components(cub), :CUBIC, ℬ)
 drel
 ```
 
@@ -184,19 +184,19 @@ in that frame; without it, the frame is found in closed form, with no search
 that exchanges ``C_{11}`` and ``C_{22}``.
 
 ```@example proj
-𝕋₂ = Tens(get_array(TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(0.7))))    # orthotropic, its class forgotten
+𝕋₂ = Tens(components(TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(0.7))))    # orthotropic, its class forgotten
 B₂, d₂, drel₂ = project(𝕋₂, :ORTHO)
-get_data(B₂), drel₂
+coefficients(B₂), drel₂
 ```
 
 ```@example proj
-get_data(best_fit_ortho(𝕋₂, Basis(0.7))), project(𝕋₂, :ORTHO, Basis(0.2))[3]
+coefficients(best_fit_ortho(𝕋₂, Basis(0.7))), project(𝕋₂, :ORTHO, Basis(0.2))[3]
 ```
 
 `best_sym_tens` tries `(:ISO, :CUBIC, :ORTHO)` in the plane:
 
 ```@example proj
-ℚ₂ = Tens(get_array(cubic_from_constants(10.0, 4.0, 2.0, Basis(0.4))))
+ℚ₂ = Tens(components(cubic_from_constants(10.0, 4.0, 2.0, Basis(0.4))))
 best_sym_tens(𝕋₂)[4], best_sym_tens(ℚ₂)[4], (isorthotropic(ℚ₂), iscubic(ℚ₂), iscubic(𝕋₂))
 ```
 
@@ -215,9 +215,9 @@ give different materials:
 
 ```@example proj
 ort = TensOrtho(10.0, 8.0, 9.0, 3.0, 2.0, 4.0, 2.5, 3.0, 1.5, CanonicalBasis{3, Float64}())
-Biso, _, _ = project(get_array(ort), :ISO)
-Siso, _, _ = project(get_array(inv(ort)), :ISO)
-round(norm(get_array(inv(Biso)) - get_array(Siso)) / norm(get_array(Siso)), digits = 4)
+Biso, _, _ = project(components(ort), :ISO)
+Siso, _, _ = project(components(inv(ort)), :ISO)
+round(norm(components(inv(Biso)) - components(Siso)) / norm(components(Siso)), digits = 4)
 ```
 
 Alternatives invariant under inversion are discussed in

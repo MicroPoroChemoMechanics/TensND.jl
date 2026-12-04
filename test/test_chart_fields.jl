@@ -73,7 +73,7 @@ using StaticArrays: SVector
             t′ = cross(r, t)
             at(F) = canonical_components(tensor_at(F, x))
             # components: (C_tttt, C_ttt't', C_ttrr, C_rrrr, C_trtr)
-            @test collect(get_data(radial_ti(chart, hill.k + hill.m, hill.k - hill.m, hill.l, hill.n, hill.p; form = :components).pattern)) ≈ collect(get_data(radial_ti(chart; hill...).pattern))
+            @test collect(coefficients(radial_ti(chart, hill.k + hill.m, hill.k - hill.m, hill.l, hill.n, hill.p; form = :components).pattern)) ≈ collect(coefficients(radial_ti(chart; hill...).pattern))
             # Hill's moduli by position, in Hill's order (k, l, m, n, p), and read back
             F = radial_ti(chart, hill.k, hill.l, hill.m, hill.n, hill.p; form = :hill)
             @test F == radial_ti(chart; hill...)
@@ -104,7 +104,7 @@ using StaticArrays: SVector
         end
         @test_throws ArgumentError radial_ti(SphericalChart(), 1.0, 2.0, 3.0, 4.0, 5.0; form = :voigt)
         E₁, E₃ = symbols("E_1 E_3", positive = true)
-        Sᵣ = get_data(radial_ti(SphericalChart(), E₁, E₃, Sym(1) / 4, Sym(1) / 10, Sym(5); form = :engineering).pattern)
+        Sᵣ = coefficients(radial_ti(SphericalChart(), E₁, E₃, Sym(1) / 4, Sym(1) / 10, Sym(5); form = :engineering).pattern)
         @test iszero(simplify(Sᵣ[1] - 1 / E₃))          # ℓ₁ = S_rrrr
     end
 
@@ -114,13 +114,13 @@ using StaticArrays: SVector
         a, b = symbols("a b", positive = true)
         for (chart, CS, i) in ((SphericalChart(), coorsys_spherical(), 3), (CylindricalChart(), coorsys_cylindrical(), 1))
             K = tensor_at(radial_ti(chart, a, b), CS)
-            e = unitvec(CS)
+            e = unit_vectors(CS)
             @test iszero(simplify((e[i] ⋅ K) ⋅ e[i] - b))
             @test all(iszero(simplify((e[j] ⋅ K) ⋅ e[j] - a)) for j in 1:3 if j != i)
         end
         # Symbolic moduli stay exact: √2 is the symbolic one.
         n, l, k, m, p = symbols("n l k m p", positive = true)
-        @test get_data(radial_ti(SphericalChart(); n, l, k, m, p).pattern) == (n, 2k, sqrt(Sym(2)) * l, 2m, 2p)
+        @test coefficients(radial_ti(SphericalChart(); n, l, k, m, p).pattern) == (n, 2k, sqrt(Sym(2)) * l, 2m, 2p)
         @test radial_ti(SphericalChart(), k, l, m, n, p; form = :hill) == radial_ti(SphericalChart(); n, l, k, m, p)
         @test hill_moduli(radial_ti(CylindricalChart(); n, l, k, m, p)) == (; k, l, m, n, p)
         # Symbolic coefficients at a numeric point: the frame is made of numbers.

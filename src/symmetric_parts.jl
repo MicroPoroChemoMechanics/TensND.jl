@@ -11,11 +11,11 @@
 Tensors.majorsymmetric(t::Union{TensISO{4}, TensCubic, TensOrtho{4, 3, <:Any, 9}, TensOrtho{4, 2, <:Any, 4}}) = t
 # The symmetric part of the normal block, the nine-constant form on the same frame.
 function Tensors.majorsymmetric(t::TensOrtho{4, 3, <:Any, 12})
-    C11, C22, C33, C12, C13, C23, C44, C55, C66, C21, C31, C32 = get_data(t)
+    C11, C22, C33, C12, C13, C23, C44, C55, C66, C21, C31, C32 = coefficients(t)
     return _rebuild(t, (C11, C22, C33, (C12 + C21) / 2, (C13 + C31) / 2, (C23 + C32) / 2, C44, C55, C66))
 end
 function Tensors.majorsymmetric(t::TensOrtho{4, 2, T, 5}) where {T}
-    C11, C22, C12, C66, C21 = get_data(t)
+    C11, C22, C12, C66, C21 = coefficients(t)
     return TensOrtho{4, 2, T}((C11, C22, (C12 + C21) / 2, C66), frame(t))
 end
 Tensors.majorsymmetric(t::TensTI{4, T, 5}) where {T} = t
@@ -46,10 +46,10 @@ second as well.
 See also `Tensors.symmetric` for a second-order tensor.
 """
 function Tensors.majorsymmetric(t::AbstractTens{4})
-    v = get_var(t)
+    v = variance(t)
     w = (v[1], v[2], v[1], v[2])
     A = components(t, w)
-    return Tens((A + permutedims(A, (3, 4, 1, 2))) / 2, get_basis(t), w)
+    return Tens((A + permutedims(A, (3, 4, 1, 2))) / 2, basis(t), w)
 end
 
 # Every structured fourth-order tensor has the minor symmetries.
@@ -75,9 +75,9 @@ instead of two.
 See also `Tensors.majorsymmetric`.
 """
 function Tensors.minorsymmetric(t::AbstractTens{4})
-    v = get_var(t)
+    v = variance(t)
     w = (v[1], v[1], v[3], v[3])
-    return Tens(_minorsymmetric(components(t, w)), get_basis(t), w)
+    return Tens(_minorsymmetric(components(t, w)), basis(t), w)
 end
 _minorsymmetric(A::Tensors.SymmetricTensor{4}) = A
 _minorsymmetric(A::Tensors.Tensor{4}) = Tensors.minorsymmetric(A)
@@ -89,7 +89,7 @@ Tensors.symmetric(t::TensOrtho{2}) = t
 Tensors.symmetric(t::TensTI{2, T, 2}) where {T} = t
 # a·𝟏ₜ + b·n⊗n + c·w: the skew in-plane part c·w goes.
 function Tensors.symmetric(t::TensTI{2, T, 3}) where {T}
-    a, b, _ = get_data(t)
+    a, b, _ = coefficients(t)
     return TensTI{2}(a, b, axis(t))
 end
 
@@ -103,10 +103,10 @@ goes); a general one stays in its basis, its components written with one
 variance before transposing.
 """
 function Tensors.symmetric(t::AbstractTens{2})
-    v = get_var(t)
+    v = variance(t)
     w = (v[1], v[1])
     A = components(t, w)
-    return Tens((A + transpose(A)) / 2, get_basis(t), w)
+    return Tens((A + transpose(A)) / 2, basis(t), w)
 end
 
 # The skew part of a structured order-2 tensor is the remainder of its symmetric
@@ -125,10 +125,10 @@ transposing. Applied to the gradient of a displacement it is the tensor of
 infinitesimal rotation, see [`skewgrad`](@ref).
 """
 function Tensors.skew(t::AbstractTens{2})
-    v = get_var(t)
+    v = variance(t)
     w = (v[1], v[1])
     A = components(t, w)
-    return Tens((A - transpose(A)) / 2, get_basis(t), w)
+    return Tens((A - transpose(A)) / 2, basis(t), w)
 end
 
 # Every structured fourth-order tensor has the minor symmetries, and the
@@ -153,10 +153,10 @@ the variances of the first.
 See also `Tensors.majorsymmetric`, [`minorskew`](@ref).
 """
 function majorskew(t::AbstractTens{4})
-    v = get_var(t)
+    v = variance(t)
     w = (v[1], v[2], v[1], v[2])
     A = components(t, w)
-    return Tens((A - permutedims(A, (3, 4, 1, 2))) / 2, get_basis(t), w)
+    return Tens((A - permutedims(A, (3, 4, 1, 2))) / 2, basis(t), w)
 end
 
 # The pair `p` (1 for `ij`, 2 for `kl`) of a fourth-order tensor: its two
@@ -169,9 +169,9 @@ _pair_perm(::Val{2}) = (1, 2, 4, 3)
 # `½(t ± t transposed on the pair p)`: `s = +1` for the symmetric part, `-1` for
 # the skew one.
 function _pair_part(t::AbstractTens{4}, p::Val, s)
-    w = _pair_var(get_var(t), p)
+    w = _pair_var(variance(t), p)
     A = components(t, w)
-    return Tens((A + s * permutedims(A, _pair_perm(p))) / 2, get_basis(t), w)
+    return Tens((A + s * permutedims(A, _pair_perm(p))) / 2, basis(t), w)
 end
 
 # One pair or the other, a single signature for both, so that the structured

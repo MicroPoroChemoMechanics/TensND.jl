@@ -103,7 +103,7 @@ end
     for class in (TensTI{4}, TensTI{4, Float64, 6}, TensTI{4, Float64, 8}, TensTI{2}, TensTI{2, Float64, 3})
         @test axis(rand(_rt_rng, class; axis = n)) == n
         # A frame gives its third vector as the axis, the convention of `frame_from_axis`.
-        @test collect(axis(rand(_rt_rng, class; frame = ℬ))) ≈ TensND.vecbasis(ℬ, :cov)[:, 3]
+        @test collect(axis(rand(_rt_rng, class; frame = ℬ))) ≈ TensND.basis_vectors(ℬ, :cov)[:, 3]
         @test_throws ArgumentError rand(_rt_rng, class; axis = n, frame = ℬ)
     end
     for class in (TensOrtho{4, 3}, TensOrtho{4, 3, Float64, 12}, TensOrtho{2, 3}, TensCubic)
@@ -127,7 +127,7 @@ end
     @test _rt_ks(ω, w -> (w - sin(w)) / π) < _rt_ks_bound(n)
     # Uniform Euler angles are not uniform rotations: the axis e₃ of the frame
     # has the height cos θ, of mean square 1/2 instead of 1/3.
-    euler = [Matrix(TensND.vecbasis(RotatedBasis(π * rand(_rt_rng), 2π * rand(_rt_rng), 2π * rand(_rt_rng)))) for _ in 1:n]
+    euler = [Matrix(TensND.basis_vectors(RotatedBasis(π * rand(_rt_rng), 2π * rand(_rt_rng), 2π * rand(_rt_rng)))) for _ in 1:n]
     @test abs(_rt_mean(R -> R[3, 3]^2, euler) - 1 / 3) > 0.1
     @test abs(_rt_mean(R -> R[3, 3]^2, Rs) - 1 / 3) < 0.01
     # A random axis: uniform on the sphere, its height uniform on [-1, 1].
@@ -137,7 +137,7 @@ end
     @test _rt_ks([v[3] for v in ns], z -> (z + 1) / 2) < _rt_ks_bound(n)
     @test _rt_ks([atan(v[2], v[1]) for v in ns], φ -> (φ + π) / (2π)) < _rt_ks_bound(n)
     # The frame of a random basis is a random rotation.
-    ℬs = [Matrix(TensND.vecbasis(random_basis(_rt_rng))) for _ in 1:n]
+    ℬs = [Matrix(TensND.basis_vectors(random_basis(_rt_rng))) for _ in 1:n]
     @test abs(_rt_mean(R -> R[3, 3]^2, ℬs) - 1 / 3) < 0.01 && abs(_rt_mean(R -> tr(R)^2, ℬs) - 1) < 5 * sqrt(2 / n)
 end
 
@@ -172,4 +172,11 @@ end
         @test maximum(abs, diag(s) .- 1) < tol
         @test maximum(abs, (s - Diagonal(diag(s))) .- (1 .- I(6)) / 2) < tol
     end
+end
+
+@testset "a class without a random law is refused" begin
+    # These looped without end between `rand` and the sampler of the type.
+    @test_throws ArgumentError rand(_rt_rng, Tens{3, 3})
+    @test_throws ArgumentError rand(_rt_rng, TensOrtho)
+    @test_throws ArgumentError rand(Tens{1, 3})
 end

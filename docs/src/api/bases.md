@@ -16,13 +16,13 @@ OrthogonalBasis
 CylindricalBasis
 SphericalBasis
 AllOrthogonalBasis
-vecbasis
+basis_vectors
 metric
 angles
 direction_from_angles
 isorthogonal
 isorthonormal
-get_dim
+dimension
 init_cartesian
 init_polar
 init_cylindrical

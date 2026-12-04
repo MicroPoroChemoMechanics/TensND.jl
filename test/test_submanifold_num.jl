@@ -23,7 +23,7 @@
         @test canonical_components(normal(S, u)) ≈ [sin(u[1])cos(u[2]), sin(u[1])sin(u[2]), cos(u[1])]
         # The surface gradient of f = cos θ sin ϕ: (∂θ f / R) 𝐞θ + (∂ϕ f / (R sin θ)) 𝐞ϕ.
         f(v) = cos(v[1]) * sin(v[2])
-        eθ, eϕ = (canonical_components(unitvec(S, u, i)) for i in 1:2)
+        eθ, eϕ = (canonical_components(unit_vectors(S, u, i)) for i in 1:2)
         expected = (-sin(u[1]) * sin(u[2]) / R) * eθ + (cos(u[1]) * cos(u[2]) / (R * sin(u[1]))) * eϕ
         @test canonical_components(grad(f, S)(u)) ≈ expected
     end

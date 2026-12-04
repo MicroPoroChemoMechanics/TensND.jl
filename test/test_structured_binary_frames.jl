@@ -60,7 +60,7 @@ end
 @testset "shared symmetries keep a class" begin
     ℬ = _sb_frame()
     ℬp = permute_basis(ℬ, (2, 3, 1))              # the same axes, permuted, one negated
-    E = Matrix(TensND.vecbasis(ℬ, :cov))
+    E = Matrix(TensND.basis_vectors(ℬ, :cov))
     same(A, B, op) = _sb_close(Array(canonical_components(op(A, B))), op(Array(canonical_components(A)), Array(canonical_components(B))))
     O9(ℱ) = TensOrtho(9.0, 8.0, 7.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, ℱ)
     O12(ℱ) = TensOrtho(160.0, 120.0, 95.0, 55.0, 48.0, 42.0, 33.0, 29.0, 27.0, 31.0, 22.0, 17.0, ℱ)

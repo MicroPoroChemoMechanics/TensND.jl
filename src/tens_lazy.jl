@@ -152,16 +152,15 @@ Base.getindex(t::_IdSym, i::Integer, j::Integer, k::Integer, l::Integer) =
 Base.getindex(t::_IdFull, i::Integer, j::Integer, k::Integer, l::Integer) =
     t.λ * δkron(typeof(t.λ), i, k) * δkron(typeof(t.λ), j, l)
 
-get_data(::TensZero) = ()
-get_data(t::TensIdentity) = (t.λ,)
-get_array(t::_LazyTens) = Array(t)
-get_basis(::_LazyTens{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
-get_var(::_LazyTens{order}) where {order} = ntuple(_ -> :cont, Val(order))
-get_var(::_LazyTens, i::Integer) = :cont
-components(t::_LazyTens) = get_array(t)
+coefficients(::TensZero) = ()
+coefficients(t::TensIdentity) = (t.λ,)
+components(t::_LazyTens) = Array(t)
+basis(::_LazyTens{order, dim, T}) where {order, dim, T} = CanonicalBasis{dim, T}()
+variance(::_LazyTens{order}) where {order} = ntuple(_ -> :cont, Val(order))
+variance(::_LazyTens, i::Integer) = :cont
 # both are the same in every orthonormal basis, whatever the variances
-components(t::_LazyTens{order, dim}, ::OrthonormalBasis{dim}, ::NTuple{order, Symbol}) where {order, dim} = get_array(t)
-components(t::_LazyTens{order}, ::NTuple{order, Symbol}) where {order} = get_array(t)
+components(t::_LazyTens{order, dim}, ::OrthonormalBasis{dim}, ::NTuple{order, Symbol}) where {order, dim} = components(t)
+components(t::_LazyTens{order}, ::NTuple{order, Symbol}) where {order} = components(t)
 express(t::_LazyTens{order, dim}, ℬ::OrthonormalBasis{dim}) where {order, dim} = Tens(_static_tensor(t), ℬ)
 express(t::_LazyTens{order, dim}, ℬ::OrthonormalBasis{dim}, ::NTuple{order, Symbol}) where {order, dim} =
     Tens(_static_tensor(t), ℬ)
@@ -169,11 +168,11 @@ express(t::_LazyTens{order, dim}, ℬ::OrthonormalBasis{dim}, ::NTuple{order, Sy
 @inline _static_tensor(t::_LazyTens{order, dim}) where {order, dim} =
     order in (2, 4) && dim in (2, 3) ?
     SymmetricTensor{order, dim, eltype(t)}((ij...) -> @inbounds t[ij...]) :
-    _static_tensor(get_array(t), Val(dim), Val(order))
+    _static_tensor(components(t), Val(dim), Val(order))
 # 𝕀ᶠ has not the minor symmetries: a `Tensor`
 @inline _static_tensor(t::_IdFull{dim}) where {dim} =
     dim in (2, 3) ? Tensor{4, dim, eltype(t)}((ij...) -> @inbounds t[ij...]) :
-    _static_tensor(get_array(t), Val(dim), Val(4))
+    _static_tensor(components(t), Val(dim), Val(4))
 
 # The isotropic tensor each one is.
 TensISO(t::TensIdentity{2, dim}) where {dim} = TensISO{dim}(t.λ)
@@ -282,7 +281,7 @@ for (F, OP) in ((:_lazy_add, :+), (:_lazy_sub, :-))
         $F(a::TensIdentity, B::AbstractTens) = $OP(_eager(a), B)
         $F(A::AbstractTens, b::TensIdentity) = $OP(A, _eager(b))
         # the operands of a sum share their order and dimension
-        $F(a::TensZero, b::TensZero) = TensZero{get_order(a), get_dim(a), promote_type(eltype(a), eltype(b))}()
+        $F(a::TensZero, b::TensZero) = TensZero{ndims(a), dimension(a), promote_type(eltype(a), eltype(b))}()
         $F(::TensZero, b::TensIdentity) = $OP(b)
         $F(a::TensIdentity, ::TensZero) = a
         $F(a::TensIdentity, b::TensIdentity) = $OP(_eager(a), _eager(b))
@@ -317,7 +316,7 @@ _zero_product(n::Int, A::AbstractTens{o1, dim}, B::AbstractTens{o2, dim}) where 
 # λ 𝟏 is the identity map for the simple contraction, on either side.
 _identity_dot(a::TensIdentity{2}, B::AbstractTens) = a.λ * B
 _identity_dot(A::AbstractTens, b::TensIdentity{2}) = b.λ * A
-_identity_dot(a::TensIdentity{2}, b::TensIdentity{2}) = TensIdentity{2, get_dim(a)}(a.λ * b.λ)
+_identity_dot(a::TensIdentity{2}, b::TensIdentity{2}) = TensIdentity{2, dimension(a)}(a.λ * b.λ)
 
 # λ 𝟏 ⊡ 𝐀 contracts the first two indices of 𝐀, 𝐀 ⊡ λ 𝟏 its last two; λ 𝕀ᶠ ⊡ 𝐀
 # and 𝐀 ⊡ λ 𝕀ᶠ are λ 𝐀; λ 𝕀 ⊡ 𝐀 is λ times the symmetric part of 𝐀 in its first
@@ -333,15 +332,15 @@ _identity_ddot(A::AbstractTens, b::_IdFull) = b.λ * A
 # the result, 𝕀 as soon as one of them is 𝕀, the trace of 𝟏 for 𝟏 ⊡ 𝟏
 for I4 in (:_IdSym, :_IdFull)
     @eval begin
-        _identity_ddot(a::$I4, b::TensIdentity{2}) = TensIdentity{2, get_dim(a)}(a.λ * b.λ)
-        _identity_ddot(a::TensIdentity{2}, b::$I4) = TensIdentity{2, get_dim(a)}(a.λ * b.λ)
+        _identity_ddot(a::$I4, b::TensIdentity{2}) = TensIdentity{2, dimension(a)}(a.λ * b.λ)
+        _identity_ddot(a::TensIdentity{2}, b::$I4) = TensIdentity{2, dimension(a)}(a.λ * b.λ)
     end
     for J4 in (:_IdSym, :_IdFull)
         S = I4 === J4 === :_IdFull ? QuoteNode(:full) : QuoteNode(:sym)
-        @eval _identity_ddot(a::$I4, b::$J4) = TensIdentity{4, get_dim(a)}(a.λ * b.λ, Val($S))
+        @eval _identity_ddot(a::$I4, b::$J4) = TensIdentity{4, dimension(a)}(a.λ * b.λ, Val($S))
     end
 end
-_identity_ddot(a::TensIdentity{2}, b::TensIdentity{2}) = get_dim(a) * a.λ * b.λ
+_identity_ddot(a::TensIdentity{2}, b::TensIdentity{2}) = dimension(a) * a.λ * b.λ
 
 # The tensors whose type carries the symmetry of a pair of indices: the
 # structured ones and the lazy ones (both pairs), and those stored as

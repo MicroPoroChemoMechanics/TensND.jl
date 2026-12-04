@@ -85,7 +85,7 @@ opm_inferred_basis(t, ℬ) = @inferred operator_matrix(t, ℬ)
             @test_throws ArgumentError operator_matrix(Tens(A); symmetrize = false)
 
             ℬ = random_basis(rng, Val(d))
-            R = Matrix(vecbasis(ℬ))
+            R = Matrix(basis_vectors(ℬ))
             t = Tens(As, ℬ)
             Mr = operator_matrix(t)
             @test opm_maps(Mr, opm_rotate(As, R), rng)
@@ -94,7 +94,7 @@ opm_inferred_basis(t, ℬ) = @inferred operator_matrix(t, ℬ)
             t0 = Tens(opm_rotate(As, R))
             @test operator_matrix(t, ℬ) ≈ opm_km(As)
             @test operator_matrix(t0, ℬ) ≈ opm_km(As)
-            @test operator_matrix(t0, ℬ) ≈ opm_km(Array(get_array(express(t0, ℬ))))
+            @test operator_matrix(t0, ℬ) ≈ opm_km(Array(components(express(t0, ℬ))))
             if d ≤ 3
                 @test opm_inferred(t) isa SMatrix{n, n, Float64}
                 @test opm_inferred(Tens(A)) isa SMatrix{n, n, Float64}
@@ -116,7 +116,7 @@ opm_inferred_basis(t, ℬ) = @inferred operator_matrix(t, ℬ)
             transverse_isotropify(Tens(opm_minor(randn(rng, 3, 3, 3, 3))), n̂),
         )
         for t in structured
-            d = get_dim(t)
+            d = dimension(t)
             n = mandel_length(d)
             A = opm_arr(t)
             M = operator_matrix(t)
@@ -124,7 +124,7 @@ opm_inferred_basis(t, ℬ) = @inferred operator_matrix(t, ℬ)
             @test M ≈ opm_km(A)
             @test M ≈ operator_matrix(t; symmetrize = false)
             ℬ = d == 2 ? ℬ2 : random_basis(rng, Val(d))
-            @test operator_matrix(t, ℬ) ≈ opm_km(opm_rotate(A, transpose(Matrix(vecbasis(ℬ)))))
+            @test operator_matrix(t, ℬ) ≈ opm_km(opm_rotate(A, transpose(Matrix(basis_vectors(ℬ)))))
             @test opm_arr(from_operator_matrix(M, Val(4))) ≈ A
             if d ≤ 3
                 @test opm_inferred(t) isa SMatrix{n, n, Float64}
@@ -155,7 +155,7 @@ opm_inferred_basis(t, ℬ) = @inferred operator_matrix(t, ℬ)
             a, v = randn(rng, d, d), randn(rng, d)
             @test operator_matrix(Tens(a)) * v ≈ a * v
             ℬ = random_basis(rng, Val(d))
-            R = Matrix(vecbasis(ℬ))
+            R = Matrix(basis_vectors(ℬ))
             t = Tens(a, ℬ)
             @test operator_matrix(t) * v ≈ R * a * transpose(R) * v
             @test operator_matrix(t, ℬ) ≈ a
@@ -188,7 +188,7 @@ opm_inferred_basis(t, ℬ) = @inferred operator_matrix(t, ℬ)
         @test M isa SMatrix{3, 3}
         @test all(iszero, simplify.(M - expected))
         @test all(iszero, simplify.(operator_matrix(C, ℬ2) - expected))
-        @test all(iszero, simplify.(operator_matrix(Tens(Array(get_array(C)))) - expected))
+        @test all(iszero, simplify.(operator_matrix(Tens(Array(components(C)))) - expected))
     end
 
     @testsection "definiteness" begin
@@ -252,7 +252,7 @@ opm_inferred_basis(t, ℬ) = @inferred operator_matrix(t, ℬ)
             A = opm_minor(randn(rng, d, d, d, d))
             M = opm_km(A)
             α, β = iso_average_mandel(M)
-            @test [α, β] ≈ collect(get_data(isotropify(Tens(A))))
+            @test [α, β] ≈ collect(coefficients(isotropify(Tens(A))))
             @test collect(iso_average_mandel(SMatrix{n, n}(M))) ≈ [α, β]
         end
 

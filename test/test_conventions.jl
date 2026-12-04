@@ -7,7 +7,7 @@
 
 @testsection "Documented conventions" begin
 
-    arr(x) = get_array(x)
+    arr(x) = components(x)
     n = (0.0, 0.0, 1.0)
     W = walpole_basis(n)
     Ws = walpole_basis_sym(n)
@@ -216,7 +216,7 @@
         # look non-minor-symmetric, `_KM_of_array` built a 9×9 matrix and this
         # threw a DimensionMismatch.
         nf = [0.0, 0.0, 1.0]
-        f(α) = get_data(
+        f(α) = coefficients(
             project(arr(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [sin(α), 0.0, cos(α)])), :TI, nf)[1]
         )[1]
         for α in (0.3, 0.7)
@@ -228,7 +228,7 @@
         # converted to the field's element type and produced NaN derivatives at
         # the gimbal-lock point of the canonical frame.
         for fr in (CanonicalBasis{3, Float64}(), Basis(0.3, 0.8, 0.2))
-            g(α) = get_data(
+            g(α) = coefficients(
                 project(arr(ti_from_constants(10.0, 3.0, 2.5, 12.0, 2.0, [sin(α), 0.0, cos(α)])), :ORTHO, fr)[1]
             )[1]
             ad = ForwardDiff.derivative(g, 0.5)
@@ -242,10 +242,10 @@
 
     @testset "Γᵏᵢⱼ = ∂ᵢ𝐚ⱼ ⋅ 𝐚ᵏ, with Γ[i,j,k] = Γᵏᵢⱼ" begin
         CS = coorsys_spherical()
-        coords = get_coords(CS)
+        coords = coordinates(CS)
         Γ = christoffel(CS)
         for i in 1:3, j in 1:3, k in 1:3
-            direct = ∂(natvec(CS, j, :cov), coords[i], CS) ⋅ natvec(CS, k, :cont)
+            direct = ∂(natural_vectors(CS, j, :cov), coords[i], CS) ⋅ natural_vectors(CS, k, :cont)
             @test iszero(tsimplify(direct - Γ[i, j, k]))
         end
         # Symmetric in the lower pair.
@@ -258,16 +258,16 @@
         # Both are invisible on symmetric fields, hence the deliberately
         # non-symmetric one below.
         Cartesian = coorsys_cartesian()
-        X = get_coords(Cartesian)
-        E = unitvec(Cartesian)
+        X = coordinates(Cartesian)
+        E = unit_vectors(Cartesian)
         v = sum(SymFunction("v$i", real = true)(X...) * E[i] for i in 1:3)
-        Gv = get_array(grad(v, Cartesian))
+        Gv = components(grad(v, Cartesian))
         for i in 1:3, j in 1:3
             @test iszero(tsimplify(Gv[i, j] - diff(SymFunction("v$i", real = true)(X...), X[j])))
         end
 
         t = Tens(Tensor{2, 3}((i, j) -> SymFunction("t$i$j", real = true)(X...)))
-        dv = get_array(divergence(t, Cartesian))
+        dv = components(divergence(t, Cartesian))
         for i in 1:3
             expected = sum(diff(SymFunction("t$i$j", real = true)(X...), X[j]) for j in 1:3)
             @test iszero(tsimplify(dv[i] - expected))
@@ -278,7 +278,7 @@
         # Every predefined system is orthogonal, and on an orthogonal chart the
         # covariant and contravariant natural vectors coincide — so a swap
         # between the two is invisible there. It was not invisible here: with
-        # the variances exchanged, `natvec(CS, i, :cov)` returned the *dual*
+        # the variances exchanged, `natural_vectors(CS, i, :cov)` returned the *dual*
         # vector instead of ∂OM/∂qⁱ and the Laplacian of a harmonic function
         # came out nonzero on any skew chart.
         u, v = symbols("u v", real = true)
@@ -287,11 +287,11 @@
         @test !isorthonormal(normalized_basis(CS))               # genuinely skew
 
         # aᵢ = ∂OM/∂qⁱ
-        @test all(iszero, tsimplify(canonical_components(natvec(CS, 1, :cov)) - [Sym(1), Sym(0)]))
-        @test all(iszero, tsimplify(canonical_components(natvec(CS, 2, :cov)) - [2v, Sym(1)]))
+        @test all(iszero, tsimplify(canonical_components(natural_vectors(CS, 1, :cov)) - [Sym(1), Sym(0)]))
+        @test all(iszero, tsimplify(canonical_components(natural_vectors(CS, 2, :cov)) - [2v, Sym(1)]))
         # duality aᵢ ⋅ aʲ = δ
         for i in 1:2, j in 1:2
-            @test iszero(tsimplify(natvec(CS, i, :cov) ⋅ natvec(CS, j, :cont) - (i == j)))
+            @test iszero(tsimplify(natural_vectors(CS, i, :cov) ⋅ natural_vectors(CS, j, :cont) - (i == j)))
         end
         # the induced metric
         @test all(iszero, tsimplify(metric(natural_basis(CS), :cov) - [1 2v; 2v 1 + 4v^2]))
@@ -303,9 +303,9 @@
 
     @testset "Lamé coefficients of the predefined systems" begin
         @test all(isone, lame_coefficients(coorsys_cartesian()))
-        r, θ = get_coords(coorsys_polar())
+        r, θ = coordinates(coorsys_polar())
         @test collect(lame_coefficients(coorsys_polar())) == [1, r]
-        θs, ϕs, rs = get_coords(coorsys_spherical())
+        θs, ϕs, rs = coordinates(coorsys_spherical())
         @test collect(lame_coefficients(coorsys_spherical())) == [rs, rs * sin(θs), 1]
     end
 
@@ -322,14 +322,14 @@
                 coorsys_spherical(),
                 CoordinateSystem(Tens([uu + vv^2, vv]), (uu, vv)),   # non-orthogonal
             )
-            d = get_dim(CS)
-            q = get_coords(CS)
+            d = dimension(CS)
+            q = coordinates(CS)
             f = SymFunction("f", real = true)(q...)
             g = SymFunction("g", real = true)(q...)
-            𝐯 = sum(SymFunction("v$i", real = true)(q...) * unitvec(CS, i) for i in 1:d)
+            𝐯 = sum(SymFunction("v$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:d)
             𝟏 = tens_Id2(Val(d), Val(Sym))
 
-            zero_res(x) = iszero(tsimplify(maximum(abs, tsimplify.(get_array(x)))))
+            zero_res(x) = iszero(tsimplify(maximum(abs, tsimplify.(components(x)))))
             zero_sc(x) = iszero(tsimplify(x))
 
             @test zero_sc(laplacian(f, CS) - divergence(grad(f, CS), CS))
@@ -349,7 +349,7 @@
             # `∂𝟏 = 0` is metric compatibility of the connection.
             @test zero_res(∂(𝟏, 1, CS))
             # Leibniz: `∂` is a derivation.
-            𝐚 = sum(SymFunction("a$i", real = true)(q...) * unitvec(CS, i) for i in 1:d)
+            𝐚 = sum(SymFunction("a$i", real = true)(q...) * unit_vectors(CS, i) for i in 1:d)
             @test zero_res(∂(𝐚 ⊗ 𝐯, 1, CS) - (∂(𝐚, 1, CS) ⊗ 𝐯 + 𝐚 ⊗ ∂(𝐯, 1, CS)))
         end
     end
@@ -358,19 +358,19 @@
         # The single strongest check on a coordinate system: it fails unless
         # every connection term is right.
         Polar = coorsys_polar()
-        r, θ = get_coords(Polar)
+        r, θ = coordinates(Polar)
         nn = symbols("n", integer = true)
         @test iszero(simplify(laplacian(r^nn * cos(nn * θ), Polar)))
 
         Spherical = coorsys_spherical()
-        θs, ϕs, rs = get_coords(Spherical)
+        θs, ϕs, rs = coordinates(Spherical)
         @test iszero(tsimplify(laplacian(1 / rs, Spherical)))
         @test iszero(tsimplify(tr(hess(1 / rs, Spherical)) - laplacian(1 / rs, Spherical)))
     end
 
     @testset "symbolic and numerical operators agree" begin
         CS = coorsys_spherical()
-        θs, ϕs, rs = get_coords(CS)
+        θs, ϕs, rs = coordinates(CS)
         Γ = christoffel(CS)
         x₀ = [0.7, 1.1, 2.3]
         Γnum = christoffel(coorsys_spherical(PointwiseGeometry), x₀)
@@ -395,12 +395,12 @@
         G = grad(normal(Sphere), Sphere)
         ℬ = natural_basis(Sphere)
         # The identity holds between TENSORS: it must be checked in a common
-        # basis and variance, never by subtracting `get_array`s.
+        # basis and variance, never by subtracting `components`s.
         for var in ((:cov, :cov), (:cont, :cov), (:cov, :cont), (:cont, :cont))
             @test all(iszero, tsimplify.(components(G, ℬ, var) + components(b, ℬ, var)))
         end
         # b = −a/R for a sphere with the outward normal.
-        @test all(iszero, tsimplify.(get_array(b) + get_array(submetric(Sphere)) / R))
+        @test all(iszero, tsimplify.(components(b) + components(submetric(Sphere)) / R))
     end
 
 end

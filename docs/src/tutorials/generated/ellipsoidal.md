@@ -131,7 +131,7 @@ so that
 
 ````@example ellipsoidal
 E = coorsys_ellipsoidal()
-ρ, μ, ν = get_coords(E)
+ρ, μ, ν = coordinates(E)
 h₂, h₃ = symbols("h₂ h₃", positive = true)
 ρ̄₂, ρ̄₃, μ̄₂, μ̄₃, ν̄₂, ν̄₃ = symbols("ρ̄₂ ρ̄₃ μ̄₂ μ̄₃ ν̄₂ ν̄₃", positive = true)
 position_vector(E)
@@ -285,7 +285,7 @@ and its diagonal holds, with the sign changed, the principal curvatures along
 ```
 
 ````@example ellipsoidal
-𝐞ᵨ = unitvec(E)[1]
+𝐞ᵨ = unit_vectors(E)[1]
 ∇𝐧 = components(grad(𝐞ᵨ, E), ℬ)
 κᵤ, κᵥ = -∇𝐧[2, 2], -∇𝐧[3, 3]
 simplify(κᵤ + ρ / (χᵨ * (ρ^2 - μ^2))), simplify(κᵥ + ρ / (χᵨ * (ρ^2 - ν^2)))

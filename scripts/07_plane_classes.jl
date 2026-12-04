@@ -31,8 +31,8 @@ nothing #hide
 # source under `data/literature`.
 
 data = JSON.parsefile(joinpath(pkgdir(TensND), "data", "literature", "francoisIJSS1998.json"))
-components = ("11", "22", "33", "23", "13", "12")
-ℂ = from_mandel(Float64[row[c] for row in data["tables"]["kelvin_mandel"], c in components])
+columns = ("11", "22", "33", "23", "13", "12")
+ℂ = from_mandel(Float64[row[c] for row in data["tables"]["kelvin_mandel"], c in columns])
 nothing #hide
 
 #md Main.show_literature("francoisIJSS1998") # hide
@@ -68,7 +68,7 @@ relative_distance(t, class) = round(project(t, class)[3]; digits = 3)
 # every frame confirms for the section normal to ``\underline{e}_3``:
 
 t = sections[3]
-angle_of(B) = (E = vecbasis(TensND.frame(B), :cov); mod(atan(E[2, 1], E[1, 1]), π / 2))
+angle_of(B) = (E = basis_vectors(TensND.frame(B), :cov); mod(atan(E[2, 1], E[1, 1]), π / 2))
 θ_ortho, θ_square = angle_of(project(t, :ORTHO)[1]), mod(angle_of(project(t, :CUBIC)[1]), π / 4)
 θs = range(0, π / 2; length = 361)
 d_ortho = [project(t, :ORTHO, Basis(θ))[3] for θ in θs]
@@ -116,8 +116,8 @@ plt
 # and its frame is recovered:
 
 𝕆 = TensOrtho(10.0, 6.0, 3.0, 2.0, Basis(0.7))
-𝔹, _, _, class = best_sym_tens(Tens(get_array(𝕆)))
-class, angle_of(𝔹), get_data(𝔹)
+𝔹, _, _, class = best_sym_tens(Tens(components(𝕆)))
+class, angle_of(𝔹), coefficients(𝔹)
 
 # ## Plane strain and plane stress
 #
