@@ -1,5 +1,61 @@
 # Changelog
 
+## v0.20.1 — solid harmonics and Lamé solutions from one center to another, three ways
+
+A decaying solid harmonic about one center was already expanded on the regular
+ones about another. The two other expansions are added, for the scalar
+harmonics and for the solutions of the Lamé equation: a regular field on the
+regular ones, a finite and exact sum, and a decaying field on the decaying
+ones, a series that holds away from the two centers. With them a field given
+by its series about one center is carried to a second center on either side of
+it, which is what a body bounded by two spheres of different centers asks.
+
+### Added
+
+- `solid_harmonic_translation(kind, n′, n, m′, m, h)`: the coefficient of the
+  harmonic of degree `n` and order `m` about a second center in the expansion
+  of the harmonic `(n′, m′)` about a first one, sign included, from the table
+  `h` of the harmonics of the vector joining the centers. `kind` is one of
+  three singletons, subtypes of `SolidHarmonicTranslation`:
+  `IrregularToRegular()` (``\|r\| < \|R\|``), `RegularToRegular()` (finite sum,
+  no condition) and `IrregularToIrregular()` (``\|r\| > \|R\|``).
+- `lame_solution_translation(kind, i, j, n′, n, m′, m, h, R)`: the same for the
+  solutions of the Lamé equation, as the two parts `(a, b)` of the coefficient
+  `a + 4(1-ν) b`, sign included. The form without a kind is unchanged: it is
+  the `IrregularToRegular` coefficient without its sign, on which the lattice
+  sums act.
+- The coefficients accept `Float64`, `BigFloat`, ForwardDiff duals (nested) and
+  symbols in the position of the second center. Against the direct evaluation
+  of the translated fields, the finite sum is exact to rounding (relative
+  error 4e-15 on the Lamé solutions up to the degree 6) and the series
+  converge geometrically: with ``\|R\|/\|r\| = 0.17`` the decaying-to-decaying
+  one is at 2e-10 at the degree 20 and at 5e-15 at the degree 30.
+
+- A table of harmonics that stops below the degree a coefficient reads is
+  refused by the two functions above with an `ArgumentError`, instead of being
+  read as zero.
+- `solid_harmonic_norm(T, n, m)`: the factor ``\sqrt{(n-m)!\,(n+m)!}`` in the
+  real number type `T`, from the exact product of the factorials, hence to the
+  precision of a `BigFloat`. `solid_harmonic_norm(n, m)` is unchanged: `Float64`
+  from the logarithms of the factorials, which was the only form and capped an
+  expansion normalized with it at 1e-16.
+
+### Fixed
+
+- `regular_vector_harmonic`, `irregular_vector_harmonic`, the Lamé solutions
+  built on them and `lame_solution_translation` formed ratios of their integer
+  indices in `Float64`, which capped the accuracy of the second and third
+  families at 1e-16 on `BigFloat` points. The ratios are now taken in the
+  number type of the table. Results on `Float64` are unchanged to the bit.
+
+### Documentation
+
+- The theory page of the solid harmonics states the three translations
+  together and derives them: the ladders of the gradient for the two series, a
+  generating function for the finite sum, and, for the vector harmonics, the
+  collection of the components in the complex basis, which gives the three
+  sets of coefficients as one expression of two indices.
+
 ## v0.20.0 — accessors named as nouns, pointwise operators computed once per point, four corrections
 
 A release that renames the accessors and adds one function,
