@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.20.1 — solid harmonics and Lamé solutions from one center to another, three ways
+## v0.21.0 — harmonics from one center to another, three ways; Lamé functions with derivatives and in extended precision
 
 A decaying solid harmonic about one center was already expanded on the regular
 ones about another. The two other expansions are added, for the scalar
@@ -9,6 +9,34 @@ regular ones, a finite and exact sum, and a decaying field on the decaying
 ones, a series that holds away from the two centers. With them a field given
 by its series about one center is carried to a second center on either side of
 it, which is what a body bounded by two spheres of different centers asks.
+
+The Lamé functions of an ellipsoidal chart were computed in `Float64` whatever
+the chart. They now take its number type: a dual number in a semi-focal
+distance gives the derivatives of the ellipsoidal harmonics with respect to
+the semi-axes of an ellipsoid, and a chart in `BigFloat` gives the functions
+to the rounding of its precision.
+
+### Breaking
+
+- `LameFunction` has a type parameter: `LameFunction{T}`, with `p::T` and
+  `coefficients::Vector{T}`, `T` the floating-point type of the chart. The
+  field names and their meaning are unchanged. `Vector{LameFunction}` is now a
+  vector of an abstract element type: write `Vector{LameFunction{Float64}}`,
+  or the parameter of the chart. A constructor call `LameFunction(n, a, b, p,
+  c)` still works when `p` and `c` have the same number type.
+- `lame_functions` follows the number type of the chart instead of answering
+  in `Float64`: a chart in `Float32` gives `LameFunction{Float32}`, a chart of
+  dual numbers functions that carry the derivatives (their values are those of
+  the chart without derivatives, to the bit), a chart in `BigFloat` functions
+  in `BigFloat`. Integers are floated as before. A symbolic chart is refused
+  with an `ArgumentError` naming the reason (eigenvalues are sorted by value).
+- The default quadrature of `lame_second_kind` is in the floating-point type
+  under `ρ`, the chart and the function: `Float32` data are integrated with a
+  `Float32` rule of fewer nodes. Results on `Float64` data are unchanged.
+- Results on `Float64` charts are unchanged to the bit (`lame_functions`,
+  `lame_value`, `lame_second_kind`, `ellipsoidal_signed_coordinates`: 9545
+  values compared on six charts, degrees 0 to 14), and the timings are the
+  same within the 3 % noise of the measurement.
 
 ### Added
 
@@ -34,6 +62,31 @@ it, which is what a body bounded by two spheres of different centers asks.
 - A table of harmonics that stops below the degree a coefficient reads is
   refused by the two functions above with an `ArgumentError`, instead of being
   read as zero.
+- `lame_functions(chart, n)` in the number type of the chart. The separation
+  constants are still computed and sorted on the values by LAPACK; each pair
+  of a separation constant and its coefficients is then refined by Newton's
+  method in the type of the chart. In `BigFloat` the iteration runs to the
+  rounding: on the ellipsoid of semi-axes (1.3, 0.9, 0.5), three steps at 256
+  bits up to the degree 20 and four at the degree 30, where the pair of LAPACK
+  is exact to 5e-10 only; the result agrees with that of 512 bits to 1e-76 at
+  the degree 5, 4e-74 at the degree 12 and 1e-68 at the degree 30 (relative
+  error of the worst coefficient). An iteration that has not converged in 12 steps, or two
+  pairs that end on the same separation constant, raise an error instead of
+  returning a value.
+- Derivatives with respect to the semi-focal distances, by the
+  implicit-function theorem: one Newton step per level of dual numbers from
+  the converged pair. First and second derivatives of the separation
+  constants, of the coefficients and of the functions of both kinds agree with
+  centered differences taken in `BigFloat` to 2e-14, and the Lamé equation
+  holds in every channel of derivative. The step keeps the levels apart, so
+  that `ForwardDiff.hessian`, whose two levels bear one tag, is exact.
+- `lame_second_kind` accepts duals and `BigFloat` in the chart as well as in
+  `ρ`. Its default Gauss–Legendre rule is computed in the floating-point type
+  under the data, with a number of nodes in proportion to the precision
+  (`n + 24` at 53 bits, `n + 116` at 256): at the surface of the ellipsoids
+  (1.3, 0.9, 0.5) and (1.5, 1, 0.5) the functions of the degrees 1, 4 and 8
+  are then exact to 2e-62 at 256 bits, as they are to 2e-14 in `Float64`; a
+  caller that needs the last digits passes more nodes.
 - `solid_harmonic_norm(T, n, m)`: the factor ``\sqrt{(n-m)!\,(n+m)!}`` in the
   real number type `T`, from the exact product of the factorials, hence to the
   precision of a `BigFloat`. `solid_harmonic_norm(n, m)` is unchanged: `Float64`
@@ -50,6 +103,13 @@ it, which is what a body bounded by two spheres of different centers asks.
 
 ### Documentation
 
+- The theory page of the ellipsoidal harmonics has a section on the number
+  types: the Newton iteration on a pair, why its Jacobian is invertible, the
+  derivatives by the implicit-function theorem, the quadrature rule. The
+  manual shows a derivative with respect to a semi-focal distance against the
+  closed form of the degree 2, a chart in `BigFloat`, and the digits the
+  separation constants lose in `Float64` at the degree 12 (5e-12), which the
+  `BigFloat` chart measures.
 - The theory page of the solid harmonics states the three translations
   together and derives them: the ladders of the gradient for the two series, a
   generating function for the finite sum, and, for the vector harmonics, the
