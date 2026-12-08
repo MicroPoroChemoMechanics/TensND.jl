@@ -11,6 +11,11 @@ solid_harmonic_index
 regular_solid_harmonics
 irregular_solid_harmonics
 solid_harmonic_norm
+SolidHarmonicTranslation
+IrregularToRegular
+RegularToRegular
+IrregularToIrregular
+solid_harmonic_translation
 regular_vector_harmonic
 irregular_vector_harmonic
 regular_lame_solution

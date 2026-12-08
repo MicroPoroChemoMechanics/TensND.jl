@@ -6,7 +6,9 @@
 The complex solid harmonics expand a harmonic field about a point; the vector
 harmonics and the solutions of the Lamé equation built on them expand the
 displacement of an isotropic elastic solid. This page computes them, translates
-them from one center to another and sums them over a periodic array.
+them from one center to another (a decaying field to regular ones or to
+decaying ones, a regular field to regular ones) and sums them over a periodic
+array.
 
 ## Tables of harmonics at a point
 
@@ -29,17 +31,73 @@ the conjugates:
 (y[1, 2], y[1, -1] ≈ -conj(y[1, 1]))
 ```
 
-## From one center to another
-
-A decaying harmonic about one center is the series of the regular ones about
-another, whose coefficients are decaying harmonics of the vector that joins the
-two centers:
+[`solid_harmonic_norm`](@ref) is the factor ``\sqrt{(n-m)!\,(n+m)!}`` that
+scales the coefficients of an expansion; with a number type as first argument
+it has the precision of that type:
 
 ```@example solid
-R, r = [1.1, -0.6, 0.9], [0.15, 0.2, -0.1]
-YR, yr = irregular_solid_harmonics(R, 22), regular_solid_harmonics(r, 20)
-series = sum((-1)^(n + m) * YR[2 + n, 1 - m] * yr[n, m] for n in 0:20 for m in -n:n)
-series ≈ irregular_solid_harmonics(R + r, 2)[2, 1]
+(solid_harmonic_norm(3, 1), solid_harmonic_norm(BigFloat, 3, 1))
+```
+
+## From one center to another
+
+A harmonic about one center is a sum of harmonics about another, whose
+coefficients are harmonics of the vector ``\underline{R}`` that joins the two
+centers ([theory](@ref th-solid-harmonics)).
+[`solid_harmonic_translation`](@ref) returns the coefficient of the term of
+degree `n` and order `m` in the expansion of the harmonic of degree `n′` and
+order `m′`, from the table of the harmonics of ``\underline{R}``; the kind of
+the expansion is its first argument. The function below sums the terms up to a
+degree `N` on a table `t` of harmonics about the second center:
+
+```@example solid
+translated(kind, n′, m′, h, t, N) =
+    sum(solid_harmonic_translation(kind, n′, n, m′, m, h) * t[n, m] for n in 0:N for m in -n:n)
+nothing # hide
+```
+
+A [`RegularToRegular`](@ref) translation is a finite sum, which stops at the
+degree of the harmonic and holds wherever the two points are:
+
+```@example solid
+R, r = [1.1, -0.6, 0.9], [0.4, 1.7, -0.8]
+yR, yr = regular_solid_harmonics(R, 3), regular_solid_harmonics(r, 3)
+abs(translated(RegularToRegular(), 3, 1, yR, yr, 3) / regular_solid_harmonics(r + R, 3)[3, 1] - 1)
+```
+
+Its coefficients are polynomials of the components of ``\underline{R}``, which
+may be symbols: those of ``y_2^1`` on ``y_0^0``, ``y_1^0`` and ``y_2^0`` are
+``y_2^1``, ``y_1^1`` and zero,
+
+```@example solid
+import Symbolics
+Symbolics.@variables X Y Z
+yS = regular_solid_harmonics([X, Y, Z], 2)
+[solid_harmonic_translation(RegularToRegular(), 2, n, 1, 0, yS) for n in 0:2]
+```
+
+An [`IrregularToRegular`](@ref) translation expands a decaying harmonic on the
+regular ones inside the sphere ``\|\underline{r}\| < \|\underline{R}\|``, with
+decaying harmonics of ``\underline{R}`` as coefficients. The error of the
+series truncated at the degree ``N`` decreases as
+``(\|\underline{r}\|/\|\underline{R}\|)^N``, here ``0.17^N``:
+
+```@example solid
+r = [0.15, 0.2, -0.1]
+exact = irregular_solid_harmonics(r + R, 2)[2, 1]
+[abs(translated(IrregularToRegular(), 2, 1, irregular_solid_harmonics(R, N + 2), regular_solid_harmonics(r, N), N) / exact - 1)
+    for N in (5, 10, 20)]
+```
+
+An [`IrregularToIrregular`](@ref) translation expands it on the decaying ones
+outside the sphere ``\|\underline{r}\| > \|\underline{R}\|``, with regular
+harmonics of ``\underline{R}`` as coefficients. The two points of the previous
+example exchange their roles:
+
+```@example solid
+exact = irregular_solid_harmonics(R + r, 2)[2, 1]
+[abs(translated(IrregularToIrregular(), 2, 1, regular_solid_harmonics(r, N), irregular_solid_harmonics(R, N), N) / exact - 1)
+    for N in (5, 10, 20)]
 ```
 
 ## Vector harmonics and Lamé solutions
@@ -81,20 +139,49 @@ lame(f) = 2(1 - ν) / (1 - 2ν) * components(grad(divergence(f, Cart), Cart)(x))
 maximum(norm, lame.(parts(U)))
 ```
 
-[`lame_solution_translation`](@ref) gives the coefficients that carry a
-decaying solution to the regular ones about another center, as the two parts
-of an affine function of ``4(1-\nu)``:
+[`lame_solution_translation`](@ref) gives the coefficients that carry a Lamé
+solution about one center to the Lamé solutions about another, for the same
+three kinds, as the two parts ``(a, b)`` of an affine function
+``a + 4(1-\nu)\,b`` of the Poisson ratio. The solution of family `i` expands
+on the families `j ≤ i`:
 
 ```@example solid
-nmax = 24
-YR = irregular_solid_harmonics(R, nmax + 3)
-series = zeros(ComplexF64, 3)
-for n in 0:nmax, m in -n:n, j in 1:3
-    a, b = lame_solution_translation(3, j, 2, n, 1, m, YR, R)
-    global series += (-1)^(n + m) * (a + 4 * (1 - ν) * b) * regular_lame_solution(j, n, m, r, ν)
+function translated(kind, i, n′, m′, h, R, target, r, N)
+    s = zeros(ComplexF64, 3)
+    for j in 1:i, n in 0:N, m in -n:n
+        a, b = lame_solution_translation(kind, i, j, n′, n, m′, m, h, R)
+        iszero(a) && iszero(b) && continue          # a term absent from the sum
+        s += (a + 4 * (1 - ν) * b) * target(j, n, m, r, ν)
+    end
+    return s
 end
-series ≈ irregular_lame_solution(3, 2, 1, R + r, ν)
+relerr(u, v) = norm(u - v) / norm(v)
+nothing # hide
 ```
+
+The regular solution ``\underline{u}^{(3)}_{21}`` is a finite sum of regular
+solutions, up to the degree ``n' + 2``:
+
+```@example solid
+R, r = [1.1, -0.6, 0.9], [0.4, 1.7, -0.8]
+relerr(translated(RegularToRegular(), 3, 2, 1, regular_solid_harmonics(R, 4), R, regular_lame_solution, r, 4),
+    regular_lame_solution(3, 2, 1, r + R, ν))
+```
+
+The decaying solution ``\underline{U}^{(3)}_{21}`` is a series of regular
+solutions near the second center, and a series of decaying ones far from it:
+
+```@example solid
+r, N = [0.15, 0.2, -0.1], 24
+(relerr(translated(IrregularToRegular(), 3, 2, 1, irregular_solid_harmonics(R, N + 2), R, regular_lame_solution, r, N),
+        irregular_lame_solution(3, 2, 1, r + R, ν)),
+ relerr(translated(IrregularToIrregular(), 3, 2, 1, regular_solid_harmonics(r, N), r, irregular_lame_solution, R, N),
+        irregular_lame_solution(3, 2, 1, R + r, ν)))
+```
+
+Without a kind, `lame_solution_translation(i, j, n′, n, m′, m, Y, R)` is the
+coefficient of the series of regular solutions without its sign
+``(-1)^{n+m}``, the form the periodic arrays below use.
 
 ## Periodic arrays
 
