@@ -230,3 +230,51 @@ cf = ellipsoidal_signed_coordinates(chart, far)
 F = first(lame_second_kind(chart, K1, cf.ρ)) * first(lame_value(K1, cf, 2)) * first(lame_value(K1, cf, 3))
 F / (chart.h₂ * chart.h₃ * far[1] / norm(far)^3)
 ```
+
+### [Derivatives and extended precision](@id man-ellipsoidal-number-types)
+
+The Lamé functions take the number type of the semi-focal distances
+([theory](@ref th-lame-number-types)). At the degree 2 the first function of
+the class K is ``E(x) = x^2 + c_1``, and the Lamé equation gives
+``3c_1^2 + 2(h_2^2 + h_3^2)\,c_1 + h_2^2 h_3^2 = 0``, hence
+
+```math
+c_1 = -\frac{1}{3}\Big(h_2^2 + h_3^2 + \sqrt{h_2^4 - h_2^2 h_3^2 + h_3^4}\Big) ,
+```
+
+a reference for what follows:
+
+```@example solid
+c₁(h₂, h₃) = -(h₂^2 + h₃^2 + sqrt(h₂^4 - h₂^2 * h₃^2 + h₃^4)) / 3
+lame_functions(chart, 2)[1].coefficients[2] ≈ c₁(chart.h₂, chart.h₃)
+```
+
+A dual number in a semi-focal distance gives the derivative of the separation
+constant, of the coefficients and of everything computed from them:
+
+```@example solid
+using ForwardDiff
+E₂(h₂) = lame_functions(EllipsoidalChart(h₂, chart.h₃), 2)[1]
+ForwardDiff.derivative(h₂ -> E₂(h₂).coefficients[2], chart.h₂) ≈
+    ForwardDiff.derivative(h₂ -> c₁(h₂, chart.h₃), chart.h₂)
+```
+
+```@example solid
+ForwardDiff.derivative(h₂ -> first(lame_second_kind(EllipsoidalChart(h₂, chart.h₃), E₂(h₂), 1.7)), chart.h₂)
+```
+
+A chart in `BigFloat` gives the functions to the rounding of its precision
+(256 bits by default, ``10^{-77}``):
+
+```@example solid
+big_chart = EllipsoidalChart(big(chart.h₂), big(chart.h₃))
+abs(lame_functions(big_chart, 2)[1].coefficients[2] - c₁(big_chart.h₂, big_chart.h₃)) < 1e-75
+```
+
+In machine precision the separation constants lose digits as the degree
+grows; the same chart in `BigFloat` measures it, here at the degree 12:
+
+```@example solid
+Δp = maximum(abs(E.p - Eᵦ.p) for (E, Eᵦ) in zip(lame_functions(chart, 12), lame_functions(big_chart, 12)))
+round(Float64(Δp); sigdigits = 1)
+```
