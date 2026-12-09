@@ -1,9 +1,9 @@
 # [Tensor algebra](@id th-tensor-algebra)
 
 !!! tip "See also"
-    **Theory**: [Notation and conventions](@ref th-notation)
+    **Theory**: [Notation and conventions](@ref th-notation) · [Isotropic tensors](@ref th-isotropic)
 
-    **Manual**: [Tensors](@ref man-tensors)
+    **Manual**: [Tensors](@ref man-tensors) · [Means over directions](@ref man-direction-means) · [Projection and symmetry detection](@ref man-projection)
 
     **Tutorials**: [Tensor products, contractions and their identities](@ref tut-tensor-algebra)
 

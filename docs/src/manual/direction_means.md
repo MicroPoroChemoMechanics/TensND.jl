@@ -3,7 +3,7 @@
 !!! tip "See also"
     **Theory**: [Isotropic tensors](@ref th-isotropic) · [Tensor algebra](@ref th-tensor-algebra)
 
-    **Manual**: [Projection and symmetry detection](@ref man-projection) · [Tensors](@ref man-tensors) · [Coordinate systems (numerical)](@ref man-coorsystems-num)
+    **Manual**: [Projection and symmetry detection](@ref man-projection) · [Tensors](@ref man-tensors)
 
 Orientation averages, Hill tensors and Green operators are means of a function
 of a unit vector ``\underline{\xi}`` over the directions of the plane or of

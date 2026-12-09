@@ -1,9 +1,9 @@
 # [Tensors](@id man-tensors)
 
 !!! tip "See also"
-    **Theory**: [Bases and variance](@ref th-bases-variance) · [Notation and conventions](@ref th-notation) · [Tensor algebra](@ref th-tensor-algebra) · [Kelvin–Mandel representation](@ref th-kelvin-mandel) · [Rotations and Euler angles](@ref th-rotations)
+    **Theory**: [Bases and variance](@ref th-bases-variance) · [Notation and conventions](@ref th-notation) · [Tensor algebra](@ref th-tensor-algebra) · [Kelvin–Mandel representation](@ref th-kelvin-mandel) · [Rotations and Euler angles](@ref th-rotations) · [Isotropic tensors](@ref th-isotropic)
 
-    **Manual**: [Bases](@ref man-bases) · [Random tensors](@ref man-random-tensors) · [Means over directions](@ref man-direction-means) · [Coordinate systems (numerical)](@ref man-coorsystems-num)
+    **Manual**: [Bases](@ref man-bases) · [Random tensors](@ref man-random-tensors) · [Means over directions](@ref man-direction-means) · [Projection and symmetry detection](@ref man-projection) · [Coordinate systems (numerical)](@ref man-coorsystems-num)
 
     **Tutorials**: [Bases, variance and the metric](@ref tut-bases-variance) · [Tensor products, contractions and their identities](@ref tut-tensor-algebra) · [Performance of the structured types](@ref tut-performance) · [A two-point Green tensor between offset frames](@ref tut-cluster)
 

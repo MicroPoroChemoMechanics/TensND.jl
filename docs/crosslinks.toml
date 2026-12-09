@@ -124,3 +124,12 @@ name = "Green and Hill tensors"
 theory = ["th-isotropic", "th-walpole"]
 manual = ["man-structured"]
 tutorials = ["tut-green-function", "tut-cluster", "tut-hill-tensors"]
+
+[[subject]]
+name = "Means over directions"
+theory = ["th-isotropic", "th-tensor-algebra"]
+manual = ["man-direction-means", "man-projection", "man-tensors"]
+
+[[subject]]
+name = "Differential operators on tensor fields"
+manual = ["man-tensors", "man-coorsystems-num"]

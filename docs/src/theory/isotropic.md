@@ -1,9 +1,9 @@
 # [Isotropic tensors](@id th-isotropic)
 
 !!! tip "See also"
-    **Theory**: [The Walpole basis](@ref th-walpole)
+    **Theory**: [The Walpole basis](@ref th-walpole) · [Tensor algebra](@ref th-tensor-algebra)
 
-    **Manual**: [Structured tensors](@ref man-structured) · [Elastic moduli](@ref man-elastic-moduli) · [Parametrizations and conversions](@ref man-parametrizations) · [Symbolic tensors of a material symmetry](@ref man-symbolic-materials)
+    **Manual**: [Structured tensors](@ref man-structured) · [Elastic moduli](@ref man-elastic-moduli) · [Parametrizations and conversions](@ref man-parametrizations) · [Symbolic tensors of a material symmetry](@ref man-symbolic-materials) · [Means over directions](@ref man-direction-means) · [Projection and symmetry detection](@ref man-projection) · [Tensors](@ref man-tensors)
 
     **Tutorials**: [Elastic Green's functions](@ref tut-green-function) · [The elastic sphere, solved symbolically](@ref tut-sphere-problems) · [A two-point Green tensor between offset frames](@ref tut-cluster) · [Acoustic and Hill tensors](@ref tut-hill-tensors)
 
