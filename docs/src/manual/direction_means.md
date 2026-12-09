@@ -35,7 +35,7 @@ dimension ``d``, and that of the fourth power on the sphere is
 ```@example means
 using TensND, Tensors, LinearAlgebra
 
-𝟏, 𝕀 = tens_Id2(), tens_Id4()
+𝟏, 𝕀 = tens_Id2(Val(3), Val(Float64)), tens_Id4(Val(3), Val(Float64))
 m₂ = sphere_mean(ξ -> ξ ⊗ ξ)
 m₄ = sphere_mean(ξ -> ξ ⊗ ξ ⊗ ξ ⊗ ξ)
 m₂ ≈ 𝟏 / 3, canonical_components(m₄) ≈ canonical_components((𝟏 ⊗ 𝟏 + 2 * 𝕀) / 15)
@@ -44,7 +44,7 @@ m₂ ≈ 𝟏 / 3, canonical_components(m₄) ≈ canonical_components((𝟏 ⊗
 In the plane the same call is `circle_mean`, with the identity of the plane:
 
 ```@example means
-circle_mean(ξ -> ξ ⊗ ξ) ≈ tens_Id2(Val(2)) / 2
+circle_mean(ξ -> ξ ⊗ ξ) ≈ tens_Id2(Val(2), Val(Float64)) / 2
 ```
 
 ## Scalar integrands, and the number of nodes

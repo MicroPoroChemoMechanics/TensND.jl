@@ -108,7 +108,7 @@ end
         @test_throws ArgumentError TensND._gauss_legendre(Float64, 0)
     end
     @testsection "sphere" begin
-        𝟏, 𝕀 = tens_Id2(), tens_Id4()
+        𝟏, 𝕀 = tens_Id2(Val(3), Val(Float64)), tens_Id4(Val(3), Val(Float64))
         @test sphere_mean(ξ -> 1.0) ≈ 1
         @test sphere_mean(ξ -> ξ ⊗ ξ) ≈ 𝟏 / 3
         m4 = sphere_mean(ξ -> ξ ⊗ ξ ⊗ ξ ⊗ ξ)
@@ -135,7 +135,7 @@ end
         @test_throws ArgumentError sphere_mean(ξ -> 1.0; nodes = 0)
     end
     @testsection "circle" begin
-        𝟏 = tens_Id2(Val(2))
+        𝟏 = tens_Id2(Val(2), Val(Float64))
         @test circle_mean(ξ -> 1.0) ≈ 1
         @test circle_mean(ξ -> ξ ⊗ ξ) ≈ 𝟏 / 2
         m4 = circle_mean(ξ -> ξ ⊗ ξ ⊗ ξ ⊗ ξ)

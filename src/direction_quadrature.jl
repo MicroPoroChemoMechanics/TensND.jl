@@ -76,7 +76,7 @@ then give the accuracy of `2 nodes`.
 
 # Examples
 ```jldoctest
-julia> circle_mean(ξ -> ξ ⊗ ξ) ≈ tens_Id2(Val(2)) / 2
+julia> circle_mean(ξ -> ξ ⊗ ξ) ≈ tens_Id2(Val(2), Val(Float64)) / 2
 true
 ```
 
@@ -118,7 +118,7 @@ the evaluations.
 
 # Examples
 ```jldoctest
-julia> sphere_mean(ξ -> ξ ⊗ ξ) ≈ tens_Id2() / 3
+julia> sphere_mean(ξ -> ξ ⊗ ξ) ≈ tens_Id2(Val(3), Val(Float64)) / 3
 true
 
 julia> C = TensISO{3}(3.0, 2.0);
