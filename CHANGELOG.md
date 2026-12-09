@@ -1,5 +1,54 @@
 # Changelog
 
+## v0.22.0 — one transpose at order 4, permutation of the indices, means over the directions
+
+The transpose of a fourth-order tensor had two meanings: the minor one,
+`Tᵢⱼₖₗ ↦ Tⱼᵢₗₖ`, on a full tensor, and the major one, `Tᵢⱼₖₗ ↦ Tₖₗᵢⱼ`, on the
+structured classes. It now has one, the major transpose, on every type: the
+transpose of the linear map `ε ↦ T ⊡ ε` and of its Kelvin–Mandel matrix. The
+indices of a tensor can be permuted, a function of the direction is averaged
+over the circle or the sphere by a public quadrature, and the norm, the order
+and the principal invariants are available at any order or dimension.
+
+### Breaking
+
+- `transpose(t)` of a **full** fourth-order tensor (`Tens` of order 4, in any
+  basis) returns the major transpose `Tₖₗᵢⱼ` instead of the minor one `Tⱼᵢₗₖ`,
+  and `t'` its conjugate. The structured classes (`TensISO`, `TensCubic`,
+  `TensTI`, `TensOrtho`, the lazy tensors) already answered the major
+  transpose and are unchanged. This differs from Tensors.jl, whose `transpose`
+  of a fourth-order tensor is the minor one: the former result is
+  `minortranspose(t)`. A tensor that has the minor symmetries, as a stiffness
+  or a compliance, is its own minor transpose, so code that transposed such
+  tensors to exchange the two pairs was getting the tensor back unchanged.
+- The compat bound: below 1.0 a minor bump is breaking for the resolver, so a
+  package with `TensND = "0.21"` must widen it to accept `0.22`.
+
+### Added
+
+- `majortranspose` and `minortranspose`, exported, on every tensor type; the
+  minor transpose of a class that has the minor symmetries is the tensor
+  itself.
+- `permutedims(t, perm)` on a tensor of any order: index `k` of the result is
+  index `perm[k]` of `t`, the basis is kept and the variances follow. A
+  structured tensor stays structured when the permutation preserves its
+  symmetries (within a pair, or the exchange of the two pairs) and becomes a
+  full tensor otherwise.
+- `circle_mean(f)` and `sphere_mean(f)`: the mean of a function of the unit
+  vector over the circle and over the sphere, by a Gauss–Legendre rule in the
+  cosine of the polar angle and the trapezoidal rule in the azimuth. `f`
+  receives a unit `Tens` of order 1 and returns a number or a tensor; the
+  nodes are computed in the floating-point type asked (`T = BigFloat` for a
+  reference), and `even = true` halves the work for an even function.
+- `norm` and `sqnorm` at any order (orders 1, 2 and 4 keep their values).
+- `order(t)`, the number of indices of a tensor or of a tensor type.
+- `invariants(t)`, the principal invariants of a second-order tensor in any
+  dimension, exact on integers and symbols.
+- `semiaxes(chart, ξ)`, the semi-axes of the confocal quadric of a spheroidal
+  or ellipsoidal chart through a radial coordinate, and `spheroidal_chart(a,
+  b)`, the prolate or oblate chart, with its radial coordinate, of a spheroid
+  given by its semi-axes.
+
 ## v0.21.0 — harmonics from one center to another, three ways; Lamé functions with derivatives and in extended precision
 
 A decaying solid harmonic about one center was already expanded on the regular

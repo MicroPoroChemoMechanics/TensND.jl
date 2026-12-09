@@ -4,8 +4,14 @@
     components(t::AbstractTens{order,dim,T},ℬ::AbstractBasis{dim},var::NTuple{order,Symbol})
     components(t::AbstractTens{order,dim,T},ℬ::AbstractBasis{dim})
     components(t::AbstractTens{order,dim,T},var::NTuple{order,Symbol})
+    components(t::AbstractTens)
 
-Extract the components of a tensor for new variances and/or in a new basis
+Extract the components of a tensor for new variances and/or in a new basis.
+
+With the tensor alone, `components(t)` returns the components as stored, that
+is in the tensor's **own** basis and variances: the rotated basis of a tensor
+held in a rotated basis, not the canonical one. [`canonical_components`](@ref)`(t)`
+gives the components in the canonical basis.
 
 # Examples
 ```jldoctest

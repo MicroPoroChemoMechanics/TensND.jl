@@ -34,7 +34,7 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             ta, tA = Tens(a), Tens(A)
             @test transpose(ta) isa AbstractTens{2, d}
             @test components(transpose(ta)) == permutedims(a)
-            @test components(transpose(tA)) == permutedims(A, (2, 1, 4, 3))
+            @test components(transpose(tA)) == permutedims(A, (3, 4, 1, 2))
             @test components(minortranspose(tA)) == permutedims(A, (2, 1, 4, 3))
             @test components(majortranspose(tA)) == permutedims(A, (3, 4, 1, 2))
             @test transpose(transpose(tA)) == tA
@@ -44,7 +44,7 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             @test transpose(Tens(a, ℬ)) == Tens(permutedims(a), ℬ)
             @test majortranspose(Tens(A, ℬ)) == Tens(permutedims(A, (3, 4, 1, 2)), ℬ)
             @test minortranspose(Tens(A, ℬ)) == Tens(permutedims(A, (2, 1, 4, 3)), ℬ)
-            @test transpose(Tens(A, ℬ)) == Tens(permutedims(A, (2, 1, 4, 3)), ℬ)
+            @test transpose(Tens(A, ℬ)) == Tens(permutedims(A, (3, 4, 1, 2)), ℬ)
             # In a basis that is not orthonormal the variances follow the indices:
             # the canonical components of the transpose are the transposed ones.
             𝒢 = Basis(randn(rng, d, d) + d * I)
@@ -58,15 +58,24 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
             @test canonical_components(majortranspose(T4)) ≈ permutedims(canonical_components(T4), (3, 4, 1, 2))
             @test variance(minortranspose(T4)) == (:cont, :cov, :cov, :cont)
             @test canonical_components(minortranspose(T4)) ≈ permutedims(canonical_components(T4), (2, 1, 4, 3))
-            @test canonical_components(transpose(T4)) ≈ permutedims(canonical_components(T4), (2, 1, 4, 3))
+            @test transpose(T4) == majortranspose(T4)
+            @test T4' == transpose(T4)
+            @test (im * T4)' == -im * transpose(T4)
         end
         # The array kernels give what Tensors.jl gives in dimensions 2 and 3.
         for d in (2, 3)
             x2, x4 = Tensor{2, d}(randn(rng, d, d)), Tensor{4, d}(randn(rng, d, d, d, d))
             @test TensND._transpose_array(Array(x2)) == Array(transpose(x2))
-            @test TensND._transpose_array(Array(x4)) == Array(transpose(x4))
+            @test TensND._transpose_array(Array(x4)) == Array(majortranspose(x4))
             @test TensND._minortranspose_array(Array(x4)) == Array(minortranspose(x4))
-            @test TensND._majortranspose_array(Array(x4)) == Array(majortranspose(x4))
+            # Storage of Tensors.jl: the transpose is the major one there too,
+            # where `transpose` of Tensors.jl itself is the minor one.
+            t4 = Tens(x4)
+            @test components(transpose(t4)) == majortranspose(x4)
+            @test components(minortranspose(t4)) == minortranspose(x4)
+            @test majortranspose(t4) == transpose(t4)
+            S4 = Tens(symmetric(x4))
+            @test canonical_components(transpose(S4)) ≈ permutedims(canonical_components(S4), (3, 4, 1, 2))
         end
         # Dual numbers and symbols go through: a transpose only moves components.
         A = randn(rng, 4, 4, 4, 4)
@@ -247,5 +256,59 @@ ada_inferred_layout(L) = @inferred symmetry_layout(L)
         g(x) = x[1] * x[2]^2 * x[3]^3
         @test components(grad(g, CS₃)([1.0, 2.0, 3.0])) == components(grad(g, coorsys_cartesian(PointwiseGeometry, Val(3)))([1.0, 2.0, 3.0]))
         @test components(grad(g, CS₃)([1.0, 2.0, 3.0])) ≈ [108.0, 108.0, 108.0]
+    end
+end
+
+# One meaning of `transpose` at order 4, whatever holds the tensor: the major
+# transpose, that of the Kelvin-Mandel matrix. Each structured class is compared
+# with its own full form, in a basis drawn at random.
+@testsection "Transposes at order 4: one meaning on every type" begin
+    rng = Xoshiro(ADA_SEED + 1)
+    major(t) = permutedims(canonical_components(t), (3, 4, 1, 2))
+    minor(t) = permutedims(canonical_components(t), (2, 1, 4, 3))
+    n = random_basis(rng, Val(3))
+    classes = (
+        TensISO{3}(3.0, 2.0),
+        TensCubic(1.0 + rand(rng), 2.0 + rand(rng), 3.0 + rand(rng), n),
+        TensTI{4}((1 .+ rand(rng, 5))..., n[:, 3]),
+        TensTI{4}((1 .+ rand(rng, 6))..., n[:, 3]),
+        TensTI{4}((1 .+ rand(rng, 8))..., n[:, 3]),
+        TensOrtho(Tuple(1 .+ rand(rng, 9))..., n),
+        TensOrtho(Tuple(1 .+ rand(rng, 12))..., n),
+        TensIdentity{4, 3}(2.0),
+        TensIdentity{4, 3}(2.0, Val(:full)),
+        TensZero{4, 3, Float64}(),
+    )
+    for A in classes
+        @test canonical_components(transpose(A)) ≈ major(A)
+        @test majortranspose(A) == transpose(A)
+        @test canonical_components(minortranspose(A)) ≈ minor(A)
+        @test minortranspose(A) === A
+        @test transpose(transpose(A)) == A
+        # The full form of the same tensor transposes to the same tensor.
+        F = Tens(canonical_components(A))
+        @test canonical_components(transpose(F)) ≈ major(A)
+    end
+    # The transpose of the linear map ε ↦ A ⊡ ε: (Aᵀ ⊡ a) ⊡ b = a ⊡ (A ⊡ b),
+    # on a tensor without any symmetry, in a rotated basis.
+    A = Tens(randn(rng, 3, 3, 3, 3), n)
+    a, b = Tens(randn(rng, 3, 3), n), Tens(randn(rng, 3, 3))
+    @test (transpose(A) ⊡ a) ⊡ b ≈ a ⊡ (A ⊡ b)
+    @test A' == transpose(A)
+    # And of its Kelvin-Mandel matrix, on a tensor with the minor symmetries.
+    C = TensTI{4}((1 .+ rand(rng, 6))..., n[:, 3])
+    @test operator_matrix(transpose(C)) ≈ transpose(operator_matrix(C))
+    @test operator_matrix(transpose(Tens(canonical_components(C)))) ≈ transpose(operator_matrix(C))
+    # Dual numbers and symbols: a transpose only moves components.
+    d = ForwardDiff.derivative(x -> canonical_components(transpose(Tens(x .* canonical_components(C)))), 0.7)
+    @test d ≈ major(C)
+    s = [symbols("s$i$j$k$l", real = true) for i in 1:2, j in 1:2, k in 1:2, l in 1:2]
+    @test components(transpose(Tens(s))) == permutedims(s, (3, 4, 1, 2))
+    @test components(minortranspose(Tens(s))) == permutedims(s, (2, 1, 4, 3))
+    # The plane classes.
+    for A in (TensOrtho(Tuple(1 .+ rand(rng, 4))..., random_basis(rng, Val(2))), TensOrtho(Tuple(1 .+ rand(rng, 5))..., random_basis(rng, Val(2))))
+        @test canonical_components(transpose(A)) ≈ major(A)
+        @test minortranspose(A) === A
+        @test majortranspose(A) == transpose(A)
     end
 end

@@ -40,10 +40,33 @@ Let ``\boldsymbol{w}`` be the in-plane rotation generator,
 ```math
 \boldsymbol{w}\cdot\underline{p}=\underline{n}\times\underline{p},
 \qquad
+\boldsymbol{w}=-\boldsymbol{\varepsilon}\cdot\underline{n} ,
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
 w_{ij}=\varepsilon_{ikj}\,n_k ,
 ```
 
+```@raw html
+</div>
+```
+
 which is antisymmetric and odd in ``\underline{n}``. Then
+
+```math
+\begin{aligned}
+\mathbb{W}_7&=-\bigl(\boldsymbol{w}\stackrel{s}{\boxtimes}\boldsymbol{1}_n+\boldsymbol{1}_n\stackrel{s}{\boxtimes}\boldsymbol{w}\bigr)\\[4pt]
+\mathbb{W}_8&=+\tfrac{1}{2}\bigl(\boldsymbol{w}\stackrel{s}{\boxtimes}\boldsymbol{1}_T+\boldsymbol{1}_T\stackrel{s}{\boxtimes}\boldsymbol{w}\bigr)
+\end{aligned}
+```
+
+```@raw html
+<div class="index-form">
+```
 
 ```math
 \begin{aligned}
@@ -54,6 +77,10 @@ which is antisymmetric and odd in ``\underline{n}``. Then
  w_{ik}(\boldsymbol{1}_T)_{jl}+w_{il}(\boldsymbol{1}_T)_{jk}
 +w_{jk}(\boldsymbol{1}_T)_{il}+w_{jl}(\boldsymbol{1}_T)_{ik}\bigr)
 \end{aligned}
+```
+
+```@raw html
+</div>
 ```
 
 In the Kelvin–Mandel frame with ``\underline{n}=\underline{e}_3``:

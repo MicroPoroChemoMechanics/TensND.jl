@@ -253,28 +253,45 @@ LinearAlgebra.dot(t::TensOrthonormal{2, dim}) where {dim} = dot(components(t))
 """
     norm(t::AbstractTens)
 
-Euclidean (Frobenius) norm of a tensor: the square root of its **full**
-self-contraction, `√(uᵢuⁱ)` at order 1, `√(tᵢⱼtⁱʲ)` at order 2 and
-`√(tᵢⱼₖₗtⁱʲᵏˡ)` at order 4 — a scalar in every case, and independent of the
-basis in which the tensor is expressed.
+Euclidean (Frobenius) norm of a tensor of any order: the square root of its
+**full** self-contraction, `√(uᵢuⁱ)` at order 1, `√(tᵢⱼtⁱʲ)` at order 2,
+`√(tᵢⱼₖtⁱʲᵏ)` at order 3, `√(tᵢⱼₖₗtⁱʲᵏˡ)` at order 4 — a scalar in every case,
+and independent of the basis and of the variances in which the tensor is
+expressed.
 
 At order 2 this is the double contraction `⊡`, not the single contraction
 `⋅`: `t ⋅ t` is again a second-order tensor, so `√(dot(t, t))` would return a
 matrix rather than a number (and would then break `isapprox`, which needs a
 scalar distance).
+
+# Examples
+```jldoctest
+julia> norm(Tens(reshape(collect(1.0:8.0), 2, 2, 2))) ≈ sqrt(sum(abs2, 1:8))
+true
+```
 """
-LinearAlgebra.norm(t::Union{AbstractTens{1}, AbstractTens{2}, AbstractTens{4}}) = √(sqnorm(t))
+LinearAlgebra.norm(t::AbstractTens) = √(sqnorm(t))
 
 """
     sqnorm(t::AbstractTens)
 
-The square of `norm(t)`, the self-contraction `uᵢuⁱ`, `tᵢⱼtⁱʲ` or
+The square of `norm(t)`, the self-contraction `uᵢuⁱ`, `tᵢⱼtⁱʲ`, `tᵢⱼₖtⁱʲᵏ` or
 `tᵢⱼₖₗtⁱʲᵏˡ`, computed without the square root: smooth at zero, where the
 derivative of `norm` is not, and exact for symbolic components. On complex
 components it is Hermitian, `t̄ ⋅ t`: the contractions do not conjugate (they
 are contractions), so the self-contraction of a complex tensor is not its squared
 norm. Real element types, duals and symbols included, keep the plain
 self-contraction, with no `abs` in a symbolic result.
+
+Orders 1, 2 and 4 contract the tensor with itself; any other order is the sum of
+the squares of its canonical components, which is the same scalar since the
+canonical basis is orthonormal.
+
+# Examples
+```jldoctest
+julia> sqnorm(Tens(reshape(collect(1.0:8.0), 2, 2, 2))) == sum(abs2, 1:8)
+true
+```
 """
 sqnorm(u::AbstractTens{1}) = dot(u, u)
 sqnorm(t::AbstractTens{2}) = dcontract(t, t)
@@ -282,6 +299,12 @@ sqnorm(t::AbstractTens{4}) = qcontract(t, t)
 sqnorm(u::AbstractTens{1, dim, <:Complex}) where {dim} = real(dot(conj(u), u))
 sqnorm(t::AbstractTens{2, dim, <:Complex}) where {dim} = real(dcontract(conj(t), t))
 sqnorm(t::AbstractTens{4, dim, <:Complex}) where {dim} = real(qcontract(conj(t), t))
+sqnorm(t::AbstractTens) = sum(_square, canonical_components(t))
+
+# One term of the self-contraction in an orthonormal basis: the square, or the
+# squared modulus on complex components (Hermitian form).
+_square(x) = x^2
+_square(z::Complex) = abs2(z)
 
 export sqnorm
 
@@ -345,6 +368,63 @@ contract(t::TensOrthonormal{2, dim}, i::Integer, j::Integer) where {dim} =
     contract(components(t), i, j)
 
 LinearAlgebra.tr(t::AbstractTens{2}) = contract(t, 1, 2)
+
+"""
+    invariants(t::AbstractTens{2,dim})  → (I₁, …, I_dim)
+
+Principal invariants of a second-order tensor in any dimension, the
+coefficients of its characteristic polynomial
+
+    det(λ 𝟏 − t) = λᵈ − I₁ λᵈ⁻¹ + I₂ λᵈ⁻² − … + (−1)ᵈ I_d,
+
+independent of the basis and of the variances in which `t` is written: `I₁` is
+the trace, `I_d` the determinant and `I_k` the sum of the principal minors of
+size `k`. In dimension 3
+
+    I₁ = tr t,   I₂ = ((tr t)² − tr(t ⋅ t)) / 2,   I₃ = det t,
+
+and in dimension 2, `I₁ = tr t` and `I₂ = det t`. They are computed on the
+canonical components: in dimensions 2 and 3 with a determinant that expands
+without pivoting, beyond by the Faddeev–LeVerrier recurrence, which divides by
+integers only; exact and symbolic numbers go through both (see
+[`christoffel_invariants`](@ref) for the same coefficients of the acoustic
+tensor of a stiffness).
+
+# Examples
+```jldoctest
+julia> invariants(Tens([1.0 2.0; 3.0 4.0])) == (5.0, -2.0)
+true
+```
+"""
+invariants(t::AbstractTens{2, 2}) = _invariants2(canonical_components(t))
+invariants(t::AbstractTens{2, 3}) = _invariants3(canonical_components(t))
+invariants(t::AbstractTens{2, dim}) where {dim} =
+    _invariants_recurrence(_dense(canonical_components(t)), Val(dim))
+
+# Faddeev–LeVerrier: `M₁ = 𝟏`, `I₁ = tr A`, then `Mₖ = A ⋅ Mₖ₋₁ − Iₖ₋₁ 𝟏` up to
+# a sign carried by `c`, and `Iₖ = ± tr(A ⋅ Mₖ) / k`. Each step reads the
+# previous one: a recurrence, kept as a loop.
+function _invariants_recurrence(A::AbstractMatrix, ::Val{dim}) where {dim}
+    AM = A * one(A)
+    c = -tr(AM)
+    coefficients = [c]
+    for k in 2:dim
+        AM = A * (AM + c * I)
+        c = -tr(AM) / k
+        push!(coefficients, c)
+    end
+    return ntuple(k -> isodd(k) ? -coefficients[k] : coefficients[k], Val(dim))
+end
+
+_invariants2(A::AbstractMatrix) = (tr(A), _det(A))
+
+# `tr(A ⋅ A)` written on the components: the storage of Tensors.jl has no `*`.
+function _invariants3(A::AbstractMatrix)
+    I₁ = tr(A)
+    return (I₁, (I₁^2 - sum(A[i, j] * A[j, i] for i in axes(A, 1), j in axes(A, 2))) / 2, _det(A))
+end
+
+export invariants
 
 """
     dcontract(t1::AbstractTens{order1,dim}, t2::AbstractTens{order2,dim})
@@ -672,18 +752,17 @@ end
 # The transposes act on the array of components, whatever holds it: a tensor of
 # Tensors.jl up to dimension 3, a plain array beyond, where the same
 # permutations of the indices are written out. At order 4 the transpose is the
-# minor one, `Tᵢⱼₖₗ ↦ Tⱼᵢₗₖ`.
+# major one, `Tᵢⱼₖₗ ↦ Tₖₗᵢⱼ`: that of the linear map `ε ↦ T ⊡ ε` and of its
+# Kelvin-Mandel matrix, on every type (Tensors.jl takes the minor one there).
 const _Storage2 = Union{SecondOrderTensor, Array{<:Any, 2}}
 const _Storage4 = Union{FourthOrderTensor, Array{<:Any, 4}}
 
 _transpose_array(a::SecondOrderTensor) = transpose(a)
 _transpose_array(a::Array{<:Any, 2}) = permutedims(a, (2, 1))
-_transpose_array(a::FourthOrderTensor) = Tensors.transpose(a)
-_transpose_array(a::Array{<:Any, 4}) = permutedims(a, (2, 1, 4, 3))
+_transpose_array(a::FourthOrderTensor) = _majortranspose(a)
+_transpose_array(a::Array{<:Any, 4}) = permutedims(a, (3, 4, 1, 2))
 _minortranspose_array(a::FourthOrderTensor) = minortranspose(a)
 _minortranspose_array(a::Array{<:Any, 4}) = permutedims(a, (2, 1, 4, 3))
-_majortranspose_array(a::FourthOrderTensor) = _majortranspose(a)
-_majortranspose_array(a::Array{<:Any, 4}) = permutedims(a, (3, 4, 1, 2))
 
 Base.transpose(t::TensArray{order, dim, T, <:_Storage2}) where {order, dim, T} =
     Tens(_transpose_array(components(t)), basis(t), (variance(t)[2], variance(t)[1]))
@@ -694,7 +773,7 @@ Base.transpose(t::TensOrthonormal{order, dim, T, <:_Storage2}) where {order, dim
 Base.transpose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} = Tens(
     _transpose_array(components(t)),
     basis(t),
-    (variance(t)[2], variance(t)[1], variance(t)[4], variance(t)[3]),
+    (variance(t)[3], variance(t)[4], variance(t)[1], variance(t)[2]),
 )
 
 Base.transpose(t::TensOrthonormal{order, dim, T, <:_Storage4}) where {order, dim, T} =
@@ -703,23 +782,32 @@ Base.transpose(t::TensOrthonormal{order, dim, T, <:_Storage4}) where {order, dim
 # The adjoint stays a tensor, in the basis and the variances of its argument
 # (`conj` of `structured_tens_ops.jl` keeps them): the fallback of
 # `AbstractArray` returned a `LinearAlgebra` wrapper of the components in the
-# tensor's own basis, so that `(t - t')/2` was a `Matrix`. The adjoint is that of
-# order 2; the adjoint of a vector is left to Julia's row vector, and at order 4
-# `transpose` is the minor transpose of Tensors.jl while the structured classes
-# take the major one, so no adjoint is built on it.
-Base.adjoint(t::TensArray{order, dim, T, <:_Storage2}) where {order, dim, T} = transpose(conj(t))
+# tensor's own basis, so that `(t - t')/2` was a `Matrix`. The adjoint of a
+# vector is left to Julia's row vector.
+Base.adjoint(t::TensArray{order, dim, T, <:Union{_Storage2, _Storage4}}) where {order, dim, T} =
+    transpose(conj(t))
 
-Tensors.majortranspose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
-    Tens(
-    _majortranspose_array(components(t)),
-    basis(t),
-    (variance(t)[3], variance(t)[4], variance(t)[1], variance(t)[2]),
-)
+"""
+    majortranspose(t::AbstractTens{4})
 
-Tensors.majortranspose(
-    t::TensOrthonormal{order, dim, T, <:_Storage4},
-) where {order, dim, T} = Tens(_majortranspose_array(components(t)), basis(t))
+The major transpose `Tᵢⱼₖₗ ↦ Tₖₗᵢⱼ` of a fourth-order tensor, in its basis:
+the transpose of the linear map `ε ↦ t ⊡ ε`, hence `transpose(t)` itself.
 
+!!! note "Difference with Tensors.jl"
+    `transpose` of a fourth-order tensor of Tensors.jl is the *minor*
+    transpose. On every tensor of TensND, full or structured, it is the major
+    one; the minor transpose is [`minortranspose`](@ref).
+"""
+Tensors.majortranspose(t::AbstractTens{4}) = transpose(t)
+
+"""
+    minortranspose(t::AbstractTens{4})
+
+The minor transpose `Tᵢⱼₖₗ ↦ Tⱼᵢₗₖ` of a fourth-order tensor, in its basis. A
+tensor with the minor symmetries is its own minor transpose: the structured
+classes (`TensISO`, `TensCubic`, `TensTI`, `TensOrtho`) and the lazy identity
+and zero are returned as they are.
+"""
 Tensors.minortranspose(t::TensArray{order, dim, T, <:_Storage4}) where {order, dim, T} =
     Tens(
     _minortranspose_array(components(t)),
@@ -730,3 +818,5 @@ Tensors.minortranspose(t::TensArray{order, dim, T, <:_Storage4}) where {order, d
 Tensors.minortranspose(
     t::TensOrthonormal{order, dim, T, <:_Storage4},
 ) where {order, dim, T} = Tens(_minortranspose_array(components(t)), basis(t))
+
+export majortranspose, minortranspose

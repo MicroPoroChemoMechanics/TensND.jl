@@ -26,9 +26,19 @@ A medium of stiffness ``\mathbb{C}`` and mass density ``\rho`` moves, without
 body force, according to
 
 ```math
-\rho\,\ddot{\underline{u}} = \operatorname{div}\bigl(\mathbb{C}:\operatorname{grad}\underline{u}\bigr),
-\qquad
+\rho\,\ddot{\underline{u}} = \operatorname{div}\bigl(\mathbb{C}:\operatorname{grad}\underline{u}\bigr) .
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
 \rho\,\ddot u_i = C_{ijkl}\,\frac{\partial^2 u_k}{\partial x_j\,\partial x_l} .
+```
+
+```@raw html
+</div>
 ```
 
 A *plane wave* is a displacement that depends on the position through its
@@ -48,11 +58,23 @@ equation of motion becomes
 ```math
 \bigl(\boldsymbol{\Gamma}(\underline{n}) - \rho V^2\,\boldsymbol{1}\bigr)\cdot\underline{U} = \underline{0},
 \qquad
+\boldsymbol{\Gamma}(\underline{n}) = \underline{n}\cdot\mathbb{C}\cdot\underline{n} ,
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
 \Gamma_{ik}(\underline{n}) = n_j\,C_{ijkl}\,n_l ,
 ```
 
+```@raw html
+</div>
+```
+
 the *Christoffel problem*: ``\rho V^2`` is an eigenvalue of the *acoustic
-tensor* ``\boldsymbol{\Gamma}(\underline{n}) = \underline{n}\cdot\mathbb{C}\cdot\underline{n}``
+tensor* ``\boldsymbol{\Gamma}(\underline{n})``
 and ``\underline{U}`` the eigenvector that goes with it.
 
 The major symmetry of ``\mathbb{C}`` makes ``\boldsymbol{\Gamma}`` symmetric. Its
@@ -107,7 +129,19 @@ With a unit polarization, the Christoffel problem multiplied by
 ``\underline{U}`` gives the *dispersion relation*
 
 ```math
-\rho\,\omega^2 = \underline{U}\cdot\boldsymbol{\Gamma}(\underline{k})\cdot\underline{U} = C_{ijkl}\,U_i\,k_j\,U_k\,k_l .
+\rho\,\omega^2 = \underline{U}\cdot\boldsymbol{\Gamma}(\underline{k})\cdot\underline{U} = (\underline{U}\otimes\underline{k}):\mathbb{C}:(\underline{U}\otimes\underline{k}) .
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
+\rho\,\omega^2 = C_{ijkl}\,U_i\,k_j\,U_k\,k_l .
+```
+
+```@raw html
+</div>
 ```
 
 A packet of waves of neighboring wave vectors travels at the *group velocity*
@@ -121,7 +155,19 @@ unit eigenvector of ``\boldsymbol{\Gamma}(\underline{k})`` of the mode followed,
 \qquad
 \underline{U}\cdot\underline{U} = 1,
 \qquad
+\rho\,\omega^2 = (\underline{U}\otimes\underline{k}):\mathbb{C}:(\underline{U}\otimes\underline{k}) .
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
 \rho\,\omega^2 = C_{ijkl}\,U_i\,k_j\,U_k\,k_l .
+```
+
+```@raw html
+</div>
 ```
 
 The derivative of the last expression with respect to ``k_m`` has two kinds of
@@ -145,9 +191,19 @@ the polarization staying a unit vector. The change of the wave vector inside
 symmetry, and with ``\omega = kV`` and ``\underline{k} = k\,\underline{n}``
 
 ```math
-\underline{g} = \frac{(\underline{U}\cdot\mathbb{C}\cdot\underline{U})\cdot\underline{n}}{\rho V},
-\qquad
+\underline{g} = \frac{(\underline{U}\cdot\mathbb{C}\cdot\underline{U})\cdot\underline{n}}{\rho V} .
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
 g_m = \frac{C_{imkl}\,U_i\,U_k\,n_l}{\rho V} .
+```
+
+```@raw html
+</div>
 ```
 
 It is the first-order perturbation of an eigenvalue: the eigenvalue of a
@@ -167,7 +223,7 @@ Three consequences follow.
   to the slowness surface.
 - The mean energy flux of the harmonic wave of amplitude ``a`` is
   ``-\tfrac12\operatorname{Re}(\boldsymbol{\sigma}\cdot\overline{\dot{\underline{u}}})``,
-  of components ``\tfrac12\omega^2|a|^2\,C_{ijkl}\,U_i\,U_k\,n_l/V``, and its
+  equal to ``\tfrac12\omega^2|a|^2\,(\underline{U}\cdot\mathbb{C}\cdot\underline{U})\cdot\underline{n}/V``, and its
   mean energy density ``\tfrac12\rho\,\omega^2|a|^2``, the kinetic and the
   elastic parts being equal. Their ratio is ``\underline{g}``: the energy
   travels at the group velocity.
@@ -180,7 +236,7 @@ gives a folded wave surface, with several arrivals in some directions.
 ## 4. Isotropic medium
 
 With ``\mathbb{C} = 3k\,\mathbb{J} + 2\mu\,\mathbb{K}`` and
-``\lambda = k - 2\mu/3``, ``C_{ijkl} = \lambda\,\delta_{ij}\delta_{kl} + \mu(\delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk})``
+``\lambda = k - 2\mu/3``, that is ``\mathbb{C} = \lambda\,\boldsymbol{1}\otimes\boldsymbol{1} + 2\mu\,\mathbb{I}``,
 and
 
 ```math

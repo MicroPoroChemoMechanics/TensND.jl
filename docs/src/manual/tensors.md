@@ -3,7 +3,7 @@
 !!! tip "See also"
     **Theory**: [Bases and variance](@ref th-bases-variance) · [Notation and conventions](@ref th-notation) · [Tensor algebra](@ref th-tensor-algebra) · [Kelvin–Mandel representation](@ref th-kelvin-mandel) · [Rotations and Euler angles](@ref th-rotations)
 
-    **Manual**: [Bases](@ref man-bases) · [Random tensors](@ref man-random-tensors)
+    **Manual**: [Bases](@ref man-bases) · [Random tensors](@ref man-random-tensors) · [Means over directions](@ref man-direction-means) · [Coordinate systems (numerical)](@ref man-coorsystems-num)
 
     **Tutorials**: [Bases, variance and the metric](@ref tut-bases-variance) · [Tensor products, contractions and their identities](@ref tut-tensor-algebra) · [Performance of the structured types](@ref tut-performance) · [A two-point Green tensor between offset frames](@ref tut-cluster)
 
@@ -132,12 +132,52 @@ simplify(express(A, ℬˢ))
 
 | Function | Returns |
 | :--- | :--- |
-| `ndims` (of Base) | the order |
+| [`order`](@ref) | the order (`ndims` of Base gives it too) |
 | [`dimension`](@ref) | the dimension |
 | [`basis`](@ref) | the basis |
 | [`variance`](@ref) | the variance tuple |
 | [`coefficients`](@ref) | the stored data (coefficients, for structured types) |
 | [`components`](@ref) | the full component array |
+
+```@example tens
+order(ε₂), order(typeof(ε₂)), dimension(ε₂)
+```
+
+[`components`](@ref)`(t)` is the array **stored**, in the tensor's own basis:
+for a tensor held in a rotated basis it differs from
+[`canonical_components`](@ref)`(t)`.
+
+## Norm and invariants
+
+`norm(t)` is the square root of the full self-contraction of a tensor of any
+order, ``\sqrt{t_{ijk}t^{ijk}}`` at order 3, in whatever basis and variances the
+tensor is written; [`sqnorm`](@ref) is its square, smooth at zero and exact for
+symbols. The principal invariants of a second-order tensor are returned by
+[`invariants`](@ref): in space
+
+```math
+I_1=\operatorname{tr}\boldsymbol{t},\qquad
+I_2=\tfrac12\left[(\operatorname{tr}\boldsymbol{t})^2-\operatorname{tr}(\boldsymbol{t}\cdot\boldsymbol{t})\right],\qquad
+I_3=\det\boldsymbol{t},
+```
+
+and in the plane ``(I_1,I_2)=(\operatorname{tr}\boldsymbol{t},\det\boldsymbol{t})``.
+
+```@example tens
+using LinearAlgebra
+t₃ = Tens(reshape(collect(1.0:27.0), 3, 3, 3))
+norm(t₃) ≈ sqrt(sum(abs2, 1:27)), invariants(ε₂)
+```
+
+```@example tens
+invariants(Tens([2 1 0; 1 2 1; 0 1 2]))
+```
+
+The derivatives of a tensor field, `grad`, `divergence`, `laplacian` and `hess`
+of a function of the coordinates, are evaluated at a point by automatic
+differentiation on [Coordinate systems (numerical)](@ref man-coorsystems-num).
+The mean of a tensor-valued function of a direction over the circle or the sphere
+is on [Means over directions](@ref man-direction-means).
 
 ## Products
 
@@ -263,6 +303,59 @@ parts = (
 A structured tensor ([Structured tensors](@ref man-structured)) has the minor
 symmetries by construction: its minor skew parts are zero, and its other parts
 keep its class.
+
+## Transposes and permutation of the indices
+
+The transpose of a tensor of order 4 is the **major** transpose,
+``(\boldsymbol{T}^{\mathsf T})_{ijkl}=T_{klij}``: the transpose of the linear
+map ``\boldsymbol{\varepsilon}\mapsto\boldsymbol{T}:\boldsymbol{\varepsilon}``
+and, with the minor symmetries, of its Kelvin–Mandel matrix.
+[`majortranspose`](@ref) is the same function, and [`minortranspose`](@ref)
+exchanges the indices inside each pair, ``T_{jilk}``. `t'` is the transpose of
+the conjugate.
+
+!!! note "Difference with Tensors.jl"
+    In Tensors.jl, `transpose` of a fourth-order tensor is the *minor*
+    transpose. On every tensor of TensND, full or structured, it is the major
+    transpose; the minor one is `minortranspose`.
+
+```@example tens2
+𝔹 = Tens(randn(Xoshiro(3), 3, 3, 3, 3))
+(
+    transpose(𝔹) == majortranspose(𝔹) == 𝔹',
+    transpose(𝔹) == permutedims(𝔹, (3, 4, 1, 2)),
+    minortranspose(𝔹) == permutedims(𝔹, (2, 1, 4, 3)),
+    transpose(𝔹) == minortranspose(𝔹),
+)
+```
+
+The major transpose is the adjoint of the map, ``(\boldsymbol{T}^{\mathsf T}:\boldsymbol{a}):\boldsymbol{b}=\boldsymbol{a}:(\boldsymbol{T}:\boldsymbol{b})``, and
+that of the matrix:
+
+```@example tens2
+α₂, β₂ = Tens(randn(Xoshiro(4), 3, 3)), Tens(randn(Xoshiro(5), 3, 3))
+ℂ₆ = TensTI{4}(12.0, 13.0, 3.5, 7.0, 4.0, 5.0, [0.0, 0.0, 1.0])
+(transpose(𝔹) ⊡ α₂) ⊡ β₂ ≈ α₂ ⊡ (𝔹 ⊡ β₂),
+operator_matrix(transpose(ℂ₆)) ≈ transpose(operator_matrix(ℂ₆)), transpose(ℂ₆) isa TensTI
+```
+
+`permutedims(t, perm)` is the tensor whose index ``k`` is the index
+`perm[k]` of `t`, as for an array. It is a tensor in the basis of `t`, each
+variance following its index, in any order and dimension; the transposes are the
+permutations `(2, 1)`, `(3, 4, 1, 2)` and `(2, 1, 4, 3)`. A structured tensor
+keeps its class under the permutations that its symmetries allow and becomes a
+full tensor under the others. With symbols:
+
+```@example tens2
+s = [symbols("p$i$j$k", real = true) for i in 1:2, j in 1:2, k in 1:2]
+t₃ = permutedims(Tens(s), (3, 1, 2))
+components(t₃) == permutedims(s, (3, 1, 2)), components(t₃)[1, 2, 1], s[2, 1, 1]
+```
+
+```@example tens2
+ℂ₅ = TensISO{3}(3.0, 2.0)
+permutedims(ℂ₅, (2, 1, 3, 4)) === ℂ₅, permutedims(ℂ₅, (1, 3, 2, 4)) isa TensISO
+```
 
 ## Display
 

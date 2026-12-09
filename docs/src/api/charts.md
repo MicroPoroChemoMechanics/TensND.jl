@@ -13,6 +13,8 @@ ProlateSpheroidalChart
 OblateSpheroidalChart
 EllipsoidalChart
 ToroidalChart
+spheroidal_chart
+semiaxes
 coords_to_cartesian
 cartesian_to_coords
 change_coords

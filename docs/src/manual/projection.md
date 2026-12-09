@@ -3,13 +3,15 @@
 !!! tip "See also"
     **Theory**: [Orthotropy](@ref th-orthotropy) · [Cubic symmetry](@ref th-cubic) · [Projection onto a symmetry class](@ref th-projection)
 
-    **Manual**: [Structured tensors](@ref man-structured)
+    **Manual**: [Structured tensors](@ref man-structured) · [Means over directions](@ref man-direction-means)
 
     **Tutorials**: [Projection and symmetry detection](@ref tut-projection)
 
 Finding the closest tensor of a given material symmetry, and identifying which
 symmetry a tensor has. The algorithms are on
-[Projection onto a symmetry class](@ref th-projection).
+[Projection onto a symmetry class](@ref th-projection). The mean of a function of
+the direction over the circle or the sphere, by quadrature, is on
+[Means over directions](@ref man-direction-means).
 
 ## `project`
 

@@ -235,6 +235,8 @@ Base.zero(::_LazyTens{order, dim, T}) where {order, dim, T} = TensZero{order, di
 Base.one(::TensZero{order, dim, T}) where {order, dim, T} = TensIdentity{order, dim}(one(T))
 Base.one(t::TensIdentity) = _with_factor(t, one(t.λ))
 Base.transpose(t::_LazyTens) = t
+# 𝕀ᶠ too is its own minor transpose: δⱼₗδᵢₖ = δᵢₖδⱼₗ.
+Tensors.minortranspose(t::_LazyTens{4}) = t
 Base.adjoint(t::TensZero) = t
 Base.adjoint(t::TensIdentity) = _with_factor(t, conj(t.λ))
 

@@ -91,6 +91,38 @@ sign of ``x_1``:
 coords_to_cartesian(ell, cartesian_to_coords(ell, [-1.8, -1.2, 0.5]))
 ```
 
+## Semi-axes and charts
+
+[`semiaxes`](@ref) gives the semi-axes, along ``\underline{e}_1``,
+``\underline{e}_2``, ``\underline{e}_3``, of the confocal quadric through a
+value of the radial coordinate. Conversely, [`spheroidal_chart`](@ref) returns,
+from the semi-axes ``a`` (across the axis) and ``b`` (along it) of a spheroid,
+the prolate (``b>a``) or oblate (``b<a``) chart that has it among its
+coordinate surfaces, and the value of the radial coordinate on it. A sphere
+(``a=b``) has no focal distance and is refused.
+
+```@example charts
+chart, q = spheroidal_chart(1.0, 2.0)
+chart, q, semiaxes(chart, q)
+```
+
+```@example charts
+chart, τ = spheroidal_chart(2.0, 1.0)
+chart, τ, semiaxes(chart, τ)
+```
+
+```@example charts
+semiaxes(ell, 3.0)
+```
+
+```@example charts
+try
+    spheroidal_chart(1.0, 1.0)
+catch err
+    err
+end
+```
+
 ## Derivatives
 
 Both maps accept `ForwardDiff` duals, in the point and in the parameters of

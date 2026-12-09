@@ -115,6 +115,10 @@ two index pairs:
 ({}^{t}\mathbb{T})_{ijkl}=\mathbb{T}_{klij} .
 ```
 
+`transpose` and [`majortranspose`](@ref) return it on every tensor type; the
+exchange inside each of the two pairs, ``\mathbb{T}_{jilk}``, is
+[`minortranspose`](@ref) ([Tensors](@ref man-tensors) for the syntax).
+
 A tensor with ``\mathbb{T}={}^{t}\mathbb{T}`` is **major-symmetric**; one with
 ``T_{ijkl}=T_{jikl}=T_{ijlk}`` is **minor-symmetric**. The two are independent,
 and the distinction decides how many coefficients a symmetry class needs — five
