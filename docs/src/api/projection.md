@@ -63,3 +63,13 @@ ti_average_mandel
 ti_average_matrix
 iso_average_mandel
 ```
+
+## Means over directions
+
+Quadrature means of a function of the direction over the circle and the sphere;
+usage: [Means over directions](@ref man-direction-means).
+
+```@docs
+circle_mean
+sphere_mean
+```

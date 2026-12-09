@@ -42,7 +42,7 @@ f(\alpha\,\mathbb{J}+\beta\,\mathbb{K})=f(\alpha)\,\mathbb{J}+f(\beta)\,\mathbb{
 
 ## 2. The Euclidean distance, and what it lacks
 
-The Euclidean norm of a tensor is ``\lVert\mathbb{A}\rVert^2=A_{ijkl}A_{ijkl}``,
+The Euclidean norm of a tensor is ``\lVert\mathbb{A}\rVert^2=\mathbb{A}::\mathbb{A}=A_{ijkl}A_{ijkl}``,
 the sum of the squares of the entries of its Kelvin-Mandel matrix, and the
 Euclidean distance between two stiffnesses is
 

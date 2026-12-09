@@ -1,9 +1,9 @@
 # [Tensor algebra](@id th-tensor-algebra)
 
 !!! tip "See also"
-    **Theory**: [Notation and conventions](@ref th-notation)
+    **Theory**: [Notation and conventions](@ref th-notation) · [Isotropic tensors](@ref th-isotropic)
 
-    **Manual**: [Tensors](@ref man-tensors)
+    **Manual**: [Tensors](@ref man-tensors) · [Means over directions](@ref man-direction-means) · [Projection and symmetry detection](@ref man-projection)
 
     **Tutorials**: [Tensor products, contractions and their identities](@ref tut-tensor-algebra)
 
@@ -114,6 +114,10 @@ two index pairs:
 \quad\Longleftrightarrow\quad
 ({}^{t}\mathbb{T})_{ijkl}=\mathbb{T}_{klij} .
 ```
+
+`transpose` and [`majortranspose`](@ref) return it on every tensor type; the
+exchange inside each of the two pairs, ``\mathbb{T}_{jilk}``, is
+[`minortranspose`](@ref) ([Tensors](@ref man-tensors) for the syntax).
 
 A tensor with ``\mathbb{T}={}^{t}\mathbb{T}`` is **major-symmetric**; one with
 ``T_{ijkl}=T_{jikl}=T_{ijlk}`` is **minor-symmetric**. The two are independent,

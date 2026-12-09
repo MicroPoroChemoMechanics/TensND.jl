@@ -23,8 +23,9 @@ import '@nolebase/vitepress-plugin-enhanced-readabilities/client/style.css'
 import './style.css' // You could setup your own, or else a default will be copied.
 import './docstrings.css' // You could setup your own, or else a default will be copied.
 import './overrides.css' // You could setup your own, or else a default will be copied.
-// Hovering an equation lists its symbols, with their meaning on the page.
-import { installSymbolHints } from './symbol-hints'
+// Hovering an equation lists its symbols, with their meaning on the page, and
+// shows its component form when the page gives one.
+import { installSymbolHints, markIndexForms } from './symbol-hints'
 // Draws the interactive 3D figures of the tutorials.
 import { drawPlotly } from './plotly-figures'
 
@@ -137,6 +138,10 @@ export const Theme: ThemeConfig = {
     if (typeof window !== "undefined") {
       installCitationHints(siteData.value.base)
       installSymbolHints()
+      // The page content is swapped without a reload: pair the formulas with
+      // their component forms once the new route is rendered.
+      markIndexForms()
+      router.onAfterRouteChange = () => { requestAnimationFrame(() => requestAnimationFrame(markIndexForms)) }
     }
     app.component('VersionPicker', VersionPicker);
     app.component('AuthorBadge', AuthorBadge)

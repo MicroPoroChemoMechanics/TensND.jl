@@ -103,6 +103,84 @@ _spheroidal_sign(::ProlateSpheroidalChart) = 1
 _spheroidal_sign(::OblateSpheroidalChart) = -1
 
 """
+    semiaxes(chart::AbstractChart, ξ) → (a₁, a₂, a₃)
+
+Semi-axes, along `𝐞₁`, `𝐞₂`, `𝐞₃`, of the confocal quadric of the chart that
+goes through the coordinate `ξ` of the radial family: `q` of a
+[`ProlateSpheroidalChart`](@ref), `τ` of an [`OblateSpheroidalChart`](@ref)
+and `ρ` of an [`EllipsoidalChart`](@ref). For the spheroidal charts the two
+semi-axes across the axis `𝐞₃` are equal and `a₃` is the semi-axis along it:
+
+    prolate: (c √(q²-1), c √(q²-1), c q),     oblate: (c √(τ²+1), c √(τ²+1), c τ),
+
+and for the ellipsoidal one `(ρ, √(ρ²-h₃²), √(ρ²-h₂²))`. The inverse, from the
+semi-axes to the chart and its coordinate, is [`spheroidal_chart`](@ref) and
+`EllipsoidalChart(a₁, a₂, a₃)`.
+
+# Examples
+```jldoctest
+julia> chart, q = spheroidal_chart(1.0, 2.0);
+
+julia> semiaxes(chart, q) .≈ (1.0, 1.0, 2.0)
+(true, true, true)
+```
+"""
+function semiaxes(chart::_SpheroidalChart, ξ)
+    along = chart.c * ξ
+    across = chart.c * sqrt(ξ^2 - _spheroidal_sign(chart))
+    return (across, across, along)
+end
+
+"""
+    spheroidal_chart(a, b) → (chart, ξ)
+
+The spheroidal chart that has the spheroid of semi-axes `a` across the axis
+`𝐞₃` and `b` along it among its coordinate surfaces, and the value `ξ` of its
+radial coordinate on that spheroid. A prolate spheroid (`b > a`) gives a
+[`ProlateSpheroidalChart`](@ref) of semi-focal distance `c = √(b²-a²)` and
+`q = b / c`; an oblate one (`b < a`) an [`OblateSpheroidalChart`](@ref) of
+`c = √(a²-b²)` and `τ = b / c`. A sphere (`a = b`) has no focal distance and
+throws an `ArgumentError`; `a` and `b` must be positive numbers, ordered by
+comparison, hence not symbols.
+
+# Examples
+```jldoctest
+julia> chart, q = spheroidal_chart(1.0, 2.0);
+
+julia> chart isa ProlateSpheroidalChart && chart.c ≈ sqrt(3.0) && q ≈ 2 / sqrt(3.0)
+true
+
+julia> chart, τ = spheroidal_chart(2.0, 1.0);
+
+julia> chart isa OblateSpheroidalChart && chart.c ≈ sqrt(3.0) && τ ≈ 1 / sqrt(3.0)
+true
+```
+"""
+function spheroidal_chart(a, b)
+    a, b = promote(a, b)
+    _check_positive(a, "semi-axis a")
+    _check_positive(b, "semi-axis b")
+    a == b && throw(
+        ArgumentError(
+            "a sphere (a = $a, b = $b) has no focal distance: no spheroidal chart " *
+                "has it among its coordinate surfaces; use a spherical chart"
+        )
+    )
+    return _spheroidal_chart(a, b, Val(b > a))
+end
+
+# The sign of `b - a` selects the family; the focal distance and the radial
+# coordinate then follow from `c² = |b² - a²|` and the semi-axis `b` along `𝐞₃`.
+function _spheroidal_chart(a, b, ::Val{true})
+    c = sqrt(b^2 - a^2)
+    return ProlateSpheroidalChart(c), b / c
+end
+function _spheroidal_chart(a, b, ::Val{false})
+    c = sqrt(a^2 - b^2)
+    return OblateSpheroidalChart(c), b / c
+end
+
+"""
     EllipsoidalChart(h₂, h₃)
 
 Ellipsoidal coordinates `(ρ, μ, ν)` of semi-focal distances `h₂ > h₃ > 0`, with
@@ -532,4 +610,7 @@ change_coords(to::AbstractChart{dim}, from::AbstractChart{dim}, ξ) where {dim} 
 
 export AbstractChart, PolarChart, CylindricalChart, SphericalChart
 export ProlateSpheroidalChart, OblateSpheroidalChart, EllipsoidalChart, ToroidalChart
+semiaxes(chart::EllipsoidalChart, ρ) = (ρ, sqrt(ρ^2 - chart.h₃^2), sqrt(ρ^2 - chart.h₂^2))
+
+export semiaxes, spheroidal_chart
 export coords_to_cartesian, cartesian_to_coords, change_coords, unit_vectors

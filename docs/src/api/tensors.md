@@ -18,6 +18,9 @@ basis
 variance
 coefficients
 sqnorm
+TensND.LinearAlgebra.norm(::TensND.AbstractTens)
+invariants
+order
 pprint
 mandel
 from_mandel
@@ -81,6 +84,17 @@ TensND.Tensors.majorsymmetric(::TensND.AbstractTens{4})
 TensND.Tensors.minorsymmetric(::TensND.AbstractTens{4})
 TensND.SymmetricFirstPair
 TensND.Tensors.symmetric(::TensND.AbstractTens{2})
+```
+
+## Transposes and permutation of the indices
+
+At order 4 `transpose` is the major transpose, unlike Tensors.jl; theory and
+examples: [Tensors](@ref man-tensors).
+
+```@docs
+TensND.Tensors.majortranspose(::TensND.AbstractTens{4})
+TensND.Tensors.minortranspose(::TensND.TensArray{order, dim, T, <:TensND._Storage4}) where {order, dim, T}
+Base.permutedims(::TensND.TensArray{order}, ::Any) where {order}
 ```
 
 ## Skew parts

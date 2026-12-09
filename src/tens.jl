@@ -40,6 +40,25 @@ abstract type AbstractTens{order, dim, T <: Number} <: AbstractArray{T, order} e
 Dimension of the underlying space.
 """
 dimension(::AbstractTens{order, dim, T}) where {order, dim, T} = dim
+
+"""
+    order(t::AbstractTens) → Int
+    order(::Type{<:AbstractTens}) → Int
+
+Order of a tensor, the number of its indices (`ndims` of its component array):
+1 for a vector, 2 for a second-order tensor, 4 for an elasticity tensor.
+
+# Examples
+```jldoctest
+julia> order(Tens(ones(3, 3, 3))) == 3
+true
+
+julia> order(typeof(Tens(ones(2, 2)))) == 2
+true
+```
+"""
+order(::AbstractTens{o}) where {o} = o
+order(::Type{<:AbstractTens{o}}) where {o} = o
 Base.eltype(::Type{AbstractTens{order, dim, T}}) where {order, dim, T} = T
 
 
@@ -422,4 +441,4 @@ storage, and its type is known before the values, where that of
     Tens(Tensors.symmetric(Tensor{order, dim, T}(a)), ℬ)
 
 export AbstractTens, Tens, static_tens, symmetric_tens
-export coefficients, components, basis, variance
+export coefficients, components, basis, variance, order

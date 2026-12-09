@@ -239,6 +239,92 @@ mjx-container[data-nomen] {
   cursor: help;
 }
 
+/* Component form: the bubble also holds the formula in index notation. */
+.tensnd-nomen-hint .comp-label {
+  margin-bottom: 0.2rem;
+  color: var(--vp-c-text-2);
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+}
+
+.tensnd-nomen-hint .comp-body {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.tensnd-nomen-hint .comp-body mjx-container {
+  margin: 0;
+  padding: 0.2rem 0;
+}
+
+.tensnd-nomen-hint .comp + .rows {
+  margin-top: 0.5rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+/* A tensor formula that has a component form: a small marker in its right
+ * margin, a dotted outline on hover and keyboard focus. */
+mjx-container[data-index-form] {
+  position: relative;
+  cursor: help;
+  border-radius: 4px;
+}
+
+mjx-container[data-index-form]::after {
+  content: "ij";
+  position: absolute;
+  top: 0.15rem;
+  right: 0.2rem;
+  color: var(--vp-c-text-3);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.68rem;
+  font-style: italic;
+  pointer-events: none;
+}
+
+mjx-container[data-index-form]:hover,
+mjx-container[data-index-form]:focus-visible {
+  outline: 1px dotted var(--vp-c-text-3);
+  outline-offset: 2px;
+}
+
+mjx-container[data-index-form]:hover::after,
+mjx-container[data-index-form]:focus-visible::after {
+  color: var(--tensnd-accent);
+}
+
+/* Component form in place: under the tensor formula, subordinate to it, where
+ * nothing hovers and in print. */
+.index-form {
+  margin: -0.4rem 0 1rem;
+  color: var(--vp-c-text-2);
+  font-size: 0.88em;
+}
+
+.index-form::before {
+  content: "In components";
+  display: block;
+  color: var(--vp-c-text-3);
+  font-size: 0.8rem;
+}
+
+/* Where the pointer hovers, the form lives in the bubble. It is clipped, not
+ * removed with display: none, so that the glyphs its typeset SVG shares by
+ * reference stay available to the copy shown in the bubble. */
+@media screen and (hover: hover) {
+  .index-form {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+
 /* ── Interactive figures (components/FrameFigure.vue, and the Plotly scenes of
  * the tutorials drawn by plotly-figures.ts) ─────────────────────────────────
  * Drawn on a transparent background, so their colors are tokens, one value per

@@ -14,7 +14,7 @@ undocumented.
 | [Structured tensors](structured.md) | `TensISO` and the isotropic projectors |
 | [Walpole and orthotropy](walpole.md) | `TensTI`, `TensOrtho`, parametrizations |
 | [Cubic symmetry](cubic.md) | `TensCubic`, three constants and a cube frame |
-| [Projection](projection.md) | `project`, `best_sym_tens`, predicates |
+| [Projection](projection.md) | `project`, `best_sym_tens`, predicates, `isotropify`, `circle_mean`, `sphere_mean` |
 | [Special tensors](special.md) | Levi-Civita, rotations, unit vectors, random tensors |
 | [Coordinate systems](coorsystems.md) | `CoordinateSystem`, its exact geometry and the operators |
 | [Numerical coordinate systems](coorsystems_num.md) | `PointwiseGeometry` |

@@ -179,6 +179,7 @@ end
 const _Pair = Union{Val{1}, Val{2}}
 
 Tensors.minorsymmetric(t::_MinorSymmetricStructured, ::_Pair) = t
+Tensors.minortranspose(t::_MinorSymmetricStructured) = t
 minorskew(t::_MinorSymmetricStructured) = zero(t)
 minorskew(t::_MinorSymmetricStructured, ::_Pair) = zero(t)
 
