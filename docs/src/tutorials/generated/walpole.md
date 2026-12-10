@@ -153,7 +153,7 @@ println("typeof(A⊡B) = ", typeof(P))
 ````
 
 The product of two **major-symmetric** TI tensors is generally not
-major-symmetric — ``L\,M\neq{}^{t}(L\,M)`` unless the blocks commute — so the
+major-symmetric — ``L\,M\neq(L\,M)^{\!T}`` unless the blocks commute — so the
 storage widens from `N=5` to `N=6`:
 
 ````@example walpole

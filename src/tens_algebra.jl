@@ -296,9 +296,9 @@ true
 sqnorm(u::AbstractTens{1}) = dot(u, u)
 sqnorm(t::AbstractTens{2}) = dcontract(t, t)
 sqnorm(t::AbstractTens{4}) = qcontract(t, t)
-sqnorm(u::AbstractTens{1, dim, <:Complex}) where {dim} = real(dot(conj(u), u))
-sqnorm(t::AbstractTens{2, dim, <:Complex}) where {dim} = real(dcontract(conj(t), t))
-sqnorm(t::AbstractTens{4, dim, <:Complex}) where {dim} = real(qcontract(conj(t), t))
+sqnorm(u::AbstractTens{1, dim, <:Complex}) where {dim} = real(inner(u, u))
+sqnorm(t::AbstractTens{2, dim, <:Complex}) where {dim} = real(inner(t, t))
+sqnorm(t::AbstractTens{4, dim, <:Complex}) where {dim} = real(inner(t, t))
 sqnorm(t::AbstractTens) = sum(_square, canonical_components(t))
 
 # One term of the self-contraction in an orthonormal basis: the square, or the
@@ -307,6 +307,45 @@ _square(x) = x^2
 _square(z::Complex) = abs2(z)
 
 export sqnorm
+
+"""
+    inner(t1::AbstractTens{order}, t2::AbstractTens{order})
+
+The Hermitian inner product of two tensors of the same order: the full contraction
+of the conjugate of `t1` with `t2`, `ūᵢvⁱ` at order 1, `t̄₁ᵢⱼt₂ⁱʲ` at order 2,
+`t̄₁ᵢⱼₖₗt₂ⁱʲᵏˡ` at order 4, and the sum of the products of the canonical components
+at any other order (the canonical basis being orthonormal, the same scalar). It is
+antilinear in `t1`, linear in `t2`, `inner(t2, t1) == conj(inner(t1, t2))`, and
+`inner(t, t)` is the real, nonnegative `sqnorm(t)`.
+
+The contractions `⋅`, `⊡` and `⊙` stay bilinear on complex components: they are
+the contractions of the complexified Euclidean space, those of complex moduli and
+complex wave vectors. `inner` is the one Hermitian form, the conjugation written
+in its name. On real components, duals and real symbols included, it is the plain
+full contraction, with no conjugation.
+
+# Examples
+```jldoctest
+julia> u = Tens(ComplexF64[1, im, 0]);
+
+julia> (u ⋅ u, inner(u, u))
+(0.0 + 0.0im, 2.0 + 0.0im)
+```
+"""
+inner(t1::AbstractTens{order, dim}, t2::AbstractTens{order, dim}) where {order, dim} =
+    _full_contraction(_conj_unless_real(t1), t2)
+
+# A real tensor is its own conjugate: no copy on the real paths.
+_conj_unless_real(t::AbstractTens{<:Any, <:Any, <:Real}) = t
+_conj_unless_real(t::AbstractTens) = conj(t)
+
+_full_contraction(u::AbstractTens{1}, v::AbstractTens{1}) = dot(u, v)
+_full_contraction(a::AbstractTens{2}, b::AbstractTens{2}) = dcontract(a, b)
+_full_contraction(a::AbstractTens{4}, b::AbstractTens{4}) = qcontract(a, b)
+_full_contraction(a::AbstractTens, b::AbstractTens) =
+    sum(splat(*), zip(canonical_components(a), canonical_components(b)))
+
+export inner
 
 """
     isapprox(t1::AbstractTens, t2::AbstractTens; kwargs...)

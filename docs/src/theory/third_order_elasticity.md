@@ -24,7 +24,7 @@ velocities.
 
 Let ``\boldsymbol{F}`` be the gradient of a deformation from a reference
 configuration of density ``\rho_0``, and
-``\boldsymbol{E} = \tfrac12(\boldsymbol{F}^{\mathsf T}\cdot\boldsymbol{F} - \boldsymbol{1})``
+``\boldsymbol{E} = \tfrac12(\boldsymbol{F}^{\!T}\cdot\boldsymbol{F} - \boldsymbol{1})``
 the Green–Lagrange strain. An isotropic energy per unit reference volume is a
 function of the invariants of ``\boldsymbol{E}``; cut at the third order, it
 has five constants, Lamé's ``\lambda``, ``\mu`` and Murnaghan's ``l``, ``m``,
@@ -52,7 +52,7 @@ tensor of order six; its two-index components are
 ``C_{111} = 2l + 4m``, ``C_{112} = 2l``, ``C_{123} = 2l - 2m + n``, and Landau's
 constants ``A = n``, ``B = m - n/2``, ``C = l - m + n/2`` are a third
 notation of the same energy ([`third_order_constants`](@ref)). The Cauchy
-stress is ``\boldsymbol{\sigma} = \boldsymbol{F}\cdot\boldsymbol{S}\cdot\boldsymbol{F}^{\mathsf T}/\det\boldsymbol{F}``.
+stress is ``\boldsymbol{\sigma} = \boldsymbol{F}\cdot\boldsymbol{S}\cdot\boldsymbol{F}^{\!T}/\det\boldsymbol{F}``.
 
 ## 2. A small wave on a deformed solid
 

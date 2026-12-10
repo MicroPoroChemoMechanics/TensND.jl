@@ -1,5 +1,54 @@
 # Changelog
 
+## v0.23.1 — complex scalars: the Hermitian inner product and parts, inferred rebuilt tensors
+
+### Added
+
+- `inner(t1, t2)`, the Hermitian inner product of two tensors of the same order:
+  the full contraction of the conjugate of `t1` with `t2`, so that complex
+  tensors have a sesquilinear form beside the bilinear contractions `⋅`, `⊡`,
+  `⊙`, which are unchanged. On real components it is the plain contraction.
+- `hermitianpart` (a method of `LinearAlgebra.hermitianpart`) and
+  `skewhermitianpart` for tensors of order 2 and 4, in the symmetry class of the
+  tensor: the Hermitian part of a complex modulus `ℂ′ + i ℂ″` is `ℂ′`, its
+  skew-Hermitian part `i ℂ″`. On real components they are the symmetric and
+  skew parts (major at order 4).
+- The theory page on bases and variance states what complex scalars mean in
+  `TensND`: the complexified space with the bilinear extension of the scalar
+  product, what positivity no longer gives (isotropic vectors, normalization),
+  and why the Hermitian form is not the scalar product of the space.
+
+### Fixed
+
+- The adjoint `A'` of an isotropic or cubic tensor with complex coefficients
+  returned the tensor itself; it is now its conjugate. Real tensors are
+  unchanged.
+- A tensor rebuilt from an array in a basis known by its type (the result of
+  `conj`, `transpose`, `+`, `/`, `symmetric`, `majorsymmetric` and the
+  other operations that compute canonical components) had a type Julia could
+  not infer, because the dimension was read from the array at run time; it is
+  now taken from the basis type, and these operations are inferred up to the
+  choice between symmetric and full storage, which depends on the values. The
+  stored components and that choice are unchanged.
+
+### Performance
+
+- A tensor built from an array in a given basis stores its components at the
+  dimension of the basis type, without the dynamic dispatch the run-time
+  dimension cost: measured on one machine, in one process, from a 3×3 matrix
+  370–440 ns before and 12–15 ns after, from a 3×3×3×3 array 503 ns and
+  107 ns, from a vector 1008 ns and 5 ns. Results are bit for bit those of
+  0.23.0 on the benchmark suite.
+
+### Documentation
+
+- The transpose is written after the tensor, `a^{\!T}`, `𝕋^{\!T}`, as in
+  MeanFieldHomogenization, on every page and in every docstring; the
+  nomenclature test refuses the other spellings.
+- The operators of orthogonal coordinate systems (gradient, divergence,
+  Laplacian, curl) are proved on the curvilinear theory page, in folded proofs:
+  the divergence through the Voss–Weyl formula, itself from Jacobi's formula.
+
 ## v0.23.0 — oblique charts in the pointwise geometry, symbolic components in a non-orthogonal basis
 
 ### Breaking changes

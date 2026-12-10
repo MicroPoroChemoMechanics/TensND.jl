@@ -113,9 +113,9 @@ In the Kelvin–Mandel frame with ``\underline{n}=\underline{e}_3``:
 Both matrices are **antisymmetric**, so
 
 ```math
-{}^{t}\mathbb{W}_7=-\mathbb{W}_7,
+\mathbb{W}_7^{\!T}=-\mathbb{W}_7,
 \qquad
-{}^{t}\mathbb{W}_8=-\mathbb{W}_8 :
+\mathbb{W}_8^{\!T}=-\mathbb{W}_8 :
 ```
 
 they are *major-antisymmetric*. They are therefore invisible to any

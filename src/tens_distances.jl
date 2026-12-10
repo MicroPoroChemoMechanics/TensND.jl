@@ -201,7 +201,7 @@ d(\\mathbb{A}, \\mathbb{B}) = \\bigl\\lVert\\ln\\bigl(\\mathbb{A}^{-1/2} : \\mat
 
 with ``\\mu_i`` the eigenvalues of ``\\mathbb{A}^{-1} : \\mathbb{B}``. It is
 invariant under inversion and under any change ``\\mathbb{A} \\mapsto
-\\mathbb{G} : \\mathbb{A} : \\mathbb{G}^{\\mathsf T}`` applied to both tensors.
+\\mathbb{G} : \\mathbb{A} : \\mathbb{G}^{\\!T}`` applied to both tensors.
 """
 struct RiemannianDistance <: AbstractTensorDistance end
 

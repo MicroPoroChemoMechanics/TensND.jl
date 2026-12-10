@@ -24,7 +24,7 @@ natural vectors as columns: in an orthogonal system,
 ```math
 \frac{\partial\underline{x}}{\partial\xi}=R\,\mathrm{diag}(\chi_i),
 \qquad
-\frac{\partial\xi}{\partial\underline{x}}=\mathrm{diag}\Bigl(\frac{1}{\chi_i}\Bigr)\,R^{\mathsf T},
+\frac{\partial\xi}{\partial\underline{x}}=\mathrm{diag}\Bigl(\frac{1}{\chi_i}\Bigr)\,R^{\!T},
 ```
 
 where the columns of ``R`` are the unit vectors ``\underline{e}_i``. The row

@@ -173,6 +173,56 @@ norm(t₃) ≈ sqrt(sum(abs2, 1:27)), invariants(ε₂)
 invariants(Tens([2 1 0; 1 2 1; 0 1 2]))
 ```
 
+## Complex components
+
+Components may be complex, and so may the vectors of a basis. The contractions
+`⋅`, `⊡` and `⊙` stay **bilinear**, those of the complexified Euclidean space
+(theory: [Complex scalars](@ref th-complex-scalars)); only `norm` and
+[`inner`](@ref), the full contraction of the conjugate of its first argument
+with the second, are Hermitian. A vector `w = e₁ + i e₂` is isotropic:
+
+```@example cplx
+using TensND, LinearAlgebra
+w = Tens(ComplexF64[1, im, 0])
+w ⋅ w, inner(w, w), norm(w)
+```
+
+A basis of complex vectors has the metric `Vᵀ V`, without conjugation, and
+tensors are expressed in it as in a real one:
+
+```@example cplx
+V = ComplexF64[1 im 0; 0 1 0; 0.5 0 2]
+ℬ = Basis(V)
+metric(ℬ, :cov) ≈ transpose(V) * V
+```
+
+```@example cplx
+u = Tens(ComplexF64[1, 2im, 3])
+uℬ = express(u, ℬ, (:cont,))
+collect(components(uℬ)) ≈ V \ ComplexF64[1, 2im, 3], uℬ ⋅ uℬ ≈ u ⋅ u
+```
+
+A complex modulus `ℂ′ + i ℂ″`, with `ℂ′` and `ℂ″` real and major-symmetric,
+splits into its Hermitian and skew-Hermitian parts,
+[`hermitianpart`](@ref TensND.LinearAlgebra.hermitianpart(::TensND.AbstractTens{2}))
+and [`skewhermitianpart`](@ref), in its symmetry class:
+
+```@example cplx
+ℂ = TensISO{3}(3.0 + 0.2im, 2.0 + 0.1im)
+hermitianpart(ℂ), skewhermitianpart(ℂ)
+```
+
+`transpose` does not conjugate; `ℂ'`, the adjoint, is the conjugate of the
+transpose:
+
+```@example cplx
+ℂ' == conj(ℂ)
+```
+
+On real components `hermitianpart` and `skewhermitianpart` are `symmetric` and
+`skew` at order 2, `majorsymmetric` and `majorskew` at order 4, and `inner` is
+the plain full contraction.
+
 The derivatives of a tensor field, `grad`, `divergence`, `laplacian` and `hess`
 of a function of the coordinates, are evaluated at a point by automatic
 differentiation on [Coordinate systems (numerical)](@ref man-coorsystems-num).
@@ -307,7 +357,7 @@ keep its class.
 ## Transposes and permutation of the indices
 
 The transpose of a tensor of order 4 is the **major** transpose,
-``(\boldsymbol{T}^{\mathsf T})_{ijkl}=T_{klij}``: the transpose of the linear
+``(\boldsymbol{T}^{\!T})_{ijkl}=T_{klij}``: the transpose of the linear
 map ``\boldsymbol{\varepsilon}\mapsto\boldsymbol{T}:\boldsymbol{\varepsilon}``
 and, with the minor symmetries, of its Kelvin–Mandel matrix.
 [`majortranspose`](@ref) is the same function, and [`minortranspose`](@ref)
@@ -329,7 +379,7 @@ the conjugate.
 )
 ```
 
-The major transpose is the adjoint of the map, ``(\boldsymbol{T}^{\mathsf T}:\boldsymbol{a}):\boldsymbol{b}=\boldsymbol{a}:(\boldsymbol{T}:\boldsymbol{b})``, and
+The major transpose is the adjoint of the map, ``(\boldsymbol{T}^{\!T}:\boldsymbol{a}):\boldsymbol{b}=\boldsymbol{a}:(\boldsymbol{T}:\boldsymbol{b})``, and
 that of the matrix:
 
 ```@example tens2

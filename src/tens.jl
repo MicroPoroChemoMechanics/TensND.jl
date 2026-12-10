@@ -124,7 +124,7 @@ struct Tens{order, dim, T, A <: AbstractArray, B <: Basis} <: AbstractTens{order
             basis::Basis{dim},
             var::NTuple{order, Symbol} = ntuple(_ -> :cont, Val(order)),
         ) where {order, dim, T}
-        return Tens(_Stored(), tensor_or_array(data), basis, var, T)
+        return Tens(_Stored(), _static_tensor(data, Val(dim), Val(order)), basis, var, T)
     end
     # The storage decided, a value of concrete type: see `_Stored`.
     Tens(::_Stored, data::A, basis::B, var::NTuple{order, Symbol}, ::Type{T}) where {order, T, A <: AbstractArray, dim, B <: Basis{dim}} =
@@ -132,11 +132,11 @@ struct Tens{order, dim, T, A <: AbstractArray, B <: Basis} <: AbstractTens{order
     Tens(data::AbstractArray, basis::RotatedBasis, args...) = TensRotated(data, basis)
     Tens(data::AbstractArray, basis::OrthogonalBasis, args...) =
         TensOrthogonal(data, basis, args...)
-    Tens(
-        data::AbstractArray{T},
-        basis::OrthonormalBasis = CanonicalBasis{_dim_of(data), T}(),
-        args...,
-    ) where {T} = TensOrthonormal(data, basis)
+    Tens(data::AbstractArray{T}, basis::OrthonormalBasis, args...) where {T} = TensOrthonormal(data, basis)
+    # Without a basis the dimension of a plain array is known at run time only:
+    # `TensCanonical` stores it directly, where building the canonical basis
+    # first would add a dynamic dispatch on a method with static parameters.
+    Tens(data::AbstractArray{T}) where {T} = TensCanonical(data)
     Tens(data::AbstractArray, var::NTuple, basis::AbstractBasis = CanonicalBasis{_dim_of(data), eltype(data)}()) = Tens(data, basis, var)
     Tens(data::AbstractArray{T, 0}, args...) where {T} = T(data[1])
     # A zero-dimensional array is a wrapped scalar and unwraps to one whatever
@@ -165,7 +165,7 @@ struct TensRotated{order, dim, T, A <: AbstractArray, B <: RotatedBasis} <: Abst
             data::AbstractArray{T, order},
             basis::RotatedBasis{dim},
         ) where {order, dim, T}
-        return TensRotated(_Stored(), tensor_or_array(data), basis, T, Val(order))
+        return TensRotated(_Stored(), _static_tensor(data, Val(dim), Val(order)), basis, T, Val(order))
     end
     TensRotated(::_Stored, data::A, basis::B, ::Type{T}, ::Val{order}) where {T, order, A <: AbstractArray, dim, B <: RotatedBasis{dim}} =
         new{order, dim, T, A, B}(data, basis)
@@ -199,7 +199,7 @@ struct TensOrthogonal{order, dim, T, A <: AbstractArray, B <: OrthogonalBasis} <
             basis::OrthogonalBasis{dim},
             var::NTuple{order, Symbol} = ntuple(_ -> :cont, Val(order)),
         ) where {order, dim, T}
-        return TensOrthogonal(_Stored(), tensor_or_array(data), basis, var, T)
+        return TensOrthogonal(_Stored(), _static_tensor(data, Val(dim), Val(order)), basis, var, T)
     end
     TensOrthogonal(::_Stored, data::A, basis::B, var::NTuple{order, Symbol}, ::Type{T}) where {order, T, A <: AbstractArray, dim, B <: OrthogonalBasis{dim}} =
         new{order, dim, T, A, B}(data, basis, var)
@@ -219,7 +219,8 @@ const TensArray{order, dim, T, A} = Union{
 }
 
 TensOrthonormal(data::AbstractArray, basis::RotatedBasis) = TensRotated(data, basis)
-TensOrthonormal(data::AbstractArray, ::CanonicalBasis) = TensCanonical(data)
+TensOrthonormal(data::AbstractArray{<:Any, order}, ::CanonicalBasis{dim}) where {order, dim} =
+    TensCanonical(_static_tensor(data, Val(dim), Val(order)), Val(dim))
 
 TensOrthonormal(t::TensOrthonormal) = t
 function TensOrthonormal(t::TensOrthogonal{order, dim, T}) where {order, dim, T}
@@ -380,13 +381,19 @@ tensor_or_array(tab::Tensors.AllTensors) = tab
 tensor_or_array(tab::AbstractArray) = tab
 
 # `tensor_or_array` for an array whose order and dimension the caller knows from
-# a type: the Tensors.jl type is then built at a static dimension, with the
-# same storage decision, where `tensor_or_array` reads the dimension from the
-# array at run time and leaves every caller with an uninferred result.
+# a type, a basis type in the constructors: the same storage decisions (a `Vec`
+# up to dimension 3, a `Tensor` or `SymmetricTensor` at orders 2 and 4 up to
+# dimension 3, the array itself otherwise), taken at a static dimension, where
+# `tensor_or_array` reads the dimension from the array at run time and leaves
+# every caller, and every operation that rebuilds a tensor from an array, with
+# an uninferred result. A Tensors.jl array carries its dimension and keeps
+# `tensor_or_array`.
 @inline _static_tensor(a, ::Val{dim}, ::Val{order}) where {dim, order} =
-    order in (2, 4) && dim in (2, 3) ? _to_tensor(a, Val(dim), Val(order)) : tensor_or_array(a)
-# A vector: a `Vec` up to dimension 3, a plain array beyond, as `tensor_or_array`.
+    order in (2, 4) && dim ≤ 3 ? _to_tensor(a, Val(dim), Val(order)) : a
+@inline _static_tensor(a::Tensors.AllTensors, ::Val, ::Val) = tensor_or_array(a)
 @inline _static_tensor(a::AbstractVector, ::Val{dim}, ::Val{1}) where {dim} = _vector_storage(i -> a[i], Val(dim), eltype(a))
+@inline _static_tensor(a::Vector, ::Val{dim}, ::Val{1}) where {dim} = dim ≤ 3 ? Vec{dim}(a) : a
+@inline _static_tensor(a::Vec, ::Val, ::Val{1}) = a
 @inline _static_tensor(t::AbstractTens{order, dim}) where {order, dim} =
     _static_tensor(components(t), Val(dim), Val(order))
 

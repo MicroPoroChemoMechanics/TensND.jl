@@ -23,7 +23,7 @@ test would catch if the code changed under it.
 | ``\mathbb{I}=\mathbb{W}_1+\mathbb{W}_2+\mathbb{W}_5+\mathbb{W}_6`` | [The Walpole basis](@ref th-walpole) | the widely repeated ``\mathbb{I}=\sum_i\mathbb{W}_i`` is **false** |
 | ``\mathbb{J}=\tfrac13(\mathbb{W}_1+2\mathbb{W}_2+\sqrt2\mathbb{W}_3+\sqrt2\mathbb{W}_4)`` | [The Walpole basis](@ref th-walpole) | likewise, ``\mathbb{J}\neq\mathbb{W}_1+\mathbb{W}_2`` |
 | the Walpole Gram matrix is ``\mathrm{diag}(1,1,1,1,2,2)`` | [The Walpole basis](@ref th-walpole) | it is what makes every TI projection closed-form |
-| ``\mathrm{Mat}(t)=Q\,\mathrm{Mat}_{\text{mat}}(t)\,{}^{t}Q`` | [Kelvin–Mandel](@ref th-kelvin-mandel) | must be checked on a **rotated** frame: in the canonical frame ``Q=\boldsymbol{1}`` and every convention error hides |
+| ``\mathrm{Mat}(t)=Q\,\mathrm{Mat}_{\text{mat}}(t)\,Q^{\!T}`` | [Kelvin–Mandel](@ref th-kelvin-mandel) | must be checked on a **rotated** frame: in the canonical frame ``Q=\boldsymbol{1}`` and every convention error hides |
 | ``\mathbb{W}_7,\mathbb{W}_8`` annihilate axially invariant order-2 tensors — and *only* those | [The extended Walpole algebra](@ref th-walpole-extended) | a source comment once claimed they annihilate every symmetric tensor, which is false |
 | the ``N=8`` space is closed under `⊡` and `inv` | [The extended Walpole algebra](@ref th-walpole-extended) | it is the justification for the storage type |
 | ``\Gamma^k_{ij}=\partial_i\underline{a}_j\cdot\underline{a}^k`` | [Curvilinear calculus](@ref th-curvilinear) | the storage order ``\Gamma[i,j,k]`` is easy to transpose |

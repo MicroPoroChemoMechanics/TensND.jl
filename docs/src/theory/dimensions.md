@@ -64,7 +64,7 @@ acts on the Kelvin–Mandel components by an orthogonal matrix
 
 ```math
 Q_{IJ} = \frac{w_I w_J}{2}\,\bigl(R_{ik}R_{jl} + R_{il}R_{jk}\bigr) ,
-\qquad \mathbb{C}' = \boldsymbol{Q}^{\mathsf T}\,\mathbb{C}\,\boldsymbol{Q} ,
+\qquad \mathbb{C}' = \boldsymbol{Q}^{\!T}\,\mathbb{C}\,\boldsymbol{Q} ,
 ```
 
 which is `mandel_rotation`. In the plane it depends on one angle:
@@ -173,7 +173,7 @@ a' &= a\cos4\theta - b\sin4\theta , & b' &= b\cos4\theta + a\sin4\theta .
 ```
 
 They are checked on symbols, the components in the turned frame being those of
-``\boldsymbol{Q}^{\mathsf T}\mathbb{C}\,\boldsymbol{Q}``:
+``\boldsymbol{Q}^{\!T}\mathbb{C}\,\boldsymbol{Q}``:
 
 ```@example dims
 C₁₁₁₁, C₂₂₂₂, C₁₁₂₂, C₁₂₁₂, C₁₁₁₂, C₂₂₁₂ = symbols("C1111 C2222 C1122 C1212 C1112 C2212", real = true)
@@ -347,7 +347,7 @@ commutes with it. Hence
 ```math
 \langle\mathbb{C}\rangle = \alpha\,\mathbb{J} + \beta\,\mathbb{K} + \omega\,\mathbb{W} ,
 \qquad
-\omega = \tfrac12\,\bigl(\underline e_1^{\mathsf T}\mathbb{C}\,\underline e_2 - \underline e_2^{\mathsf T}\mathbb{C}\,\underline e_1\bigr) ,
+\omega = \tfrac12\,\bigl(\underline e_1^{\!T}\mathbb{C}\,\underline e_2 - \underline e_2^{\!T}\mathbb{C}\,\underline e_1\bigr) ,
 ```
 
 with ``\underline e_1 = (1,-1,0)/\sqrt2`` and ``\underline e_2 = (0,0,1)`` the

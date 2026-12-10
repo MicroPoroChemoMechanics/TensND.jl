@@ -50,9 +50,9 @@ group:
 where, in Kelvin-Mandel form and in the cube frame,
 
 ```math
-\\mathbb J = \\tfrac13 \\underline v\\,\\underline v^{\\mathsf T}, \\quad
-\\underline v = (1,1,1,0,0,0)^{\\mathsf T}, \\qquad
-\\mathbb E = \\begin{pmatrix} \\mathbb I_3 - \\tfrac13\\underline 1\\,\\underline 1^{\\mathsf T} & 0 \\\\ 0 & 0\\end{pmatrix},
+\\mathbb J = \\tfrac13 \\underline v\\,\\underline v^{\\!T}, \\quad
+\\underline v = (1,1,1,0,0,0)^{\\!T}, \\qquad
+\\mathbb E = \\begin{pmatrix} \\mathbb I_3 - \\tfrac13\\underline 1\\,\\underline 1^{\\!T} & 0 \\\\ 0 & 0\\end{pmatrix},
 \\qquad
 \\mathbb T = \\begin{pmatrix} 0 & 0 \\\\ 0 & \\mathbb I_3\\end{pmatrix} .
 ```
@@ -378,7 +378,10 @@ Base.zero(t::TensCubic{dim, T}) where {dim, T} = _rebuild(t, (zero(T), zero(T), 
     _rebuild(A, map(x -> x^n, coefficients(A)))
 
 @inline Base.transpose(A::TensCubic) = A
-@inline Base.adjoint(A::TensCubic) = A
+# A cubic tensor is its own transpose: the adjoint conjugates its coefficients, and
+# a real tensor is its own adjoint.
+@inline Base.adjoint(A::TensCubic) = conj(A)
+@inline Base.adjoint(A::TensCubic{<:Any, <:Real}) = A
 
 # ── Double contraction ───────────────────────────────────────────────────────
 

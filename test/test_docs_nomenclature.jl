@@ -61,6 +61,10 @@ using TOML
         r"\\hat\s*\{\s*\\(underline|mathbf)" => "a hat on a vector",
         r"\\underline\s*\{\s*\\underline" => "a doubly underlined tensor: write \\boldsymbol",
         r"\\mathbf\s*\{?\s*1\s*\}?" => "\\mathbf 1: the identity is \\boldsymbol{1}",
+        r"\{\}\^\{?t\}?" => "{}^{t} before a tensor: the transpose is ^{\\!T}, after it",
+        r"\^\s*\{?\\top\b" => "^\\top: the transpose is ^{\\!T}",
+        r"\^\{\\mathsf" => "^{\\mathsf T}: the transpose is ^{\\!T}",
+        r"\^\s*(\{\s*T\s*\}|T(?![A-Za-z0-9_']))" => "^{T}: the transpose is ^{\\!T}",
         r"[^\x00-\x7f]" => "a non-ASCII character inside a formula",
     ]
     function formulas(text)

@@ -153,7 +153,7 @@ When the axis or frame is unknown, ``\mathcal{S}`` is no longer a subspace: the
 admissible set is the union of the rotated subspaces
 
 ```math
-\mathcal{S}_{\text{rot}}=\bigl\{\,{}^{t}Q_\Theta\,
+\mathcal{S}_{\text{rot}}=\bigl\{\,Q_\Theta^{\!T}\,
 \bigl(\textstyle\sum_i\alpha_i\mathbb{T}_i\bigr)\,Q_\Theta
 \;:\;\alpha\in\mathbb{R}^N,\ \Theta\in SO(3)\,\bigr\},
 ```
@@ -164,7 +164,7 @@ with ``Q_\Theta`` the orthogonal Kelvin–Mandel rotation of
 ```math
 \min_{\alpha,\,\Theta}\ J(\alpha,\Theta),
 \qquad
-J=\frac{\bigl\|\,{}^{t}Q_\Theta\,C\,Q_\Theta-\sum_i\alpha_i\mathbb{T}_i\,\bigr\|^2}
+J=\frac{\bigl\|\,Q_\Theta^{\!T}\,C\,Q_\Theta-\sum_i\alpha_i\mathbb{T}_i\,\bigr\|^2}
        {\|C\|^2}.
 ```
 
@@ -194,7 +194,7 @@ of ``\alpha^\star``:
 \frac{\partial j}{\partial\Theta}
 =-\frac{4}{\|C\|^2}\,
 \Bigl\langle\,\mathbb{B}(\Theta),\;
-{}^{t}Q_\Theta\,C\,\frac{\partial Q_\Theta}{\partial\Theta}\Bigr\rangle .
+Q_\Theta^{\!T}\,C\,\frac{\partial Q_\Theta}{\partial\Theta}\Bigr\rangle .
 ```
 
 In practice `TensND` obtains this gradient by **automatic differentiation**
@@ -284,7 +284,7 @@ page.
 
 | | **Projection** (this page) | **Group average** |
 | :--- | :--- | :--- |
-| definition | closest element of the subspace | ``\bar{\mathbb{A}}=\int_G{}^{t}Q_g\,\mathbb{A}\,Q_g\,\mathrm{d}g`` |
+| definition | closest element of the subspace | ``\bar{\mathbb{A}}=\int_G Q_g^{\!T}\,\mathbb{A}\,Q_g\,\mathrm{d}g`` |
 | result | best *fit* in the class | exact invariant part |
 | target space | major-symmetric subspace (5 or 9 parameters) | full commutant (8 parameters for TI) |
 | discards | everything orthogonal to the subspace | nothing invariant |

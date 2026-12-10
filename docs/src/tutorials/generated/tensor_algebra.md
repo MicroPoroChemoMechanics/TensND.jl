@@ -96,7 +96,7 @@ u, v, w = (express(Tens(randn(3)), ℬ) for _ in 1:3)
 ````
 
 The double contraction of `TensND` contracts pair with pair,
-``\boldsymbol{a}:\boldsymbol{b}=\mathrm{tr}(\boldsymbol{a}\cdot{}^{t}\boldsymbol{b})``;
+``\boldsymbol{a}:\boldsymbol{b}=\mathrm{tr}(\boldsymbol{a}\cdot\boldsymbol{b}^{\!T})``;
 the nested convention would give
 ``\mathrm{tr}(\boldsymbol{a}\cdot\boldsymbol{b})``. The two differ for two
 general tensors and coincide as soon as one of them is symmetric:

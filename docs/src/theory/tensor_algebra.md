@@ -189,10 +189,10 @@ so that ``\boldsymbol{a}`` acts as a linear map of the vectors, of matrix
 operator, a stress as the map from a normal to a traction for instance. The
 value of ``\boldsymbol{a}`` as a bilinear form is
 ``\boldsymbol{a}(\underline{x},\underline{y})=\underline{x}\cdot\boldsymbol{a}\cdot\underline{y}``.
-On the left, ``\underline{u}\cdot\boldsymbol{a}={}^{t}\boldsymbol{a}\cdot\underline{u}``,
-with ``{}^{t}\boldsymbol{a}`` the **transpose**, the tensor that exchanges the
-two slots, ``{}^{t}\boldsymbol{a}(\underline{x},\underline{y})=\boldsymbol{a}(\underline{y},\underline{x})``
-and ``({}^{t}\boldsymbol{a})^{ij}=a^{ji}``. Between two order-2 tensors the
+On the left, ``\underline{u}\cdot\boldsymbol{a}=\boldsymbol{a}^{\!T}\cdot\underline{u}``,
+with ``\boldsymbol{a}^{\!T}`` the **transpose**, the tensor that exchanges the
+two slots, ``\boldsymbol{a}^{\!T}(\underline{x},\underline{y})=\boldsymbol{a}(\underline{y},\underline{x})``
+and ``(\boldsymbol{a}^{\!T})^{ij}=a^{ji}``. Between two order-2 tensors the
 simple contraction composes the two maps,
 
 ```math
@@ -200,7 +200,7 @@ simple contraction composes the two maps,
 \qquad
 (\boldsymbol{a}\cdot\boldsymbol{b})^{i}{}_{j}=a^{i}{}_{k}\,b^{k}{}_{j},
 \qquad
-{}^{t}(\boldsymbol{a}\cdot\boldsymbol{b})={}^{t}\boldsymbol{b}\cdot{}^{t}\boldsymbol{a} ,
+(\boldsymbol{a}\cdot\boldsymbol{b})^{\!T}=\boldsymbol{b}^{\!T}\cdot\boldsymbol{a}^{\!T} ,
 ```
 
 and the inverse of ``\boldsymbol{a}`` is that of the map,
@@ -213,7 +213,7 @@ of slots of ``\mathcal{T}`` with the first *pair* of ``\mathcal{T}'``, slot by
 slot in order. Between two order-2 tensors and on an order-2 tensor,
 
 ```math
-\boldsymbol{a}:\boldsymbol{b}=a^{ij}\,b_{ij}=\mathrm{tr}\bigl(\boldsymbol{a}\cdot{}^{t}\boldsymbol{b}\bigr),
+\boldsymbol{a}:\boldsymbol{b}=a^{ij}\,b_{ij}=\mathrm{tr}\bigl(\boldsymbol{a}\cdot\boldsymbol{b}^{\!T}\bigr),
 \qquad
 (\boldsymbol{a}\otimes\boldsymbol{b}):\boldsymbol{x}=(\boldsymbol{b}:\boldsymbol{x})\,\boldsymbol{a},
 \qquad
@@ -236,7 +236,7 @@ square of the norm ``\|\boldsymbol{a}\|`` that `norm` returns.
     the second. The two differ by a transpose of one pair:
 
     ```math
-    \boldsymbol{a}:\boldsymbol{b}=\mathrm{tr}\bigl(\boldsymbol{a}\cdot{}^{t}\boldsymbol{b}\bigr)
+    \boldsymbol{a}:\boldsymbol{b}=\mathrm{tr}\bigl(\boldsymbol{a}\cdot\boldsymbol{b}^{\!T}\bigr)
     \quad\text{(pair with pair)},
     \qquad
     \mathrm{tr}\bigl(\boldsymbol{a}\cdot\boldsymbol{b}\bigr)=a^{ij}\,b_{ji}
@@ -316,39 +316,39 @@ and so on. `TensND` also exposes the intermediate `otimesl`, with
 which ``\stackrel{s}{\boxtimes}`` is the half-sum.
 
 Their action on an order-2 tensor ``\boldsymbol{x}``, of transpose
-``({}^{t}\boldsymbol{x})^{ij}=x^{ji}``, is the intrinsic form of these
+``(\boldsymbol{x}^{\!T})^{ij}=x^{ji}``, is the intrinsic form of these
 definitions:
 
 ```math
 (\boldsymbol{a}\boxtimes\boldsymbol{b}):\boldsymbol{x}
-=\boldsymbol{a}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{b},
+=\boldsymbol{a}\cdot\boldsymbol{x}\cdot\boldsymbol{b}^{\!T},
 \qquad
 (\boldsymbol{a}\boxtimes_{\!l}\boldsymbol{b}):\boldsymbol{x}
-=\boldsymbol{a}\cdot{}^{t}\boldsymbol{x}\cdot{}^{t}\boldsymbol{b},
+=\boldsymbol{a}\cdot\boldsymbol{x}^{\!T}\cdot\boldsymbol{b}^{\!T},
 ```
 
 ```math
 (\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b}):\boldsymbol{x}
-=\frac{\boldsymbol{a}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{b}
-+\boldsymbol{a}\cdot{}^{t}\boldsymbol{x}\cdot{}^{t}\boldsymbol{b}}{2}
-=\boldsymbol{a}\cdot(\mathrm{sym}\,\boldsymbol{x})\cdot{}^{t}\boldsymbol{b},
+=\frac{\boldsymbol{a}\cdot\boldsymbol{x}\cdot\boldsymbol{b}^{\!T}
++\boldsymbol{a}\cdot\boldsymbol{x}^{\!T}\cdot\boldsymbol{b}^{\!T}}{2}
+=\boldsymbol{a}\cdot(\mathrm{sym}\,\boldsymbol{x})\cdot\boldsymbol{b}^{\!T},
 \qquad
-\mathrm{sym}\,\boldsymbol{x}=\tfrac12\bigl(\boldsymbol{x}+{}^{t}\boldsymbol{x}\bigr) .
+\mathrm{sym}\,\boldsymbol{x}=\tfrac12\bigl(\boldsymbol{x}+\boldsymbol{x}^{\!T}\bigr) .
 ```
 
 Index by index, the double contraction consuming the last two indices of the
-box product against ``x^{kl}``, with ``({}^{t}\boldsymbol{b})_{l}{}^{j}=b^{j}{}_{l}``:
+box product against ``x^{kl}``, with ``(\boldsymbol{b}^{\!T})_{l}{}^{j}=b^{j}{}_{l}``:
 
 ```math
 \begin{aligned}
 \bigl((\boldsymbol{a}\boxtimes\boldsymbol{b}):\boldsymbol{x}\bigr)^{ij}
 &=a^{i}{}_{k}\,b^{j}{}_{l}\,x^{kl}
-=a^{i}{}_{k}\,x^{kl}\,({}^{t}\boldsymbol{b})_{l}{}^{j}
-=(\boldsymbol{a}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{b})^{ij},\\
+=a^{i}{}_{k}\,x^{kl}\,(\boldsymbol{b}^{\!T})_{l}{}^{j}
+=(\boldsymbol{a}\cdot\boldsymbol{x}\cdot\boldsymbol{b}^{\!T})^{ij},\\
 \bigl((\boldsymbol{a}\boxtimes_{\!l}\boldsymbol{b}):\boldsymbol{x}\bigr)^{ij}
 &=a^{i}{}_{l}\,b^{j}{}_{k}\,x^{kl}
-=a^{i}{}_{l}\,({}^{t}\boldsymbol{x})^{lk}\,({}^{t}\boldsymbol{b})_{k}{}^{j}
-=(\boldsymbol{a}\cdot{}^{t}\boldsymbol{x}\cdot{}^{t}\boldsymbol{b})^{ij} ,
+=a^{i}{}_{l}\,(\boldsymbol{x}^{\!T})^{lk}\,(\boldsymbol{b}^{\!T})_{k}{}^{j}
+=(\boldsymbol{a}\cdot\boldsymbol{x}^{\!T}\cdot\boldsymbol{b}^{\!T})^{ij} ,
 \end{aligned}
 ```
 
@@ -418,16 +418,16 @@ Consistently with the pair-wise double contraction, the transpose exchanges the
 two index pairs:
 
 ```math
-{}^{t}\mathbb{T}:\boldsymbol{a}=\boldsymbol{a}:\mathbb{T}
+\mathbb{T}^{\!T}:\boldsymbol{a}=\boldsymbol{a}:\mathbb{T}
 \quad\Longleftrightarrow\quad
-({}^{t}\mathbb{T})_{ijkl}=\mathbb{T}_{klij} .
+(\mathbb{T}^{\!T})_{ijkl}=\mathbb{T}_{klij} .
 ```
 
 `transpose` and [`majortranspose`](@ref) return it on every tensor type; the
 exchange inside each of the two pairs, ``\mathbb{T}_{jilk}``, is
 [`minortranspose`](@ref) ([Tensors](@ref man-tensors) for the syntax).
 
-A tensor with ``\mathbb{T}={}^{t}\mathbb{T}`` is **major-symmetric**; one with
+A tensor with ``\mathbb{T}=\mathbb{T}^{\!T}`` is **major-symmetric**; one with
 ``T_{ijkl}=T_{jikl}=T_{ijlk}`` is **minor-symmetric**. The two are independent,
 and the distinction decides how many coefficients a symmetry class needs — five
 against six for transverse isotropy ([Walpole basis](@ref th-walpole)), nine
@@ -438,15 +438,15 @@ against twelve for orthotropy ([Orthotropy](@ref th-orthotropy)).
 An order-2 tensor splits into a symmetric part and a skew part,
 
 ```math
-\boldsymbol{a}=\underbrace{\tfrac12\bigl(\boldsymbol{a}+{}^{t}\boldsymbol{a}\bigr)}_{\mathrm{sym}\,\boldsymbol{a}}
-+\underbrace{\tfrac12\bigl(\boldsymbol{a}-{}^{t}\boldsymbol{a}\bigr)}_{\mathrm{skw}\,\boldsymbol{a}},
+\boldsymbol{a}=\underbrace{\tfrac12\bigl(\boldsymbol{a}+\boldsymbol{a}^{\!T}\bigr)}_{\mathrm{sym}\,\boldsymbol{a}}
++\underbrace{\tfrac12\bigl(\boldsymbol{a}-\boldsymbol{a}^{\!T}\bigr)}_{\mathrm{skw}\,\boldsymbol{a}},
 \qquad
-({}^{t}\boldsymbol{a})_{ij}=a_{ji} ,
+(\boldsymbol{a}^{\!T})_{ij}=a_{ji} ,
 ```
 
 the two parts being orthogonal for the scalar product
 ``\boldsymbol{a}:\boldsymbol{b}``. With complex components the **adjoint**
-``\boldsymbol{a}^{*}={}^{t}\bar{\boldsymbol{a}}`` conjugates them as well; it
+``\boldsymbol{a}^{*}=\bar{\boldsymbol{a}}^{\!T}`` conjugates them as well; it
 reduces to the transpose for real ones.
 
 An order-4 tensor has two transpositions of the same kind: the exchange of the
@@ -455,8 +455,8 @@ two pairs, ``\mathbb{T}_{klij}``, and the exchange inside one pair,
 an involution, hence splits ``\mathbb{T}`` into a symmetric and a skew part:
 
 ```math
-\mathbb{T}=\tfrac12\bigl(\mathbb{T}+{}^{t}\mathbb{T}\bigr)
-+\tfrac12\bigl(\mathbb{T}-{}^{t}\mathbb{T}\bigr)
+\mathbb{T}=\tfrac12\bigl(\mathbb{T}+\mathbb{T}^{\!T}\bigr)
++\tfrac12\bigl(\mathbb{T}-\mathbb{T}^{\!T}\bigr)
 \quad\text{(major parts)},
 ```
 
@@ -559,7 +559,7 @@ The column of ``\underline{g}_i`` is ``\boldsymbol{E}\,\underline{\delta}_i``, h
 ```
 
 The dual vectors satisfy ``\underline{g}^i\cdot\underline{g}_j=\delta^i_j``, so
-their columns form ``{}^{t}\boldsymbol{E}^{-1}``, of determinant ``1/V``, and the
+their columns form ``\boldsymbol{E}^{-T}``, of determinant ``1/V``, and the
 same computation gives ``\varepsilon^{i_1\ldots i_d}=\bar{\varepsilon}_{i_1\ldots i_d}/V``.
 
 ```@raw html
@@ -685,11 +685,11 @@ product is the product of the determinants:
 
 ```math
 \varepsilon_{ijk}\,\varepsilon^{lmn}
-=\det{}^{t}\!\boldsymbol{A}\,\det\boldsymbol{B}
-=\det\bigl({}^{t}\!\boldsymbol{A}\,\boldsymbol{B}\bigr) .
+=\det\boldsymbol{A}^{\!T}\,\det\boldsymbol{B}
+=\det\bigl(\boldsymbol{A}^{\!T}\,\boldsymbol{B}\bigr) .
 ```
 
-The entries of ``{}^{t}\!\boldsymbol{A}\,\boldsymbol{B}`` are scalar products of
+The entries of ``\boldsymbol{A}^{\!T}\,\boldsymbol{B}`` are scalar products of
 a basis vector and a dual vector, such as
 ``\underline{g}_i\cdot\underline{g}^l=\delta_i^l``: this is (ε1).
 
@@ -790,7 +790,7 @@ The Gram matrix of ``k`` vectors is that of their scalar products,
 ``G_{ij}=\underline{u}_i\cdot\underline{u}_j``, and its determinant is the square
 of the ``k``-dimensional volume they span. For ``k=d``, with ``U=[u_k^{\,i}]`` the
 matrix of the contravariant components and ``\boldsymbol{g}`` the metric of the
-basis, ``G={}^{t}U\,\boldsymbol{g}\,U``; the metric is ``{}^{t}E\,E``, ``E`` the
+basis, ``G=U^{\!T}\,\boldsymbol{g}\,U``; the metric is ``E^{\!T}\,E``, ``E`` the
 matrix of the canonical components of the basis vectors, of determinant ``V``, so
 
 ```math
@@ -824,11 +824,11 @@ closed form rather than by expanding 81 components:
  =(\boldsymbol{a}\cdot\boldsymbol{c})\boxtimes(\boldsymbol{b}\cdot\boldsymbol{d})
  &&\text{(a)}\\[2pt]
 &(\boldsymbol{a}\boxtimes\boldsymbol{b}):\boldsymbol{c}
- =\boldsymbol{a}\cdot\boldsymbol{c}\cdot{}^{t}\boldsymbol{b}
+ =\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{b}^{\!T}
  &&\text{(b)}\\[2pt]
 &(\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b}):\boldsymbol{c}
- =\frac{\boldsymbol{a}\cdot\boldsymbol{c}\cdot{}^{t}\boldsymbol{b}
-       +\boldsymbol{a}\cdot{}^{t}\boldsymbol{c}\cdot{}^{t}\boldsymbol{b}}{2}
+ =\frac{\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{b}^{\!T}
+       +\boldsymbol{a}\cdot\boldsymbol{c}^{\!T}\cdot\boldsymbol{b}^{\!T}}{2}
  &&\text{(c)}\\[2pt]
 &(\boldsymbol{a}\otimes\boldsymbol{b}):(\boldsymbol{c}\otimes\boldsymbol{d})
  =(\boldsymbol{b}:\boldsymbol{c})\;\boldsymbol{a}\otimes\boldsymbol{d}
@@ -841,7 +841,7 @@ closed form rather than by expanding 81 components:
 
 (b) and (c) are the actions that define the box products above. (a) follows
 from them, since
-``\bigl((\boldsymbol{a}\boxtimes\boldsymbol{b}):(\boldsymbol{c}\boxtimes\boldsymbol{d})\bigr):\boldsymbol{x}=\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{d}\cdot{}^{t}\boldsymbol{b}=\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{x}\cdot{}^{t}(\boldsymbol{b}\cdot\boldsymbol{d})``
+``\bigl((\boldsymbol{a}\boxtimes\boldsymbol{b}):(\boldsymbol{c}\boxtimes\boldsymbol{d})\bigr):\boldsymbol{x}=\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{x}\cdot\boldsymbol{d}^{\!T}\cdot\boldsymbol{b}^{\!T}=\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{x}\cdot(\boldsymbol{b}\cdot\boldsymbol{d})^{\!T}``
 for every ``\boldsymbol{x}``, and (e) from (a) with
 ``\boldsymbol{c}=\boldsymbol{a}^{-1}``, ``\boldsymbol{d}=\boldsymbol{b}^{-1}``,
 which gives ``\boldsymbol{1}\boxtimes\boldsymbol{1}=\mathbb{1}``. (d) reads

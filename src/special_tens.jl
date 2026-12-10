@@ -342,7 +342,7 @@ rotation_matrix(θ) = Tensor{2, 2}((cos(θ), sin(θ), -sin(θ), cos(θ)))
     rotation_tensor4(θ, ϕ = 0, ψ = 0)
 
 The fourth-order tensor ``\\mathbf{R} \\boxtimes^s \\mathbf{R}`` that rotates a
-symmetric second-order tensor, ``\\mathbf{R}\\,\\boldsymbol{\\varepsilon}\\,\\mathbf{R}^T``,
+symmetric second-order tensor, ``\\mathbf{R}\\,\\boldsymbol{\\varepsilon}\\,\\mathbf{R}^{\\!T}``,
 `R = rotation_matrix(θ, ϕ, ψ)`; its Kelvin-Mandel matrix is the 6×6 rotation
 [`mandel_rotation`](@ref)`(θ, ϕ, ψ)`.
 

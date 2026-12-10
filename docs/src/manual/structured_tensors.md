@@ -161,7 +161,7 @@ Two widenings deserve an explanation, and both have the same cause: **the
 major-symmetric tensors of a class do not form a subalgebra**.
 
 - `TI{4,5} ⊡ TI{4,5} → TI{4,6}`. The Walpole product is a ``2\times2`` matrix
-  product, and ``L\,M\neq{}^{t}(L\,M)`` unless the blocks commute, so the
+  product, and ``L\,M\neq(L\,M)^{\!T}`` unless the blocks commute, so the
   product of two major-symmetric TI tensors generally has ``\ell_3\neq\ell_4``.
 - `ORTHO ⊡ ORTHO → ORTHO{12}`. In the material frame the Kelvin-Mandel matrix
   is a ``3\times3`` normal block plus three shear moduli, and the product of two

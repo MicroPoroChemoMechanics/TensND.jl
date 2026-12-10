@@ -41,7 +41,7 @@ nothing #hide
 #
 # The strain energy per unit reference volume of an isotropic solid, cut at
 # the third order in the Green–Lagrange strain
-# ``\boldsymbol{E} = \tfrac12(\boldsymbol{F}^{\mathsf T}\cdot\boldsymbol{F} - \boldsymbol{1})``,
+# ``\boldsymbol{E} = \tfrac12(\boldsymbol{F}^{\!T}\cdot\boldsymbol{F} - \boldsymbol{1})``,
 # has Lamé's constants ``\lambda``, ``\mu`` and Murnaghan's ``l``, ``m``, ``n``:
 #
 # ```math

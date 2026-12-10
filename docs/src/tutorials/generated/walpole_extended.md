@@ -52,7 +52,7 @@ show_KM("𝕎8 =", W8)
 ````
 
 Antisymmetric in Kelvin–Mandel means **major-antisymmetric** as tensors,
-``{}^{t}\mathbb{W}_7=-\mathbb{W}_7``:
+``\mathbb{W}_7^{\!T}=-\mathbb{W}_7``:
 
 ````@example walpole_extended
 (
