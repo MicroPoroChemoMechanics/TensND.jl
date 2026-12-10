@@ -81,6 +81,10 @@ conversion is [`components`](@ref)`(t, var)`, or
     ``g^{ik}g_{kj}=\delta^i_j``. That round trip is the example in the
     [`Tens`](@ref) docstring and the cheapest check on a basis.
 
+The products and contractions of [Tensor algebra](@ref th-tensor-algebra) are
+written with these index positions in any basis: each index of a product keeps
+its level, and a contracted index is upper in one factor and lower in the other.
+
 ## Change of basis
 
 If ``\underline{e}'_j=P^i{}_j\,\underline{e}_i`` — that is, ``P`` has the new

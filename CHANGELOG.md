@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.22.1 — the frame of the spheroidal charts under a derivative of the azimuth, box products on a general basis
+
+### Fixed
+
+- `unit_vectors` of `ProlateSpheroidalChart` and `OblateSpheroidalChart` took
+  the element type of the frame from the two meridian coordinates only: an
+  azimuth carrying a ForwardDiff derivative, with the other coordinates plain
+  numbers, failed to convert to `Float64`. The frame now takes the type of an
+  entry that reads the three coordinates, and its derivative along any one of
+  them is that of the frame with all three promoted. Values are unchanged.
+- `otimesl` and `⊠ˢ` (`otimesul`) on a basis that is not orthonormal declared
+  index levels that did not follow the arrays they computed, so that their
+  canonical components were wrong as soon as the operands mixed covariant and
+  contravariant indices. The levels now follow the placement of the indices.
+  Orthonormal bases are not affected.
+- `a ⊠ˢ b` is the half-sum `(a_ik b_jl + a_il b_jk)/2` on every storage, the
+  definition the documentation states, whose action on an order-2 tensor `x`
+  is that of `a ⊠ b` on the symmetric part of `x`. On operands stored as
+  `Tensors` second-order tensors (a canonical `Tens` of a dense matrix among
+  them) it returned the part of `a ⊠ b` symmetric in both pairs. The results
+  change for `a ≠ b` taken alone; `a ⊠ˢ a` (so `𝕀 = 𝟏 ⊠ˢ 𝟏` and
+  `rotation_tensor4`) and the sums `a ⊠ˢ b + b ⊠ˢ a` are unchanged.
+
+### Documentation
+
+- The theory of tensor algebra follows the page on bases and variance: each
+  product is defined by its action, then in components of any variance; the
+  box products by their action on an order-2 tensor as well as by their
+  components.
+- The docstring of `AbstractTens` names `order(t)` as the order of a tensor
+  (`ndims(t)`, as for any array).
+
 ## v0.22.0 — one transpose at order 4, permutation of the indices, means over the directions
 
 The transpose of a fourth-order tensor had two meanings: the minor one,

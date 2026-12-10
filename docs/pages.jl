@@ -37,8 +37,8 @@ pages = [
         "theory/index.md",
         "Tensors and bases" => [
             "theory/notation.md",
-            "theory/tensor_algebra.md",
             "theory/bases_variance.md",
+            "theory/tensor_algebra.md",
             "theory/kelvin_mandel.md",
             "theory/rotations.md",
             "theory/dimensions.md",

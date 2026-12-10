@@ -551,7 +551,8 @@ end
     otimesu(t1::AbstractArray, t2::AbstractArray)
     t1 ⊠ t2
 
-Modified tensor product, `(a ⊠ b)ᵢⱼₖₗ = aᵢₖ bⱼₗ`.
+Modified tensor product, `(a ⊠ b)ᵢⱼₖₗ = aᵢₖ bⱼₗ`, whose action on an order-2
+tensor is `(a ⊠ b) ⊡ p = a ⋅ p ⋅ bᵀ`.
 
 With the order-2 identity, `𝟙 = 𝟏 ⊠ 𝟏` is the identity of **all** order-2
 tensors, where [`otimesul`](@ref) gives the identity of the *symmetric* ones.
@@ -586,7 +587,8 @@ end
 
 Symmetrized modified tensor product,
 `(a ⊠ˢ b)ᵢⱼₖₗ = (aᵢₖ bⱼₗ + aᵢₗ bⱼₖ) / 2`, i.e. the half-sum of
-[`otimesu`](@ref) and `otimesl`.
+[`otimesu`](@ref) and `otimesl`. Its action on an order-2 tensor is that of
+`a ⊠ b` on the symmetric part, `(a ⊠ˢ b) ⊡ p = a ⋅ (p + pᵀ)/2 ⋅ bᵀ`.
 
 `𝕀 = 𝟏 ⊠ˢ 𝟏` is the identity of the **symmetric** order-2 tensors, which is
 what [`tens_Id4`](@ref) returns.
@@ -597,8 +599,10 @@ what [`tens_Id4`](@ref) returns.
     inversion is implemented per symmetry class rather than by a single generic
     formula.
 """
-otimesul(t1::AbstractArray{T1}, t2::AbstractArray{T2}) where {T1, T2} =
-    (otimesu(t1, t2) + otimesl(t1, t2)) / promote_type(T1, T2)(2)
+# Divided by the integer 2, not by a 2 of the element type: a `Tensors` tensor
+# divided by a `Symbolics.Num` is ambiguous between the two packages, and the
+# integer gives the same values for every element type.
+otimesul(t1::AbstractArray, t2::AbstractArray) = (otimesu(t1, t2) + otimesl(t1, t2)) / 2
 
 """
     sotimes(t1::AbstractArray, t2::AbstractArray)

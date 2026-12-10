@@ -618,4 +618,27 @@ end
         R = TensND._frame(Tor, (ϕ, α, β))
         @test [val(R[i, j], d) for i in 1:3, j in 1:3] ≈ Matrix(TensND._frame(ToroidalChart(1.5), (0.3, 0.4, 1.7))) rtol = 1.0e-12
     end
+
+    # A derivative carried by one coordinate only: the frame takes the type of an
+    # entry that reads the three, and its derivative is that of the frame with all
+    # the coordinates promoted to the dual type. The azimuth of the spheroidal
+    # charts was converted to the type of the other two.
+    @testset "frame — a derivative along one coordinate" begin
+        for (chart, pts) in _ch_cases, ξ in pts[1:3], k in 1:3
+            D(x, i) = i == k ? ForwardDiff.Dual{:charts}(x, 1.0) : x
+            one_dual = Tuple(D(ξ[i], i) for i in 1:3)
+            all_dual = promote(one_dual...)
+            E₁ = unit_vectors(chart, one_dual)
+            E₃ = unit_vectors(chart, all_dual)
+            @test eltype(E₁) <: ForwardDiff.Dual
+            @test ForwardDiff.partials.(E₁) == ForwardDiff.partials.(E₃)
+            @test ForwardDiff.value.(E₁) ≈ unit_vectors(chart, ξ) rtol = 1.0e-14
+        end
+        # the azimuth alone, against the closed form ∂e_φ/∂φ = -(cos φ, sin φ, 0)
+        for chart in (ProlateSpheroidalChart(1.5), OblateSpheroidalChart(1.5))
+            ϕ = 0.7
+            ∂e = ForwardDiff.derivative(φ -> unit_vectors(chart, (φ, 0.4, 1.7))[:, 1], ϕ)
+            @test ∂e ≈ [-cos(ϕ), -sin(ϕ), 0.0] rtol = 1.0e-14
+        end
+    end
 end

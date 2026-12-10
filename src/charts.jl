@@ -403,11 +403,14 @@ function _frame(chart::_SpheroidalChart, ξ)
     ϕ, p, q = _three(ξ)
     s = _spheroidal_sign(chart)
     p̄, q̄, d = sqrt(1 - p^2), sqrt(q^2 - s), sqrt(q^2 - s * p^2)
-    T = typeof(q̄ / d)
+    sϕ, cϕ = sincos(ϕ)
+    # The type of an entry that reads all three coordinates: the azimuth may carry
+    # a derivative that `p` and `q` do not.
+    T = typeof(q̄ / d * cϕ)
     return SMatrix{3, 3, T}(
-        -sin(ϕ), cos(ϕ), zero(T),
-        -p * q̄ * cos(ϕ) / d, -p * q̄ * sin(ϕ) / d, q * p̄ / d,
-        q * p̄ * cos(ϕ) / d, q * p̄ * sin(ϕ) / d, p * q̄ / d,
+        -sϕ, cϕ, zero(T),
+        -p * q̄ * cϕ / d, -p * q̄ * sϕ / d, q * p̄ / d,
+        q * p̄ * cϕ / d, q * p̄ * sϕ / d, p * q̄ / d,
     )
 end
 function _frame(chart::EllipsoidalChart, ξ)

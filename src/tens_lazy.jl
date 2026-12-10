@@ -283,7 +283,7 @@ for (F, OP) in ((:_lazy_add, :+), (:_lazy_sub, :-))
         $F(a::TensIdentity, B::AbstractTens) = $OP(_eager(a), B)
         $F(A::AbstractTens, b::TensIdentity) = $OP(A, _eager(b))
         # the operands of a sum share their order and dimension
-        $F(a::TensZero, b::TensZero) = TensZero{ndims(a), dimension(a), promote_type(eltype(a), eltype(b))}()
+        $F(a::TensZero, b::TensZero) = TensZero{order(a), dimension(a), promote_type(eltype(a), eltype(b))}()
         $F(::TensZero, b::TensIdentity) = $OP(b)
         $F(a::TensIdentity, ::TensZero) = a
         $F(a::TensIdentity, b::TensIdentity) = $OP(_eager(a), _eager(b))

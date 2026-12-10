@@ -19,14 +19,16 @@ function Base.show(io::IO, ::MIME"text/plain", t::TensOrthonormal)
     return show(io, MIME"text/plain"(), basis_vectors(basis(t)))
 end
 
+# The stored components, in the tensor's own basis: the Kelvin–Mandel matrix of a
+# fourth-order tensor, the array otherwise.
 function _show_components(io::IO, t::AbstractTens)
-    if ndims(t) == 4
-        print(io, "→ KM: ")
-        show(io, MIME"text/plain"(), mandel(t))
-    else
-        print(io, "→ array: ")
-        show(io, MIME"text/plain"(), components(t))
-    end
+    print(io, "→ array: ")
+    show(io, MIME"text/plain"(), components(t))
+    return nothing
+end
+function _show_components(io::IO, t::AbstractTens{4})
+    print(io, "→ KM: ")
+    show(io, MIME"text/plain"(), mandel(t))
     return nothing
 end
 

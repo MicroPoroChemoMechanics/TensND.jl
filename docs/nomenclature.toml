@@ -762,6 +762,15 @@ tex = '\boldsymbol{w}'
 label = "<b>w</b>"
 name = "antisymmetric in-plane rotation generator about the axis"
 unit = "1"
+pages = ["theory/walpole_extended.md", "theory/orthotropy.md", "tutorials/generated/walpole_extended.md"]
+
+[[symbol]]
+group = "Products and operators"
+tex = '\boldsymbol{w}'
+label = "<b>w</b>"
+name = "skew order-2 tensor, of axial vector ω (the infinitesimal rotation when it is the skew part of a gradient)"
+unit = ""
+pages = ["theory/tensor_algebra.md", "theory/curvilinear.md"]
 
 [[symbol]]
 group = "Structured tensors"

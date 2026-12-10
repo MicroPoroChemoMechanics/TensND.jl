@@ -14,30 +14,81 @@ algebraic identities follow the
 [Echoes manual](https://jfbarthelemy.github.io/echoes/) appendix on tensor
 algebra.
 
-Components below are written in an orthonormal frame ``(\underline{e}_i)`` so
-that index position carries no extra information, except in
-[Cross product and orientation](@ref th-cross-product), written in any basis;
-the general, variance-aware statement is on
-[Bases and variance](@ref th-bases-variance).
+Each product is defined first intrinsically, by what it does to vectors and
+order-2 tensors, without reference to a basis, then by its components in an
+arbitrary basis ``(\underline{e}_i)`` of dual basis ``(\underline{e}^i)``: an
+upper index is contravariant, a lower one covariant, as on
+[Bases and variance](@ref th-bases-variance). In an orthonormal frame the dual
+basis is the basis itself and ``g_{ij}=\delta_{ij}``, so that upper and lower
+positions coincide; this all-subscript form is the one most formulas of the
+other pages use. A relation that only permutes indices, such as a transpose,
+holds as written in any basis provided each index stays at the same level on
+both sides.
+
+`TensND` computes a product of two tensors by first writing both in one basis
+chosen from the two (`choose_best_basis` and `same_basis` in
+`src/tens_components.jl`). A contraction then writes the right operand so that
+each contracted index is lower where its partner on the left is upper, and
+conversely (`dot`, `dcontract` and `qcontract` in `src/tens_algebra.jl`), after
+which the arrays are contracted with no metric (`src/contraction_kernels.jl`).
+Between tensors of orthonormal bases the levels are not converted.
 
 ## Tensor products
 
-For ``\mathcal{T}`` of order ``p`` and ``\mathcal{T}'`` of order ``q``, the
-tensor product is the order-``(p+q)`` tensor
+An order-``p`` tensor ``\mathcal{T}`` is also the ``p``-linear form obtained by
+contracting it with ``p`` vectors,
+``\mathcal{T}(\underline{x}_1,\ldots,\underline{x}_p)=\mathcal{T}_{i_1\ldots i_p}\,x_1^{i_1}\cdots x_p^{i_p}``.
+For ``\mathcal{T}'`` of order ``q``, the tensor product
+``\mathcal{T}\otimes\mathcal{T}'`` is the order-``(p+q)`` tensor whose form is
+the product of the two forms,
+
+```math
+(\mathcal{T}\otimes\mathcal{T}')(\underline{x}_1,\ldots,\underline{x}_{p+q})
+=\mathcal{T}(\underline{x}_1,\ldots,\underline{x}_p)\,
+\mathcal{T}'(\underline{x}_{p+1},\ldots,\underline{x}_{p+q}) .
+```
+
+For vectors and order-2 tensors, contracted on the right,
+
+```math
+(\underline{u}\otimes\underline{v})\cdot\underline{w}=(\underline{v}\cdot\underline{w})\,\underline{u},
+\qquad
+(\boldsymbol{a}\otimes\boldsymbol{b}):\boldsymbol{x}=(\boldsymbol{b}:\boldsymbol{x})\,\boldsymbol{a} .
+```
+
+The covariant components of ``\mathcal{T}\otimes\mathcal{T}'`` are its values on
+the basis vectors, ``\mathcal{T}_{i_1\ldots i_p}\,\mathcal{T}'_{i_{p+1}\ldots i_{p+q}}``,
+and raising an index with the metric acts on the one factor that carries it, so
+that
 
 ```math
 \mathcal{T}\otimes\mathcal{T}'
-= \mathcal{T}_{i_1\ldots i_p}\,\mathcal{T}'_{i_{p+1}\ldots i_{p+q}}\;
-\underline{e}_{i_1}\otimes\ldots\otimes\underline{e}_{i_{p+q}} .
+= \mathcal{T}^{i_1\ldots i_p}\,{\mathcal{T}'}^{i_{p+1}\ldots i_{p+q}}\;
+\underline{e}_{i_1}\otimes\ldots\otimes\underline{e}_{i_{p+q}} ,
 ```
 
-The **symmetrized** tensor product ``\stackrel{s}{\otimes}`` symmetrizes over
-the last index of ``\mathcal{T}`` and the first of ``\mathcal{T}'``:
+and likewise for any other levels: each index of the product keeps the level it
+has in its factor, and the variance of ``\mathcal{T}\otimes\mathcal{T}'`` is that
+of ``\mathcal{T}`` followed by that of ``\mathcal{T}'`` (`otimes` in
+`src/tens_algebra.jl`). The two contractions above read
+``u^i\,v_k\,w^k`` and ``a^{ij}\,b_{kl}\,x^{kl}``.
+
+The **symmetrized** tensor product ``\stackrel{s}{\otimes}`` symmetrizes
+``\mathcal{T}\otimes\mathcal{T}'`` over its indices ``p`` and ``p+1``, the last
+index of ``\mathcal{T}`` and the first of ``\mathcal{T}'``:
+
+```math
+(\mathcal{T}\stackrel{s}{\otimes}\mathcal{T}')(\ldots,\underline{x}_p,\underline{x}_{p+1},\ldots)
+=\frac{(\mathcal{T}\otimes\mathcal{T}')(\ldots,\underline{x}_p,\underline{x}_{p+1},\ldots)
++(\mathcal{T}\otimes\mathcal{T}')(\ldots,\underline{x}_{p+1},\underline{x}_p,\ldots)}{2} ,
+```
+
+that is
 
 ```math
 \mathcal{T}\stackrel{s}{\otimes}\mathcal{T}'
-= \frac{\mathcal{T}_{i_1\ldots i_p}\mathcal{T}'_{i_{p+1}\ldots i_{p+q}}
-      + \mathcal{T}_{i_1\ldots i_{p-1}i_{p+1}}\mathcal{T}'_{i_p i_{p+2}\ldots i_{p+q}}}{2}\;
+= \frac{\mathcal{T}^{i_1\ldots i_p}{\mathcal{T}'}^{i_{p+1}\ldots i_{p+q}}
+      + \mathcal{T}^{i_1\ldots i_{p-1}i_{p+1}}{\mathcal{T}'}^{i_p i_{p+2}\ldots i_{p+q}}}{2}\;
 \underline{e}_{i_1}\otimes\ldots\otimes\underline{e}_{i_{p+q}} ,
 ```
 
@@ -48,33 +99,122 @@ so that for two vectors
 = \frac{\underline{u}\otimes\underline{v}+\underline{v}\otimes\underline{u}}{2} .
 ```
 
+The indices ``i_p`` and ``i_{p+1}`` change factor between the two terms, so in
+components of mixed variance they must be at the same level: `sotimes` writes
+the first index of ``\mathcal{T}'`` at the level of the last index of
+``\mathcal{T}`` before forming the half-sum (`src/tens_algebra.jl`).
+
 ## Box products
 
 Two order-2 tensors combine into an order-4 tensor in two further ways, which
 are what make the order-4 identity and the deviatoric projector expressible in
-closed form:
+closed form. Their components define them:
 
 ```math
-(\boldsymbol{a}\boxtimes\boldsymbol{b})_{ijkl}=a_{ik}\,b_{jl},
+(\boldsymbol{a}\boxtimes\boldsymbol{b})^{ijkl}=a^{ik}\,b^{jl},
 \qquad
-(\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b})_{ijkl}
-=\frac{a_{ik}b_{jl}+a_{il}b_{jk}}{2} .
+(\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b})^{ijkl}
+=\frac{a^{ik}b^{jl}+a^{il}b^{jk}}{2} ,
 ```
 
-`TensND` also exposes the intermediate `otimesl`, with
-``(\boldsymbol{a}\boxtimes_{\!l}\boldsymbol{b})_{ijkl}=a_{il}b_{jk}``, from
+each index keeping the level it has in its factor, as for ``\otimes``:
+``(\boldsymbol{a}\boxtimes\boldsymbol{b})^{ij}{}_{kl}=a^{i}{}_{k}\,b^{j}{}_{l}``,
+and so on. `TensND` also exposes the intermediate `otimesl`, with
+``(\boldsymbol{a}\boxtimes_{\!l}\boldsymbol{b})^{ijkl}=a^{il}b^{jk}``, from
 which ``\stackrel{s}{\boxtimes}`` is the half-sum.
+
+Their action on an order-2 tensor ``\boldsymbol{x}``, of transpose
+``({}^{t}\boldsymbol{x})^{ij}=x^{ji}``, is the intrinsic form of these
+definitions:
+
+```math
+(\boldsymbol{a}\boxtimes\boldsymbol{b}):\boldsymbol{x}
+=\boldsymbol{a}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{b},
+\qquad
+(\boldsymbol{a}\boxtimes_{\!l}\boldsymbol{b}):\boldsymbol{x}
+=\boldsymbol{a}\cdot{}^{t}\boldsymbol{x}\cdot{}^{t}\boldsymbol{b},
+```
+
+```math
+(\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b}):\boldsymbol{x}
+=\frac{\boldsymbol{a}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{b}
++\boldsymbol{a}\cdot{}^{t}\boldsymbol{x}\cdot{}^{t}\boldsymbol{b}}{2}
+=\boldsymbol{a}\cdot(\mathrm{sym}\,\boldsymbol{x})\cdot{}^{t}\boldsymbol{b},
+\qquad
+\mathrm{sym}\,\boldsymbol{x}=\tfrac12\bigl(\boldsymbol{x}+{}^{t}\boldsymbol{x}\bigr) .
+```
+
+Index by index, the double contraction consuming the last two indices of the
+box product against ``x^{kl}``, with ``({}^{t}\boldsymbol{b})_{l}{}^{j}=b^{j}{}_{l}``:
+
+```math
+\begin{aligned}
+\bigl((\boldsymbol{a}\boxtimes\boldsymbol{b}):\boldsymbol{x}\bigr)^{ij}
+&=a^{i}{}_{k}\,b^{j}{}_{l}\,x^{kl}
+=a^{i}{}_{k}\,x^{kl}\,({}^{t}\boldsymbol{b})_{l}{}^{j}
+=(\boldsymbol{a}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{b})^{ij},\\
+\bigl((\boldsymbol{a}\boxtimes_{\!l}\boldsymbol{b}):\boldsymbol{x}\bigr)^{ij}
+&=a^{i}{}_{l}\,b^{j}{}_{k}\,x^{kl}
+=a^{i}{}_{l}\,({}^{t}\boldsymbol{x})^{lk}\,({}^{t}\boldsymbol{b})_{k}{}^{j}
+=(\boldsymbol{a}\cdot{}^{t}\boldsymbol{x}\cdot{}^{t}\boldsymbol{b})^{ij} ,
+\end{aligned}
+```
+
+and the action of ``\stackrel{s}{\boxtimes}`` is the half-sum of the two. An
+order-4 tensor is determined by its action on every order-2 tensor, so these
+actions characterize the box products without any basis.
+
+``\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b}`` is symmetric in its
+last two indices, since it acts on ``\boldsymbol{x}`` through
+``\mathrm{sym}\,\boldsymbol{x}`` only. Exchanging its first two indices gives
+``\boldsymbol{b}\stackrel{s}{\boxtimes}\boldsymbol{a}``, so that it has both
+minor symmetries when the two coincide, ``\boldsymbol{b}=\boldsymbol{a}`` in
+particular, and that
+``\tfrac12\bigl(\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b}+\boldsymbol{b}\stackrel{s}{\boxtimes}\boldsymbol{a}\bigr)``
+always has them; it is the form in which a symmetric ``\boldsymbol{b}`` enters a
+compliance or a stiffness.
+
+`otimesu` accepts operands of any orders: the last index of ``\mathcal{T}`` and
+the first of ``\mathcal{T}'`` exchange places,
+
+```math
+(\mathcal{T}\boxtimes\mathcal{T}')^{i_1\ldots i_{p+q}}
+=\mathcal{T}^{i_1\ldots i_{p-1}i_{p+1}}\,{\mathcal{T}'}^{i_p i_{p+2}\ldots i_{p+q}} ,
+```
+
+which is ``a^{ik}b^{jl}`` for two order-2 tensors. It is the second term of the
+symmetrized tensor product,
+``\mathcal{T}\stackrel{s}{\otimes}\mathcal{T}'=\tfrac12\bigl(\mathcal{T}\otimes\mathcal{T}'+\mathcal{T}\boxtimes\mathcal{T}'\bigr)``,
+which is how `sotimes` computes it (`src/array_utils.jl`).
 
 With ``\boldsymbol{1}`` the order-2 identity, the two order-4 identities are
 
 ```math
-\mathbb{1}=\boldsymbol{1}\boxtimes\boldsymbol{1}
-\quad(\mathbb{1}_{ijkl}=\delta_{ik}\delta_{jl}),
+\mathbb{1}=\boldsymbol{1}\boxtimes\boldsymbol{1},
 \qquad
-\mathbb{I}=\boldsymbol{1}\stackrel{s}{\boxtimes}\boldsymbol{1}
-\quad\Bigl(\mathbb{I}_{ijkl}=\tfrac{\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}}{2}\Bigr).
+\mathbb{I}=\boldsymbol{1}\stackrel{s}{\boxtimes}\boldsymbol{1} .
 ```
 
+```@raw html
+<div class="index-form">
+```
+
+```math
+\begin{aligned}
+&\mathbb{1}^{ij}{}_{kl}=\delta^i_k\,\delta^j_l,
+&&\mathbb{I}^{ij}{}_{kl}=\tfrac{\delta^i_k\delta^j_l+\delta^i_l\delta^j_k}{2},\\
+&\mathbb{1}_{ijkl}=\delta_{ik}\delta_{jl},
+&&\mathbb{I}_{ijkl}=\tfrac{\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}}{2}
+\quad\text{(orthonormal frame)} .
+\end{aligned}
+```
+
+```@raw html
+</div>
+```
+
+Their actions, ``\mathbb{1}:\boldsymbol{x}=\boldsymbol{x}`` and
+``\mathbb{I}:\boldsymbol{x}=\mathrm{sym}\,\boldsymbol{x}``, say which is which:
 ``\mathbb{1}`` is the identity of the space of *all* order-2 tensors,
 ``\mathbb{I}`` that of the **symmetric** ones — which is the one
 [`tens_Id4`](@ref) returns, since every symmetry class in this library lives in
@@ -82,23 +222,47 @@ the minor-symmetric subspace.
 
 ## Contractions
 
+For ``\mathcal{T}`` of order ``p`` and ``\mathcal{T}'`` of order ``q``:
+
 | Operation | Definition | Resulting order |
 | :-------- | :--------- | :-------------- |
-| ``\mathcal{T}\cdot\mathcal{T}'`` | ``\mathcal{T}_{i_1\ldots i_{p-1}k}\,\mathcal{T}'_{k\,i_{p}\ldots}`` | ``p+q-2`` |
-| ``\mathcal{T}:\mathcal{T}'`` | ``\mathcal{T}_{i_1\ldots i_{p-2}kl}\,\mathcal{T}'_{kl\,i_{p-1}\ldots}`` | ``p+q-4`` |
-| ``\mathcal{T}::\mathcal{T}'`` | ``\mathcal{T}_{i_1\ldots i_{p-4}klmn}\,\mathcal{T}'_{klmn\ldots}`` | ``p+q-8`` |
+| ``\mathcal{T}\cdot\mathcal{T}'`` | ``\mathcal{T}^{i_1\ldots i_{p-1}k}\,{\mathcal{T}'}_{k}{}^{j_2\ldots j_q}`` | ``p+q-2`` |
+| ``\mathcal{T}:\mathcal{T}'`` | ``\mathcal{T}^{i_1\ldots i_{p-2}kl}\,{\mathcal{T}'}_{kl}{}^{j_3\ldots j_q}`` | ``p+q-4`` |
+| ``\mathcal{T}::\mathcal{T}'`` | ``\mathcal{T}^{i_1\ldots i_{p-4}klmn}\,{\mathcal{T}'}_{klmn}{}^{j_5\ldots j_q}`` | ``p+q-8`` |
 
 Each consumes the *last* indices of the left operand against the *first* of the
 right one — see the warning on [Notation](@ref th-notation) about the competing
-double-contraction convention.
+double-contraction convention. A contracted index is upper in one factor and
+lower in the other; with both upper, the metric pairs them,
+``\mathcal{T}^{i_1\ldots i_{p-1}k}\,{\mathcal{T}'}^{m\,j_2\ldots j_q}\,g_{km}``
+for the simple contraction, and in an orthonormal frame the definition reads
+``\mathcal{T}_{i_1\ldots i_{p-1}k}\,\mathcal{T}'_{k\,j_2\ldots j_q}``.
 
 Between two order-4 tensors, ``::`` is the **Frobenius scalar product**
 
 ```math
-\mathbb{T}::\mathbb{T}'=T_{ijkl}T'_{ijkl}
-=\langle\mathbb{T},\mathbb{T}'\rangle ,
+\langle\mathbb{T},\mathbb{T}'\rangle=\mathbb{T}::\mathbb{T}' ,
 \qquad
 \|\mathbb{T}\|^2=\mathbb{T}::\mathbb{T} ,
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
+\langle\mathbb{T},\mathbb{T}'\rangle=T^{ijkl}\,T'_{ijkl} ,
+\qquad
+\|\mathbb{T}\|^2=T^{ijkl}\,T_{ijkl} ;
+\qquad
+\langle\mathbb{T},\mathbb{T}'\rangle=T_{ijkl}\,T'_{ijkl} ,
+\quad
+\|\mathbb{T}\|^2=T_{ijkl}\,T_{ijkl}
+\quad\text{(orthonormal frame)} ,
+```
+
+```@raw html
+</div>
 ```
 
 and it is this scalar product that every projection in
@@ -147,13 +311,27 @@ two pairs, ``\mathbb{T}_{klij}``, and the exchange inside one pair,
 an involution, hence splits ``\mathbb{T}`` into a symmetric and a skew part:
 
 ```math
-\mathbb{T}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{klij}\bigr)
+\mathbb{T}=\tfrac12\bigl(\mathbb{T}+{}^{t}\mathbb{T}\bigr)
++\tfrac12\bigl(\mathbb{T}-{}^{t}\mathbb{T}\bigr)
+\quad\text{(major parts)},
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
+\mathbb{T}_{ijkl}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{klij}\bigr)
 +\tfrac12\bigl(\mathbb{T}_{ijkl}-\mathbb{T}_{klij}\bigr)
 \quad\text{(major parts)},
 ```
 
+```@raw html
+</div>
+```
+
 ```math
-\mathbb{T}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{jikl}\bigr)
+\mathbb{T}_{ijkl}=\tfrac12\bigl(\mathbb{T}_{ijkl}+\mathbb{T}_{jikl}\bigr)
 +\tfrac12\bigl(\mathbb{T}_{ijkl}-\mathbb{T}_{jikl}\bigr)
 \quad\text{(first pair)},
 ```
@@ -288,11 +466,23 @@ In dimension 3 it is the usual product of two vectors, written
 ``\underline{u}\times\underline{v}`` or ``\underline{u}\wedge\underline{v}``,
 
 ```math
-(\underline{u}\times\underline{v})_i=\varepsilon_{ijk}\,u^j\,v^k ,
-\qquad
 \underline{u}\times\underline{v}=\boldsymbol{\varepsilon}:(\underline{u}\otimes\underline{v}),
 \qquad
 [\underline{u},\underline{v},\underline{w}]=(\underline{u}\times\underline{v})\cdot\underline{w} .
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
+(\underline{u}\times\underline{v})_i=\varepsilon_{ijk}\,u^j\,v^k ,
+\qquad
+[\underline{u},\underline{v},\underline{w}]=\varepsilon_{ijk}\,u^j\,v^k\,w^i .
+```
+
+```@raw html
+</div>
 ```
 
 In the plane it takes a single vector, ``c_1=-V\,u^2``, ``c_2=V\,u^1``: in an
@@ -504,6 +694,14 @@ closed form rather than by expanding 81 components:
  &&\text{(e)}
 \end{aligned}
 ```
+
+(b) and (c) are the actions that define the box products above. (a) follows
+from them, since
+``\bigl((\boldsymbol{a}\boxtimes\boldsymbol{b}):(\boldsymbol{c}\boxtimes\boldsymbol{d})\bigr):\boldsymbol{x}=\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{x}\cdot{}^{t}\boldsymbol{d}\cdot{}^{t}\boldsymbol{b}=\boldsymbol{a}\cdot\boldsymbol{c}\cdot\boldsymbol{x}\cdot{}^{t}(\boldsymbol{b}\cdot\boldsymbol{d})``
+for every ``\boldsymbol{x}``, and (e) from (a) with
+``\boldsymbol{c}=\boldsymbol{a}^{-1}``, ``\boldsymbol{d}=\boldsymbol{b}^{-1}``,
+which gives ``\boldsymbol{1}\boxtimes\boldsymbol{1}=\mathbb{1}``. (d) reads
+``a^{ij}\,b_{kl}\,c^{kl}\,d^{mn}`` in components.
 
 !!! warning "The symmetrized box product does not invert termwise"
     Identity (e) has **no counterpart** for ``\stackrel{s}{\boxtimes}``:
