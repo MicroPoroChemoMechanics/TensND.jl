@@ -337,7 +337,23 @@ end
 """
     contract(t::AbstractTens{order,dim}, i::Integer, j::Integer)
 
-Calculate the tensor obtained after contraction with respect to the indices `i` and `j`
+Contraction of the slots `i` and `j` of `t`: the tensor of order `order - 2`
+obtained by summing one index against the other, an upper index against a lower
+one. Slot `j` is first written at the level opposite to that of slot `i`
+(`express` in the basis of `t`), then the array is summed over the two indices,
+so that the result does not depend on the basis nor on the variances `t` is
+stored with. The other slots keep their order and their variances. For an
+order-2 tensor the result is the scalar `tr(t)`. See
+[Contraction](@ref th-contraction).
+
+```jldoctest
+julia> ℬ = Basis([1.0 0.5 0.0; 0.0 1.0 0.0; 0.0 0.0 2.0]);
+
+julia> u, v = Tens([1.0, 2.0, 3.0]), Tens([0.0, 1.0, -1.0]);
+
+julia> contract(express(u ⊗ v, ℬ, (:cov, :cov)), 1, 2) ≈ u ⋅ v
+true
+```
 """
 function contract(t::AbstractTens{order, dim}, i::Integer, j::Integer) where {order, dim}
     var = ntuple(k -> k == j ? invvar(variance(t, i)) : variance(t, k), order)

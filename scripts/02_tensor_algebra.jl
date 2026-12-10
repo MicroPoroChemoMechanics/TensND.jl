@@ -16,12 +16,14 @@
 # | symbol | function | index formula |
 # |:--|:--|:--|
 # | `⊗` | `otimes` | ``(\mathcal{T}\otimes\mathcal{T}')_{i\ldots j\ldots}=\mathcal{T}_{i\ldots}\mathcal{T}'_{j\ldots}`` |
-# | `⊗ˢ` | `sotimes` | symmetrized over the last index of the left and the first of the right |
-# | `⊠` | `otimesu` | ``(\boldsymbol{a}\boxtimes\boldsymbol{b})_{ijkl}=a_{ik}b_{jl}`` |
-# | `⊠ˢ` | `otimesul` | ``(a_{ik}b_{jl}+a_{il}b_{jk})/2`` |
+# | `⊗ˢ` | [`sotimes`](@ref) | symmetrized over the last index of the left and the first of the right |
+# | `⊠` | [`otimesu`](@ref) | ``(\boldsymbol{a}\boxtimes\boldsymbol{b})_{ijkl}=a_{ik}b_{jl}`` |
+# | `⊠ˢ` | [`otimesul`](@ref) | ``(a_{ik}b_{jl}+a_{il}b_{jk})/2`` |
 # | `⋅` | `dot` | one contracted index |
 # | `⊡` | `dcontract` | two contracted indices (pair-wise convention) |
-# | `⊙` | `qcontract` | four contracted indices |
+# | `⊙` | [`qcontract`](@ref) | four contracted indices |
+#
+# and [`contract`](@ref)`(t, i, j)` for the contraction of two slots of one tensor.
 
 import Pkg                                                          #jl
 Pkg.activate(joinpath(@__DIR__, "..", "docs"); io = devnull)        #jl
@@ -43,8 +45,8 @@ Random.seed!(20260804)
 # ``\underline{u}\stackrel{s}{\otimes}\underline{v}
 #  =(\underline{u}\otimes\underline{v}+\underline{v}\otimes\underline{u})/2``:
 
-a = Tens(Vec{3}((i,) -> symbols("a$i", real = true)))
-b = Tens(Vec{3}((i,) -> symbols("b$i", real = true)))
+a = Tens(Vec{3}((i) -> symbols("a$i", real = true)))
+b = Tens(Vec{3}((i) -> symbols("b$i", real = true)))
 a ⊗ b
 
 #-
@@ -54,6 +56,51 @@ a ⊗ˢ b
 # Their difference is the antisymmetric part, which ``\otimes^s`` removes:
 
 tsimplify(components(a ⊗ b - a ⊗ˢ b))
+
+# ## Contraction and contracted products in an oblique basis
+#
+# The [contraction](@ref th-contraction) pairs one upper index with one lower
+# index, so its result does not depend on the basis. Take an oblique basis and a
+# tensor of order 3 stored there with mixed variances:
+
+ℬ = Basis(randn(3, 3) + 3I)
+T3 = express(Tens(randn(3, 3, 3)), ℬ, (:cov, :cont, :cov))
+variance(T3)
+
+# Contracting its first and third slots gives an order-1 tensor; its canonical
+# components are the sum of the canonical components over the two slots:
+
+c13 = contract(T3, 1, 3)
+canonical_components(c13) - [sum(canonical_components(T3)[k, j, k] for k in 1:3) for j in 1:3]
+
+# The [contracted products](@ref th-contracted-products) are a tensor product
+# followed by such a contraction. Between vectors and order-2 tensors of the same
+# basis, with ``\boldsymbol{a}`` acting as a linear map:
+
+u, v, w = (express(Tens(randn(3)), ℬ) for _ in 1:3)
+𝐚, 𝐛 = (express(Tens(randn(3, 3)), ℬ, (:cont, :cov)) for _ in 1:2)
+[
+    "(u⊗v)·w = (v·w) u" => norm((u ⊗ v) ⋅ w - (v ⋅ w) * u),
+    "u·a = ᵗa·u" => norm(u ⋅ 𝐚 - transpose(𝐚) ⋅ u),
+    "(a·b)·u = a·(b·u)" => norm((𝐚 ⋅ 𝐛) ⋅ u - 𝐚 ⋅ (𝐛 ⋅ u)),
+    "ᵗ(a·b) = ᵗb·ᵗa" => norm(transpose(𝐚 ⋅ 𝐛) - transpose(𝐛) ⋅ transpose(𝐚)),
+]
+
+# The double contraction of `TensND` contracts pair with pair,
+# ``\boldsymbol{a}:\boldsymbol{b}=\mathrm{tr}(\boldsymbol{a}\cdot{}^{t}\boldsymbol{b})``;
+# the nested convention would give
+# ``\mathrm{tr}(\boldsymbol{a}\cdot\boldsymbol{b})``. The two differ for two
+# general tensors and coincide as soon as one of them is symmetric:
+
+𝐬 = (𝐛 + transpose(𝐛)) / 2
+(𝐚 ⊡ 𝐛 - tr(𝐚 ⋅ transpose(𝐛)), 𝐚 ⊡ 𝐛 - tr(𝐚 ⋅ 𝐛), 𝐚 ⊡ 𝐬 - tr(𝐚 ⋅ 𝐬))
+
+# The same with symbols, in the canonical basis: the difference between the two
+# conventions only involves the skew part of ``\boldsymbol{b}``.
+
+𝐚ₛ = Tens(Tensor{2, 3}((i, j) -> symbols("a$i$j", real = true)))
+𝐛ₛ = Tens(Tensor{2, 3}((i, j) -> symbols("b$i$j", real = true)))
+tsimplify(𝐚ₛ ⊡ 𝐛ₛ - tr(𝐚ₛ ⋅ 𝐛ₛ))
 
 # ## The two order-4 identities
 #

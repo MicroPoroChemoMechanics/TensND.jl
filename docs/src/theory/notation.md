@@ -50,17 +50,16 @@ mathematical symbol, Julia operator and function name.
 | Product | Julia | Function | Acts on |
 | :------ | :---- | :------- | :------ |
 | ``\mathcal{T}\otimes\mathcal{T}'`` | `⊗` | `otimes` | any orders |
-| ``\mathcal{T}\stackrel{s}{\otimes}\mathcal{T}'`` | `⊗ˢ` | `sotimes` | any orders |
-| ``\boldsymbol{a}\boxtimes\boldsymbol{b}`` | `⊠` | `otimesu` | any orders |
-| ``\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b}`` | `⊠ˢ` | `otimesul` (alias `sboxtimes`) | any orders |
+| ``\mathcal{T}\stackrel{s}{\otimes}\mathcal{T}'`` | `⊗ˢ` | [`sotimes`](@ref) | any orders |
+| ``\boldsymbol{a}\boxtimes\boldsymbol{b}`` | `⊠` | [`otimesu`](@ref) | any orders |
+| ``\boldsymbol{a}\stackrel{s}{\boxtimes}\boldsymbol{b}`` | `⊠ˢ` | [`otimesul`](@ref) (alias `sboxtimes`) | any orders |
 | ``\mathcal{T}\cdot\mathcal{T}'`` | `⋅` | `dot` | 1 contracted index |
 | ``\mathcal{T}:\mathcal{T}'`` | `⊡` | `dcontract` | 2 contracted indices |
-| ``\mathcal{T}::\mathcal{T}'`` | `⊙` | `qcontract` | 4 contracted indices |
+| ``\mathcal{T}::\mathcal{T}'`` | `⊙` | [`qcontract`](@ref) | 4 contracted indices |
 
 !!! warning "Double contraction: the pair-wise convention"
-    Two conventions coexist for the double dot product. The classical one
-    consumes indices going *inwards from the extremities*. The one adopted here
-    — and by the Echoes manual — treats the **two last indices of the left
+    Two conventions coexist for the double contraction. The one adopted here,
+    and by the Echoes manual, treats the **two last indices of the left
     operand as a pair** and the **two first indices of the right operand** as
     the corresponding pair:
 
@@ -71,9 +70,12 @@ mathematical symbol, Julia operator and function name.
     \underline{e}_i\otimes\underline{e}_j .
     ```
 
-    The two conventions differ by a transpose on the right operand and agree
-    only when it is symmetric. `TensND` implements the pair-wise one
-    (`dcontract` in `src/array_utils.jl`).
+    The other one contracts nested pairs, outwards from the middle, so that
+    ``\boldsymbol{a}:\boldsymbol{b}=a_{ij}b_{ji}``. The two differ by a
+    transpose of one pair and agree when one of the two pairs is symmetric.
+    `TensND` implements the pair-wise one (`dcontract` in `src/array_utils.jl`);
+    the precautions it calls for are listed under
+    [Contracted products](@ref th-contracted-products).
 
 ## Two rules this documentation follows
 
