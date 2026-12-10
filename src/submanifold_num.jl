@@ -8,7 +8,8 @@
 #  `Submanifold` of `PointwiseGeometry`, so that the operators of the pointwise
 #  coordinate systems (`coorsystems_num.jl`) apply to it unchanged, along its
 #  `dim-1` surface coordinates. The parametrization must be orthogonal
-#  (`∂_α OM ⋅ ∂_β OM = 0` for `α ≠ β`), as for `CoordinateSystem(OM_func, dim)`.
+#  (`∂_α OM ⋅ ∂_β OM = 0` for `α ≠ β`): the Gauss–Weingarten coefficients below
+#  are those of a diagonal first fundamental form.
 # =============================================================================
 
 # The tangent vectors `𝐚_α = ∂_α OM` (columns) and the second derivatives

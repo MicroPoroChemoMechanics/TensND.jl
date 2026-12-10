@@ -181,6 +181,18 @@ struct Basis{dim, T} <: AbstractBasis{dim, T}
             end
         end
     end
+    # A general basis whatever the metric, without the search for a more
+    # specific type that the constructors above make: for a frame computed at a
+    # point (`PointwiseGeometry` of an oblique chart), whose type must not depend
+    # on the point. The first argument is a `Matrix`, which no `AbstractBasis`
+    # is, so that this method overlaps none of the others; the dimension is
+    # given as a type, so that the result is inferred.
+    function Basis(eᵢ::Matrix{T}, ::Val{:full}, ::Val{dim}) where {T, dim}
+        size(eᵢ) == (dim, dim) || throw(DimensionMismatch("a basis of dimension $dim is built from a $dim×$dim matrix, got $(size(eᵢ))"))
+        gᵢⱼ = Symmetric(transpose(eᵢ) * eᵢ)
+        gⁱʲ = Symmetric(inv(Matrix(gᵢⱼ)))
+        return new{dim, T}(eᵢ, eᵢ * gⁱʲ, gᵢⱼ, gⁱʲ)
+    end
     Basis(v::AbstractMatrix{T}, var::Symbol) where {T} = _by_variance(Basis, var, v)
     # An `AbstractBasis` is an `AbstractMatrix`, so `Basis(ℬ, χᵢ)` above — which
     # rescales a basis by a tuple of factors — is weighed against the three

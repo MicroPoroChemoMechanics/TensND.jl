@@ -5,9 +5,11 @@ EditURL = "../../../../scripts/01_bases_variance.jl"
 # [Bases, variance and the metric](@id tut-bases-variance)
 
 !!! tip "See also"
-    **Theory**: [Bases and variance](@ref th-bases-variance) · [Notation and conventions](@ref th-notation)
+    **Theory**: [Bases and variance](@ref th-bases-variance) · [Notation and conventions](@ref th-notation) · [Curvilinear differential calculus](@ref th-curvilinear)
 
-    **Manual**: [Bases](@ref man-bases) · [Tensors](@ref man-tensors)
+    **Manual**: [Bases](@ref man-bases) · [Tensors](@ref man-tensors) · [Coordinate systems (symbolic)](@ref man-coorsystems) · [Coordinate systems (numerical)](@ref man-coorsystems-num)
+
+    **Tutorials**: [Oblique coordinates](@ref tut-oblique-coordinates)
 
 The one notion `TensND` has that a Cartesian-only tensor library does not: a
 tensor carries a **basis**, which need not be orthonormal, and a **variance**

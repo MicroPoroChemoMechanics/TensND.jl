@@ -1,11 +1,11 @@
 # [Bases and variance](@id th-bases-variance)
 
 !!! tip "See also"
-    **Theory**: [Notation and conventions](@ref th-notation)
+    **Theory**: [Notation and conventions](@ref th-notation) · [Curvilinear differential calculus](@ref th-curvilinear)
 
-    **Manual**: [Bases](@ref man-bases) · [Tensors](@ref man-tensors)
+    **Manual**: [Bases](@ref man-bases) · [Tensors](@ref man-tensors) · [Coordinate systems (symbolic)](@ref man-coorsystems) · [Coordinate systems (numerical)](@ref man-coorsystems-num)
 
-    **Tutorials**: [Bases, variance and the metric](@ref tut-bases-variance)
+    **Tutorials**: [Bases, variance and the metric](@ref tut-bases-variance) · [Oblique coordinates](@ref tut-oblique-coordinates)
 
 This is the one chapter with no counterpart in the
 [Echoes manual](https://jfbarthelemy.github.io/echoes/), which works exclusively

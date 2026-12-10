@@ -78,6 +78,12 @@ manual = ["man-coordinates-overview", "man-coorsystems", "man-coorsystems-num", 
 tutorials = ["tut-symbolic-operators", "tut-christoffel", "tut-numerical-operators", "tut-operator-identities", "tut-operators-catalog"]
 
 [[subject]]
+name = "Oblique coordinates"
+theory = ["th-curvilinear", "th-bases-variance"]
+manual = ["man-coorsystems", "man-coorsystems-num"]
+tutorials = ["tut-oblique-coordinates", "tut-bases-variance"]
+
+[[subject]]
 name = "Confocal coordinate systems"
 theory = ["th-spheroidal", "th-ellipsoidal", "th-curvilinear"]
 manual = ["man-coorsystems", "man-charts"]

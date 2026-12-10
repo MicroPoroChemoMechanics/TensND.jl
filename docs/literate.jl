@@ -67,6 +67,7 @@ const PUBLISHED_SCRIPTS = [
     "10_symbolic_operators.jl" => "symbolic_operators",
     "11_christoffel.jl" => "christoffel",
     "12_numerical_operators.jl" => "numerical_operators",
+    "19_oblique_coordinates.jl" => "oblique_coordinates",
     "13_submanifolds.jl" => "submanifolds",
     "14_operator_identities.jl" => "operator_identities",
     "15_operators_catalog.jl" => "operators_catalog",

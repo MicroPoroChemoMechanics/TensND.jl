@@ -142,6 +142,7 @@ pages = [
             "tutorials/generated/symbolic_operators.md",
             "tutorials/generated/christoffel.md",
             "tutorials/generated/numerical_operators.md",
+            "tutorials/generated/oblique_coordinates.md",
             "tutorials/generated/operator_identities.md",
             "tutorials/generated/operators_catalog.md",
             "tutorials/generated/spheroidal_appendix.md",

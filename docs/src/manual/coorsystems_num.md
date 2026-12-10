@@ -1,11 +1,11 @@
 # [Coordinate systems (numerical)](@id man-coorsystems-num)
 
 !!! tip "See also"
-    **Theory**: [Curvilinear differential calculus](@ref th-curvilinear) · [Classical coordinate systems](@ref th-predefined-systems)
+    **Theory**: [Curvilinear differential calculus](@ref th-curvilinear) · [Classical coordinate systems](@ref th-predefined-systems) · [Bases and variance](@ref th-bases-variance)
 
     **Manual**: [Charts, coordinate systems and surfaces](@ref man-coordinates-overview) · [Coordinate systems (symbolic)](@ref man-coorsystems) · [Charts and coordinate conversions](@ref man-charts) · [Tensors](@ref man-tensors)
 
-    **Tutorials**: [Differential operators, symbolically](@ref tut-symbolic-operators) · [Christoffel symbols](@ref tut-christoffel) · [Differential operators, numerically](@ref tut-numerical-operators) · [Classical identities of the differential operators](@ref tut-operator-identities) · [The operators in the classical systems](@ref tut-operators-catalog)
+    **Tutorials**: [Differential operators, symbolically](@ref tut-symbolic-operators) · [Christoffel symbols](@ref tut-christoffel) · [Differential operators, numerically](@ref tut-numerical-operators) · [Classical identities of the differential operators](@ref tut-operator-identities) · [The operators in the classical systems](@ref tut-operators-catalog) · [Oblique coordinates](@ref tut-oblique-coordinates) · [Bases, variance and the metric](@ref tut-bases-variance)
 
 The same operators as in [Coordinate systems](@ref man-coorsystems), with
 derivatives taken by automatic differentiation instead of SymPy. No symbolic
@@ -89,9 +89,11 @@ CoordinateSystem(OM_func, dim, T)
 ```
 
 `OM_func` maps a coordinate vector to the position vector and must be
-differentiable — nothing else is required. The Lamé coefficients, the rotation
-to the normalized frame and the Christoffel symbols are all derived by
-`ForwardDiff`.
+differentiable — nothing else is required. The Lamé coefficients, the unit
+vectors of the normalized frame and the Christoffel symbols are all derived by
+`ForwardDiff`. The chart need not be orthogonal: the normalized basis is then a
+general [`Basis`](@ref), and the operators use its metric
+([Oblique coordinates](@ref th-oblique-coordinates)).
 
 ```@example csn
 a = 2.0
@@ -104,6 +106,24 @@ lame_coefficients(CS_ell, x_ell), a * sqrt(sinh(x_ell[1])^2 + sin(x_ell[2])^2)
 ```@example csn
 laplacian(x -> cosh(x[1]) * cos(x[2]), CS_ell)(x_ell)   # harmonic ⟹ 0
 ```
+
+Oblique axes at ``\pi/3``: the Laplacian is ``g^{ij}\partial_i\partial_jf``,
+with the metric of the axes, and the normalized basis is not orthonormal.
+
+```@example csn
+A = [1 cos(π / 3); 0 sin(π / 3)]
+CS_obl = CoordinateSystem(x -> A * x, 2)
+x_obl = [0.4, -0.3]
+H = [2x_obl[2] 2x_obl[1]; 2x_obl[1] 0]          # Hessian of x₁²x₂
+laplacian(x -> x[1]^2 * x[2], CS_obl)(x_obl), sum(inv(A' * A) .* H)
+```
+
+```@example csn
+metric(normalized_basis(CS_obl, x_obl), :cov)
+```
+
+The tutorial [Oblique coordinates](@ref tut-oblique-coordinates) takes the
+same chart symbolically, then a chart both curved and oblique.
 
 ## Pointwise accessors
 
