@@ -38,19 +38,23 @@ struct PointwiseGeometry{X, R, G, F} <: AbstractGeometry
     χ_func::X   # x -> Vector of Lamé coefficients
     R_func::R   # x -> Matrix  (columns = unit vectors eᵢ in Cartesian frame)
     Γ_func::G   # x -> Array{T,3}  Γ[i,j,k] = Γᵏᵢⱼ
-    frames::F   # _OrthogonalFrames() or _ObliqueFrames(jacobian_func)
+    frames::F   # _RotatedFrames(), _CanonicalFrames() or _ObliqueFrames(jacobian_func)
 end
 
-# Whether the unit vectors of a pointwise chart are orthogonal at every point.
-# A type, so that the orthogonal charts keep a `RotatedBasis` and skip the
-# metric of the normalized basis at compile time. An oblique chart carries the
-# Jacobian of its position vector, `x -> [𝐚₁ … 𝐚ₙ]`: the Lamé coefficients, the
-# metric and the volume factor are all read from one evaluation of it.
-struct _OrthogonalFrames end
+# What the unit vectors of a pointwise chart are at every point, as a type, so
+# that the normalized basis has a type that does not depend on the point and
+# the orthogonal charts skip the metric of that basis at compile time: rotated
+# (a `RotatedBasis`, even where it happens to be the identity), canonical (the
+# Cartesian system), or oblique (a general `Basis`). An oblique chart carries
+# the Jacobian of its position vector, `x -> [𝐚₁ … 𝐚ₙ]`: the Lamé coefficients,
+# the metric and the volume factor are all read from one evaluation of it.
+abstract type _OrthogonalFrames end
+struct _RotatedFrames <: _OrthogonalFrames end
+struct _CanonicalFrames <: _OrthogonalFrames end
 struct _ObliqueFrames{J}
     jacobian_func::J
 end
-PointwiseGeometry(χ_func, R_func, Γ_func) = PointwiseGeometry(χ_func, R_func, Γ_func, _OrthogonalFrames())
+PointwiseGeometry(χ_func, R_func, Γ_func) = PointwiseGeometry(χ_func, R_func, Γ_func, _RotatedFrames())
 
 # The pointwise systems, and how a dimension and an element type make one. A
 # pointwise submanifold shares the geometry and the operators; it differentiates
@@ -66,6 +70,13 @@ _χ_func(CS::_PointwiseSystem) = getfield(CS, :geometry).χ_func
 _R_func(CS::_PointwiseSystem) = getfield(CS, :geometry).R_func
 _Γ_func(CS::_PointwiseSystem) = getfield(CS, :geometry).Γ_func
 _frames(CS::_PointwiseSystem) = getfield(CS, :geometry).frames
+
+# The point as a static vector of the coordinates along which the system
+# differentiates (all of them for a coordinate system, the surface ones for a
+# submanifold): the chunk of ForwardDiff is then known to the compiler, and the
+# derivatives of a field are inferred.
+_static_point(::CoordinateSystem{dim}, x) where {dim} = SVector{dim}(x)
+_static_point(::Submanifold{dim}, x) where {dim} = SVector{dim - 1}(x)
 
 # The Lamé coefficients χᵢ = |𝐚ᵢ|, the norms of the columns of the Jacobian.
 _column_norms(J) = [sqrt(sum(abs2, view(J, :, i))) for i in axes(J, 2)]
@@ -201,13 +212,13 @@ _apply_christoffel(t_arr::Number, ::AbstractMatrix) = zero(t_arr)
 
 """
 Return an array of shape (dim, dim, ...) (`order` times) where entry [i₁,…,iₙ] = χᵢ₁ ⋯ χᵢₙ.
+The order is a type, so that the dimension of the array is inferred.
 """
-function _χ_outer(χ::AbstractVector, order::Integer)
+function _χ_outer(χ::AbstractVector, ::Val{order}) where {order}
     dim = length(χ)
-    result = ones(eltype(χ), ntuple(_ -> dim, order)...)
+    result = ones(eltype(χ), ntuple(_ -> dim, Val(order)))
     for o in 1:order
-        sz = ntuple(k -> k == o ? dim : 1, order)
-        result = result .* reshape(χ, sz)
+        result = result .* reshape(χ, ntuple(k -> k == o ? dim : 1, Val(order)))
     end
     return result
 end
@@ -241,7 +252,7 @@ function ∂(f::Function, i::Integer, CS::_PointwiseSystem{dim, T}, x₀::Abstra
 end
 
 # A scalar field: the plain partial derivative, no Christoffel correction.
-_∂(::Number, f_arr::F, i, CS, x₀) where {F} = ForwardDiff.gradient(f_arr, collect(x₀))[i]
+_∂(::Number, f_arr::F, i, CS, x₀) where {F} = ForwardDiff.gradient(f_arr, _static_point(CS, x₀))[i]
 
 _∂(val::AbstractArray, f_arr, i, CS, x₀) = _covariant_derivative(_covariant_data(val, f_arr, CS, x₀), i, size(val))
 
@@ -250,11 +261,10 @@ _∂(val::AbstractArray, f_arr, i, CS, x₀) = _covariant_derivative(_covariant_
 # t_nat = t_phys / (χᵢ₁ ⋯ χᵢₙ), one column per direction, these components, the
 # Christoffel symbols and the products χᵢ₁ ⋯ χᵢₙ. `grad` and `divergence` take
 # every direction from one of these.
-function _covariant_data(val::AbstractArray, f_arr::F, CS, x₀) where {F}
+function _covariant_data(val::AbstractArray{<:Any, order}, f_arr::F, CS, x₀) where {order, F}
     χ = _χ_func(CS)
-    order = ndims(val)
-    scale = _χ_outer(χ(x₀), order)
-    Jac = ForwardDiff.jacobian(x -> vec(f_arr(x) ./ _χ_outer(χ(x), order)), collect(x₀))
+    scale = _χ_outer(χ(x₀), Val(order))
+    Jac = ForwardDiff.jacobian(x -> vec(f_arr(x) ./ _χ_outer(χ(x), Val(order))), _static_point(CS, x₀))
     return (; Jac, val_nat = Array(val ./ scale), Γ = _Γ_func(CS)(x₀), scale)
 end
 
@@ -269,15 +279,18 @@ _covariant_derivative(d, i, sz) = (reshape(d.Jac[:, i], sz) .+ _apply_christoffe
 """
     normalized_basis(CS::_PointwiseSystem, x₀) → AbstractBasis
 
-Return the normalized basis at point `x₀`, of unit vectors: a `RotatedBasis`
-on an orthogonal chart, a general `Basis` on an oblique one.
+Return the normalized basis at point `x₀`, of unit vectors, of a type that does
+not depend on the point: a `RotatedBasis` on an orthogonal chart (even where it
+is the identity), the `CanonicalBasis` on the Cartesian system, a general
+`Basis` on an oblique chart.
 """
 function normalized_basis(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where {dim, T}
     R = _R_func(CS)(x₀)
     # The dimension is that of the system: no dispatch on the size of `R`.
     return _normalized_basis(_frames(CS), Matrix{eltype(R)}(R), Val(dim))
 end
-_normalized_basis(::_OrthogonalFrames, R, ::Val{dim}) where {dim} = RotatedBasis(R, Val(dim))
+_normalized_basis(::_RotatedFrames, R, ::Val{dim}) where {dim} = RotatedBasis(R, Val(dim), Val(:typed))
+_normalized_basis(::_CanonicalFrames, R, ::Val{dim}) where {dim} = CanonicalBasis{dim, eltype(R)}()
 _normalized_basis(::_ObliqueFrames, E, ::Val{dim}) where {dim} = Basis(E, Val(:full), Val(dim))
 
 """
@@ -360,7 +373,7 @@ end
 # The covariant components ∇ᵢ/χᵢ in the normalized basis, along the directions
 # of differentiation; on a submanifold the normal one vanishes.
 function _grad_at(::Number, f_arr::F, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {F, dim}
-    ∇f = ForwardDiff.gradient(f_arr, collect(x₀))
+    ∇f = ForwardDiff.gradient(f_arr, _static_point(CS, x₀))
     return [i ≤ nderiv(CS) ? ∇f[i] / χ[i] : zero(ET) for i in 1:dim]
 end
 
@@ -380,7 +393,7 @@ function _div_raw(f::Function, CS::_PointwiseSystem{dim}) where {dim}
         val = f_arr(x₀)
         χ = _χ_func(CS)(x₀)
         order = ndims(val)
-        result_size = size(val)[1:(end - 1)]
+        result_size = Base.front(size(val))
         # Same promotion as in `_grad_raw`: the buffer holds geometry *and*
         # field, so a field carrying `Dual` numbers stays differentiable.
         result = zeros(promote_type(eltype(χ), eltype(val)), result_size...)
@@ -416,7 +429,17 @@ end
 
 # The gradient of a scalar field is a vector; of an order-n field, order n + 1.
 _grad_tens(::Number, G, ℬ::AbstractBasis{dim}) where {dim} = Tens(_vector_storage(i -> G[i], Val(dim), eltype(G)), ℬ, (:cont,))
-_grad_tens(val::AbstractArray, G, ℬ) = Tens(G, ℬ, ntuple(_ -> :cont, ndims(val) + 1))
+_grad_tens(::AbstractArray, G, ℬ) = _frame_tens(G, ℬ)
+
+# A tensor of contravariant components `A` in the normalized basis `ℬ`, stored as
+# `Tens(A, ℬ, …)` would store it but decided at the dimension and order the types
+# carry, so that the result is inferred.
+_frame_tens(A::AbstractArray{<:Any, order}, ℬ::AbstractBasis{dim}) where {order, dim} =
+    Tens(_static_tensor(A, Val(dim), Val(order)), ℬ, ntuple(_ -> :cont, Val(order)))
+# In the canonical basis (the Cartesian system) the dimension is passed to the
+# tensor, which an array of order 3 does not carry in its type.
+_frame_tens(A::AbstractArray{<:Any, order}, ::CanonicalBasis{dim}) where {order, dim} =
+    TensCanonical(_static_tensor(A, Val(dim), Val(order)), Val(dim))
 
 """
     symgrad(f::Function, CS::_PointwiseSystem) -> Function
@@ -424,13 +447,15 @@ _grad_tens(val::AbstractArray, G, ℬ) = Tens(G, ℬ, ntuple(_ -> :cont, ndims(v
 Return a function `x₀ -> symmetric gradient` as an `AbstractTens{2}` in the normalized
 basis at `x₀`. Applies to vector-valued functions `f`.
 """
-function symgrad(f::Function, CS::_PointwiseSystem{dim}) where {dim}
+symgrad(f::Function, CS::_PointwiseSystem) = _gradient_part(f, CS, +)
+
+# The symmetric (`+`) or skew (`-`) part (G ± Gᵀ)/2 of the gradient of a vector
+# field, from its plain matrix of components.
+function _gradient_part(f::Function, CS::_PointwiseSystem, op::Op) where {Op}
+    f_arr = _plain_field(f)
     return function (x₀::AbstractVector)
-        f_arr = _plain_field(f)
-        G = _grad_raw(f_arr, CS)(x₀)   # dim×dim plain matrix
-        S = (G + permutedims(G, (2, 1))) / 2
-        ℬnorm = normalized_basis(CS, x₀)
-        return Tens(S, ℬnorm, (:cont, :cont))
+        G = _grad_raw(f_arr, CS)(x₀)
+        return _frame_tens(op(G, permutedims(G, (2, 1))) / 2, normalized_basis(CS, x₀))
     end
 end
 
@@ -450,7 +475,7 @@ end
 
 # The divergence of a vector field is a number; of an order-n field, order n − 1.
 _div_tens(d::Number, CS, x₀) = d
-_div_tens(d::AbstractArray, CS, x₀) = Tens(d, normalized_basis(CS, x₀), ntuple(_ -> :cont, ndims(d)))
+_div_tens(d::AbstractArray, CS, x₀) = _frame_tens(d, normalized_basis(CS, x₀))
 
 """
     laplacian(f::Function, CS::_PointwiseSystem) -> Function
@@ -473,8 +498,7 @@ function hess(f::Function, CS::_PointwiseSystem{dim}) where {dim}
     f_arr = _plain_field(f)
     return function (x₀::AbstractVector)
         H = _grad_raw(_grad_raw(f_arr, CS), CS)(x₀)
-        ℬnorm = normalized_basis(CS, x₀)
-        return Tens(H, ℬnorm, (:cont, :cont))
+        return _frame_tens(H, normalized_basis(CS, x₀))
     end
 end
 
@@ -485,7 +509,7 @@ Return a function `x₀ -> skew part of the gradient` as an `AbstractTens{2}` in
 the normalized basis at `x₀`, for a vector field `f`: the tensor of
 infinitesimal rotation when `f` is a displacement.
 """
-skewgrad(f::Function, CS::_PointwiseSystem) = x₀ -> Tensors.skew(grad(f, CS)(x₀))
+skewgrad(f::Function, CS::_PointwiseSystem) = _gradient_part(f, CS, -)
 
 # The element type bounded, so that these are more specific than the refusal that follows.
 """
@@ -541,7 +565,7 @@ function coorsys_cartesian(::Type{PointwiseGeometry}, ::Val{dim}, ::Type{T} = Fl
     χ_func = x -> fill(one(x[1]), dim)
     R_func = x -> [i == j ? one(x[1]) : zero(x[1]) for i in 1:dim, j in 1:dim]
     Γ_func = x -> zeros(typeof(x[1]), dim, dim, dim)
-    return _pointwise_system(Val(dim), T, χ_func, R_func, Γ_func)
+    return CoordinateSystem{dim, T}(PointwiseGeometry(χ_func, R_func, Γ_func, _CanonicalFrames()))
 end
 
 """
@@ -576,7 +600,7 @@ function _pointwise_system(chart::AbstractChart{dim}, ::Type{T}) where {dim, T <
     R_func = (x::AbstractVector{<:Number}) -> Matrix(_frame(chart, x))
     Γ_func = (x::AbstractVector{<:Number}) -> begin
         χ = χ_func(x)
-        ∂χ = ForwardDiff.jacobian(χ_func, collect(x))
+        ∂χ = ForwardDiff.jacobian(χ_func, SVector{dim}(x))
         _christoffel_orthogonal(χ, ∂χ)
     end
     return _pointwise_system(Val(dim), T, χ_func, R_func, Γ_func)

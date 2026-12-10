@@ -15,7 +15,9 @@ setup, constant cost per point, and results are numbers rather than formulas.
 
 A pointwise [`CoordinateSystem`](@ref) operator takes a **field** — an ordinary Julia
 function of the coordinate vector — and returns a **function**, which is then
-called at a point:
+called at a point. The field receives the coordinates as a static vector
+(`SVector`), which it indexes as any vector, so that the derivatives and the
+type of the result are known to the compiler:
 
 ```@example csn
 using TensND

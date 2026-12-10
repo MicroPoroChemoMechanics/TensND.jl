@@ -183,6 +183,11 @@ struct TensCanonical{order, dim, T, A <: AbstractArray} <: AbstractTens{order, d
         TensCanonical(_Stored(), tensor_or_array(data), T, Val(order))
     TensCanonical(::_Stored, data::A, ::Type{T}, ::Val{order}) where {T, order, A <: AbstractArray} =
         new{order, _dim_of(data), T, A}(data)
+    # The dimension given by a type, for components already stored (by
+    # `_static_tensor`) at that dimension: the type of the tensor is inferred
+    # even when the array, of order 3 for instance, does not carry it.
+    TensCanonical(data::A, ::Val{dim}) where {dim, T, order, A <: AbstractArray{T, order}} =
+        new{order, dim, T, A}(data)
 end
 
 struct TensOrthogonal{order, dim, T, A <: AbstractArray, B <: OrthogonalBasis} <: AbstractTens{order, dim, T}
@@ -380,6 +385,8 @@ tensor_or_array(tab::AbstractArray) = tab
 # array at run time and leaves every caller with an uninferred result.
 @inline _static_tensor(a, ::Val{dim}, ::Val{order}) where {dim, order} =
     order in (2, 4) && dim in (2, 3) ? _to_tensor(a, Val(dim), Val(order)) : tensor_or_array(a)
+# A vector: a `Vec` up to dimension 3, a plain array beyond, as `tensor_or_array`.
+@inline _static_tensor(a::AbstractVector, ::Val{dim}, ::Val{1}) where {dim} = _vector_storage(i -> a[i], Val(dim), eltype(a))
 @inline _static_tensor(t::AbstractTens{order, dim}) where {order, dim} =
     _static_tensor(components(t), Val(dim), Val(order))
 

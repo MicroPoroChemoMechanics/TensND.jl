@@ -11,21 +11,33 @@
   to rounding; code that relied on the type of `normalized_basis(CS, x)` for
   such a system must accept a `Basis`. The predefined pointwise systems and the
   pointwise `Submanifold` keep their `RotatedBasis` and their results.
-- `OM_func` receives the coordinates as a static vector (`SVector`) rather than
-  a `Vector`: a function that indexes them or computes with them is
-  unaffected, one that requires a `Vector` must accept any `AbstractVector`.
+- The pointwise operators (`grad`, `divergence`, `laplacian`, `hess`,
+  `symgrad`, `skewgrad`, `curl`, `∂`), and `OM_func` for a system or a
+  pointwise `Submanifold` built from its position vector, receive the
+  coordinates as a static vector (`SVector`) rather than a `Vector`: a field
+  that indexes its argument or computes with it is unaffected, one that
+  requires a `Vector` must accept any `AbstractVector`.
+- The normalized basis of a predefined orthogonal pointwise system is a
+  `RotatedBasis` at every point, including the points where it is the
+  identity, where it was a `CanonicalBasis`; the Cartesian pointwise system
+  keeps its `CanonicalBasis`. The values are unchanged.
 - `PointwiseGeometry` has a fourth type parameter, which says whether the unit
   vectors are orthogonal; the three-argument constructor still builds an
   orthogonal geometry.
 
 ### Performance
 
+- The pointwise operators are inferred: the point enters ForwardDiff as a
+  static vector, so that the chunk is the number of coordinates, and every
+  result is built at the dimension and order its type carries. Against 0.22.1,
+  on the predefined systems, the pointwise submanifold and a system built from
+  its position vector, `laplacian` takes 73 % to 83 % less time, `divergence`
+  64 % to 82 %, `hess` 65 %, `grad` 34 % to 64 % and a derivative of the
+  Laplacian with respect to the point 78 %; `curl` and `normalized_basis` are
+  unchanged on the predefined systems.
 - A system built from its position vector evaluates the Jacobian of `OM_func`
   once per point and reads the Lamé coefficients, the metric and the volume
-  factor from it; the point enters ForwardDiff as a static vector, so that the
-  chunk is the dimension and the geometry is inferred. On spherical coordinates
-  written this way, `grad`, `laplacian` and `curl` take 43 % to 73 % less time
-  than in 0.22.1. The predefined systems are unchanged.
+  factor from it: its `curl` takes 72 % less time.
 
 ### Fixed
 
