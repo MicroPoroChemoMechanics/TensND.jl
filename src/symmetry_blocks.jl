@@ -188,7 +188,7 @@ The orthonormal basis, as columns, in which the matrix of a member of the class
 and frame of `A` is block diagonal: Kelvin-Mandel vectors (``6\\times6`` in
 space, ``3\\times3`` in the plane) at order 4, vectors (``3\\times3``,
 ``2\\times2``) at order 2. Each block of
-[`symmetry_blocks`](@ref) sits on the diagonal of ``Q^{\\mathsf T}MQ`` at the
+[`symmetry_blocks`](@ref) sits on the diagonal of ``Q^{\\!T}MQ`` at the
 positions [`symmetry_layout`](@ref) lists, once per copy.
 
 | class | columns (in the material frame) |
@@ -214,7 +214,7 @@ symmetry_basis(A::TensOrtho{2}) = _frame_matrix(A.frame)
     symmetry_layout(A) -> Tuple
 
 For each block of [`symmetry_blocks`](@ref)`(A)`, the index sets of its copies on
-the diagonal of ``Q^{\\mathsf T}MQ``, ``Q`` = [`symmetry_basis`](@ref)`(A)`: the
+the diagonal of ``Q^{\\!T}MQ``, ``Q`` = [`symmetry_basis`](@ref)`(A)`: the
 isotropic shear modulus ``\\beta`` sits on five in space, on two in the
 plane and on ``d(d+1)/2 - 1`` in dimension ``d``, the transverse shear
 ``\\ell_5`` on two, and so on.
@@ -245,7 +245,7 @@ _matrix_size(::AbstractTens{2, dim}) where {dim} = dim
 The blocks, in the class and frame of `A`, of the matrix `M`: a Kelvin-Mandel
 matrix at order 4 (``6\\times6`` in space, ``3\\times3`` in the plane), a matrix
 of components at order 2, in the canonical basis. Each block is read on its first copy in
-``Q^{\\mathsf T}MQ``; when `M` belongs to the class,
+``Q^{\\!T}MQ``; when `M` belongs to the class,
 `symmetry_matrix(A, symmetry_blocks(A, M)) ≈ M`, and the blocks are those of the
 tensor `M` stands for.
 """

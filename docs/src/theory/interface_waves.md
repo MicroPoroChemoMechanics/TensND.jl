@@ -51,7 +51,7 @@ with ``\underline{s} = \underline{s}_t + \xi\,\underline{\nu}`` is quadratic in
 ``\xi``:
 
 ```math
-\bigl[\boldsymbol{Q} + \xi\,(\boldsymbol{R} + \boldsymbol{R}^{\mathsf T}) + \xi^2\,\boldsymbol{T} - \rho\,\boldsymbol{1}\bigr]\cdot\underline{U} = \underline{0},
+\bigl[\boldsymbol{Q} + \xi\,(\boldsymbol{R} + \boldsymbol{R}^{\!T}) + \xi^2\,\boldsymbol{T} - \rho\,\boldsymbol{1}\bigr]\cdot\underline{U} = \underline{0},
 ```
 
 ```math
@@ -90,7 +90,7 @@ The roots are computed as the eigenvalues of a real ``6\times6`` matrix. The
 
 ```math
 \underline{\tau} = (\underline{\nu}\cdot\mathbb{C}\cdot\underline{s})\cdot\underline{U}
-= (\boldsymbol{R}^{\mathsf T} + \xi\,\boldsymbol{T})\cdot\underline{U} ,
+= (\boldsymbol{R}^{\!T} + \xi\,\boldsymbol{T})\cdot\underline{U} ,
 ```
 
 since ``\boldsymbol{\sigma}\cdot\underline{\nu} = \mathbb{C}:\operatorname{grad}\underline{u}\cdot\underline{\nu}``
@@ -98,7 +98,7 @@ and ``\operatorname{grad}\underline{u} = \mathrm{i}\omega\,\underline{u}\otimes\
 Writing ``\tilde{\boldsymbol{Q}} = \boldsymbol{Q} - \rho\,\boldsymbol{1}``, the
 quadratic problem is
 ``\tilde{\boldsymbol{Q}}\cdot\underline{U} + \xi\,\boldsymbol{R}\cdot\underline{U} + \xi\,\underline{\tau} = \underline{0}``,
-and with ``\xi\,\underline{U} = \boldsymbol{T}^{-1}\cdot(\underline{\tau} - \boldsymbol{R}^{\mathsf T}\cdot\underline{U})``
+and with ``\xi\,\underline{U} = \boldsymbol{T}^{-1}\cdot(\underline{\tau} - \boldsymbol{R}^{\!T}\cdot\underline{U})``
 from the definition of the traction, the pair
 ``\underline{\eta} = (\underline{U}, \underline{\tau})`` solves a linear
 eigenvalue problem,
@@ -108,8 +108,8 @@ eigenvalue problem,
 \qquad
 \boldsymbol{N} =
 \begin{pmatrix}
--\boldsymbol{T}^{-1}\boldsymbol{R}^{\mathsf T} & \boldsymbol{T}^{-1}\\
-\boldsymbol{R}\,\boldsymbol{T}^{-1}\boldsymbol{R}^{\mathsf T} - \tilde{\boldsymbol{Q}} & -\boldsymbol{R}\,\boldsymbol{T}^{-1}
+-\boldsymbol{T}^{-1}\boldsymbol{R}^{\!T} & \boldsymbol{T}^{-1}\\
+\boldsymbol{R}\,\boldsymbol{T}^{-1}\boldsymbol{R}^{\!T} - \tilde{\boldsymbol{Q}} & -\boldsymbol{R}\,\boldsymbol{T}^{-1}
 \end{pmatrix} .
 ```
 
@@ -194,8 +194,8 @@ exchange of the two blocks,
 ```math
 \boldsymbol{J}\boldsymbol{N} =
 \begin{pmatrix}
-\boldsymbol{R}\,\boldsymbol{T}^{-1}\boldsymbol{R}^{\mathsf T} - \tilde{\boldsymbol{Q}} & -\boldsymbol{R}\,\boldsymbol{T}^{-1}\\
--\boldsymbol{T}^{-1}\boldsymbol{R}^{\mathsf T} & \boldsymbol{T}^{-1}
+\boldsymbol{R}\,\boldsymbol{T}^{-1}\boldsymbol{R}^{\!T} - \tilde{\boldsymbol{Q}} & -\boldsymbol{R}\,\boldsymbol{T}^{-1}\\
+-\boldsymbol{T}^{-1}\boldsymbol{R}^{\!T} & \boldsymbol{T}^{-1}
 \end{pmatrix},
 \qquad
 \boldsymbol{J} = \begin{pmatrix}\boldsymbol{0} & \boldsymbol{1}\\ \boldsymbol{1} & \boldsymbol{0}\end{pmatrix} .
@@ -253,17 +253,17 @@ wave and against every other reflected wave, which leaves
 ```math
 R_n = \frac{\langle\underline{\eta}_n, \delta\underline{\eta}_i\rangle}{\langle\underline{\eta}_n, \underline{\eta}_n\rangle},
 \qquad \langle\underline{\eta}_n, \underline{\eta}_n\rangle = \underline{U}_n\cdot\boldsymbol{P}'(\xi_n)\cdot\underline{U}_n ,
-\qquad \boldsymbol{P}'(\xi) = \boldsymbol{R} + \boldsymbol{R}^{\mathsf T} + 2\xi\,\boldsymbol{T} .
+\qquad \boldsymbol{P}'(\xi) = \boldsymbol{R} + \boldsymbol{R}^{\!T} + 2\xi\,\boldsymbol{T} .
 ```
 
 A change of normalization of ``\underline{U}_i`` adds a multiple of
 ``\underline{\eta}_i`` to ``\delta\underline{\eta}_i``, on which ``\underline{\eta}_n``
 vanishes: the result does not depend on it. The change of polarization can be
-eliminated too. With ``\boldsymbol{P}(\xi) = \tilde{\boldsymbol{Q}} + \xi(\boldsymbol{R} + \boldsymbol{R}^{\mathsf T}) + \xi^2\boldsymbol{T}``,
-``\delta\underline{\tau}_i = (\delta\boldsymbol{R}^{\mathsf T} + \delta\xi\,\boldsymbol{T} + \xi_i\,\delta\boldsymbol{T})\cdot\underline{U}_i + (\boldsymbol{R}^{\mathsf T} + \xi_i\boldsymbol{T})\cdot\delta\underline{U}_i``
-and ``\underline{\tau}_n = (\boldsymbol{R}^{\mathsf T} + \xi_n\boldsymbol{T})\cdot\underline{U}_n``,
+eliminated too. With ``\boldsymbol{P}(\xi) = \tilde{\boldsymbol{Q}} + \xi(\boldsymbol{R} + \boldsymbol{R}^{\!T}) + \xi^2\boldsymbol{T}``,
+``\delta\underline{\tau}_i = (\delta\boldsymbol{R}^{\!T} + \delta\xi\,\boldsymbol{T} + \xi_i\,\delta\boldsymbol{T})\cdot\underline{U}_i + (\boldsymbol{R}^{\!T} + \xi_i\boldsymbol{T})\cdot\delta\underline{U}_i``
+and ``\underline{\tau}_n = (\boldsymbol{R}^{\!T} + \xi_n\boldsymbol{T})\cdot\underline{U}_n``,
 the terms in ``\delta\underline{U}_i`` add up to
-``\underline{U}_n\cdot[\boldsymbol{R} + \boldsymbol{R}^{\mathsf T} + (\xi_i + \xi_n)\boldsymbol{T}]\cdot\delta\underline{U}_i``.
+``\underline{U}_n\cdot[\boldsymbol{R} + \boldsymbol{R}^{\!T} + (\xi_i + \xi_n)\boldsymbol{T}]\cdot\delta\underline{U}_i``.
 Since ``\boldsymbol{P}`` is symmetric and ``\boldsymbol{P}(\xi_n)\cdot\underline{U}_n = \underline{0}``,
 this is ``\underline{U}_n\cdot[\boldsymbol{P}(\xi_i) - \boldsymbol{P}(\xi_n)]\cdot\delta\underline{U}_i/(\xi_i - \xi_n) = \underline{U}_n\cdot\boldsymbol{P}(\xi_i)\cdot\delta\underline{U}_i/(\xi_i - \xi_n)``,
 and the perturbed problem gives
@@ -271,12 +271,12 @@ and the perturbed problem gives
 
 ```math
 \langle\underline{\eta}_n, \delta\underline{\eta}_i\rangle
-= \underline{U}_n\cdot(\delta\boldsymbol{R}^{\mathsf T} + \xi_i\,\delta\boldsymbol{T} + \delta\xi\,\boldsymbol{T})\cdot\underline{U}_i
+= \underline{U}_n\cdot(\delta\boldsymbol{R}^{\!T} + \xi_i\,\delta\boldsymbol{T} + \delta\xi\,\boldsymbol{T})\cdot\underline{U}_i
 - \frac{\underline{U}_n\cdot[\delta\xi\,\boldsymbol{P}'(\xi_i) + \delta\boldsymbol{P}(\xi_i)]\cdot\underline{U}_i}{\xi_i - \xi_n} ,
 ```
 
 ```math
-\delta\boldsymbol{P}(\xi) = \delta\boldsymbol{Q} - \delta\rho\,\boldsymbol{1} + \xi\,(\delta\boldsymbol{R} + \delta\boldsymbol{R}^{\mathsf T}) + \xi^2\,\delta\boldsymbol{T},
+\delta\boldsymbol{P}(\xi) = \delta\boldsymbol{Q} - \delta\rho\,\boldsymbol{1} + \xi\,(\delta\boldsymbol{R} + \delta\boldsymbol{R}^{\!T}) + \xi^2\,\delta\boldsymbol{T},
 \qquad
 \delta\xi = -\frac{\underline{U}_i\cdot\delta\boldsymbol{P}(\xi_i)\cdot\underline{U}_i}{\underline{U}_i\cdot\boldsymbol{P}'(\xi_i)\cdot\underline{U}_i} ,
 ```
@@ -311,7 +311,7 @@ medium of stiffness ``\mathbb{C}`` when
 
 ```math
 \begin{gathered}
-\bigl[\boldsymbol{Q} + \mu\,(\boldsymbol{R} + \boldsymbol{R}^{\mathsf T}) + \mu^2\,\boldsymbol{T}\bigr]\cdot\underline{U} = \underline{0},
+\bigl[\boldsymbol{Q} + \mu\,(\boldsymbol{R} + \boldsymbol{R}^{\!T}) + \mu^2\,\boldsymbol{T}\bigr]\cdot\underline{U} = \underline{0},
  \\
 \boldsymbol{Q} = \underline{e}_1\cdot\mathbb{C}\cdot\underline{e}_1, \\
 \boldsymbol{R} = \underline{e}_1\cdot\mathbb{C}\cdot\underline{e}_2, \\

@@ -18,6 +18,7 @@ basis
 variance
 coefficients
 sqnorm
+inner
 TensND.LinearAlgebra.norm(::TensND.AbstractTens)
 invariants
 order
@@ -107,6 +108,16 @@ TensND.Tensors.skew(::TensND.AbstractTens{2})
 majorskew
 minorskew
 TensND.Tensors.minorsymmetric(::TensND.AbstractTens{4}, ::Union{Val{1}, Val{2}})
+```
+
+## Hermitian parts
+
+The Hermitian and skew-Hermitian parts of complex tensors; theory:
+[Complex scalars](@ref th-complex-scalars).
+
+```@docs
+TensND.LinearAlgebra.hermitianpart(::TensND.AbstractTens{2})
+skewhermitianpart
 ```
 
 ## [Cross product, mixed product, Gram determinant](@id api-cross)

@@ -305,7 +305,7 @@ laplacian(G, Ep)(ξ₀), 2x[2] + 12x[3]^2
 
 # The inverse map is differentiated by `ForwardDiff` too. The rows of its
 # Jacobian are the gradients of the coordinates, ``\underline{e}^i/\chi_i``,
-# that is ``\mathrm{diag}(1/\chi)\,R^{\mathsf T}`` with ``R`` the matrix of the
+# that is ``\mathrm{diag}(1/\chi)\,R^{\!T}`` with ``R`` the matrix of the
 # unit vectors:
 
 J = ForwardDiff.jacobian(y -> collect(cartesian_to_coords(chart, y)), x)

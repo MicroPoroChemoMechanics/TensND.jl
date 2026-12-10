@@ -3,7 +3,9 @@
 #  `Tensors.symmetric` and `Tensors.skew` at order 2, the major parts
 #  (`majorsymmetric`, `majorskew`) and the minor parts of each pair of indices
 #  or of both (`minorsymmetric`, `minorskew`) at order 4, the symmetry class
-#  kept where the class allows it. A general tensor stays in its basis, the
+#  kept where the class allows it; the Hermitian and skew-Hermitian parts
+#  (`hermitianpart`, `skewhermitianpart`) of complex tensors of order 2 and 4,
+#  which reduce to the symmetric and skew parts on real components. A general tensor stays in its basis, the
 #  exchanged indices written first with the same variance, since a transpose
 #  pairs components of the same variance only.
 # =============================================================================
@@ -224,3 +226,52 @@ Tensors.minorsymmetric(t::AbstractTens{4}, p::_Pair) = _pair_part(t, p, 1)
 # The parts that are methods of Tensors.jl's functions are exported with the
 # others, so that `using TensND` alone reaches all of them.
 export symmetric, skew, majorsymmetric, majorskew, minorsymmetric, minorskew
+
+# ── Hermitian parts ───────────────────────────────────────────────────────────
+
+# The adjoint of a tensor of order 2 or 4: the conjugate of its transpose, major
+# at order 4, in the class of the tensor.
+_hermitian_adjoint(t::AbstractTens) = conj(transpose(t))
+
+"""
+    hermitianpart(t::AbstractTens{2})
+    hermitianpart(t::AbstractTens{4})
+
+The Hermitian part ``\\tfrac12(t + \\bar t^{\\!T})`` of a tensor of order 2,
+or ``\\tfrac12(t_{ijkl} + \\bar t_{klij})`` of a tensor of order 4 (the adjoint of
+the linear map ``\\boldsymbol{\\varepsilon} \\mapsto t:\\boldsymbol{\\varepsilon}`` for the Hermitian form
+[`inner`](@ref)), a method of the `LinearAlgebra` function. The symmetry class is
+kept. On real components it is `symmetric(t)` or `majorsymmetric(t)`.
+
+A complex modulus ``C = C' + \\mathrm i\\,C''`` with ``C'`` and ``C''`` real and
+major-symmetric has the Hermitian part ``C'`` and the skew-Hermitian part
+``\\mathrm i\\,C''`` ([`skewhermitianpart`](@ref)).
+
+# Examples
+```jldoctest
+julia> C = TensISO{3}(3.0 + 0.2im, 2.0 + 0.1im);
+
+julia> hermitianpart(C) == TensISO{3}(3.0 + 0.0im, 2.0 + 0.0im)
+true
+```
+"""
+LinearAlgebra.hermitianpart(t::AbstractTens{2}) = (t + _hermitian_adjoint(t)) / 2
+LinearAlgebra.hermitianpart(t::AbstractTens{4}) = (t + _hermitian_adjoint(t)) / 2
+LinearAlgebra.hermitianpart(t::AbstractTens{2, <:Any, <:Real}) = Tensors.symmetric(t)
+LinearAlgebra.hermitianpart(t::AbstractTens{4, <:Any, <:Real}) = Tensors.majorsymmetric(t)
+
+"""
+    skewhermitianpart(t::AbstractTens{2})
+    skewhermitianpart(t::AbstractTens{4})
+
+The skew-Hermitian part ``\\tfrac12(t - \\bar t^{\\!T})`` of a tensor of
+order 2, or ``\\tfrac12(t_{ijkl} - \\bar t_{klij})`` of order 4, so that
+`t == hermitianpart(t) + skewhermitianpart(t)`. The symmetry class is kept. On real
+components it is `skew(t)` or `majorskew(t)`.
+"""
+skewhermitianpart(t::AbstractTens{2}) = (t - _hermitian_adjoint(t)) / 2
+skewhermitianpart(t::AbstractTens{4}) = (t - _hermitian_adjoint(t)) / 2
+skewhermitianpart(t::AbstractTens{2, <:Any, <:Real}) = Tensors.skew(t)
+skewhermitianpart(t::AbstractTens{4, <:Any, <:Real}) = majorskew(t)
+
+export hermitianpart, skewhermitianpart

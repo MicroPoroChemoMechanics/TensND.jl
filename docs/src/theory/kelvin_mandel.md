@@ -47,8 +47,8 @@ an identity, verified in `test/`:
 
 | Tensor statement | Matrix statement |
 | :--------------- | :--------------- |
-| ``\|\boldsymbol{a}\|^2=a_{ij}a_{ij}`` | ``{}^{t}\mathrm{Mat}(\boldsymbol{a})\,\mathrm{Mat}(\boldsymbol{a})`` |
-| ``\mathbb{A}::\mathbb{B}`` | ``\mathrm{tr}\bigl({}^{t}\mathrm{Mat}(\mathbb{A})\,\mathrm{Mat}(\mathbb{B})\bigr)`` |
+| ``\|\boldsymbol{a}\|^2=a_{ij}a_{ij}`` | ``\mathrm{Mat}(\boldsymbol{a})^{\!T}\,\mathrm{Mat}(\boldsymbol{a})`` |
+| ``\mathbb{A}::\mathbb{B}`` | ``\mathrm{tr}\bigl(\mathrm{Mat}(\mathbb{A})^{\!T}\,\mathrm{Mat}(\mathbb{B})\bigr)`` |
 | ``\mathbb{A}:\mathbb{B}`` | ``\mathrm{Mat}(\mathbb{A})\,\mathrm{Mat}(\mathbb{B})`` |
 | ``\mathbb{A}:\boldsymbol{a}`` | ``\mathrm{Mat}(\mathbb{A})\,\mathrm{Mat}(\boldsymbol{a})`` |
 | ``\mathbb{A}^{-1}`` | ``\mathrm{Mat}(\mathbb{A})^{-1}`` |
@@ -148,13 +148,13 @@ order-4 tensor rotating minor-symmetric tensors
 ```math
 Q=\mathrm{Mat}(R\stackrel{s}{\boxtimes}R)
 \qquad\text{satisfies}\qquad
-{}^{t}Q\,Q=\boldsymbol{1}_{6\times6},
+Q^{\!T}\,Q=\boldsymbol{1}_{6\times6},
 ```
 
 so a change of frame is an **orthogonal congruence**
 
 ```math
-\mathrm{Mat}(\mathbb{A})\;\longmapsto\;{}^{t}Q\,\mathrm{Mat}(\mathbb{A})\,Q .
+\mathrm{Mat}(\mathbb{A})\;\longmapsto\;Q^{\!T}\,\mathrm{Mat}(\mathbb{A})\,Q .
 ```
 
 `TensND` builds it either from Euler angles (`mandel_rotation(θ, ϕ, ψ)`) or
@@ -162,7 +162,7 @@ directly from a frame (`_km_congruence`, in `src/tens_ortho.jl`); the latter
 is what relates the two views of an orthotropic tensor,
 
 ```math
-\mathrm{Mat}(\mathbb{C})=Q\;\mathrm{Mat}_{\text{mat}}(\mathbb{C})\;{}^{t}Q ,
+\mathrm{Mat}(\mathbb{C})=Q\;\mathrm{Mat}_{\text{mat}}(\mathbb{C})\;Q^{\!T} ,
 ```
 
 with ``\mathrm{Mat}_{\text{mat}}`` the block-diagonal matrix in the material

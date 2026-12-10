@@ -123,7 +123,7 @@ with
 ```math
 \mathbb{R}=R\stackrel{s}{\boxtimes}R ,
 \qquad
-\mathbb{A}'=\mathbb{R}:\mathbb{A}:{}^{t}\mathbb{R} ,
+\mathbb{A}'=\mathbb{R}:\mathbb{A}:\mathbb{R}^{\!T} ,
 ```
 
 the symmetrized box product being what preserves minor symmetry. In the
@@ -131,7 +131,7 @@ Kelvin–Mandel picture this order-4 object is the ``6\times6`` matrix
 
 ```math
 Q=\mathrm{Mat}(\mathbb{R})=\mathrm{Mat}\bigl(R\stackrel{s}{\boxtimes}R\bigr),
-\qquad {}^{t}Q\,Q=\boldsymbol{1},
+\qquad Q^{\!T}\,Q=\boldsymbol{1},
 ```
 
 sometimes called the Bond matrix. Its orthogonality — the property Voigt
@@ -179,7 +179,7 @@ tensor of order 2 by an orthogonal ``6\times 6`` matrix
 Kelvin–Mandel matrices invariant under all orthogonal changes of basis is
 invariant under rotations. The Gaussian orthogonal ensemble (symmetric, normal
 entries of variance ``1`` on the diagonal and ``1/2`` off it) is one; so is
-``Q\,\Lambda\,Q^{\mathsf{T}}`` with ``Q`` of Haar law on ``O(6)`` and
+``Q\,\Lambda\,Q^{\!T}`` with ``Q`` of Haar law on ``O(6)`` and
 ``\Lambda`` any law of eigenvalues, and a matrix of independent standard normal
 entries. [`rand`](@ref Base.rand(::Type{<:TensND._RandomClass})) draws generic tensors from them, and the blocks
 of the structured classes from their analogues of size 2 or 3. In Voigt

@@ -157,7 +157,7 @@ symmetric tensors of order 2 (``\\underline{v} \\cdot \\boldsymbol{t} \\cdot
 \\boldsymbol{\\varepsilon} : \\mathbb{C} : \\boldsymbol{\\varepsilon}
 = \\hat{\\varepsilon} \\cdot M\\,\\hat{\\varepsilon}
 = \\hat{\\varepsilon} \\cdot M^{s}\\,\\hat{\\varepsilon},
-\\qquad M^{s} = \\tfrac12\\left(M + M^{\\mathsf{T}}\\right),
+\\qquad M^{s} = \\tfrac12\\left(M + M^{\\!T}\\right),
 ```
 
 the matrix of the major-symmetric part of ``\\mathbb{C}`` at order 4, and its
@@ -211,7 +211,7 @@ The relative distance of the minor-symmetric part of `t` to its major-symmetric
 part, read on its matrix ``M`` ([`operator_matrix`](@ref)):
 
 ```math
-\\frac{\\lVert M - M^{\\mathsf{T}} \\rVert}{\\lVert M + M^{\\mathsf{T}} \\rVert},
+\\frac{\\lVert M - M^{\\!T} \\rVert}{\\lVert M + M^{\\!T} \\rVert},
 ```
 
 the Frobenius norm of the skew part over that of the symmetric part: zero for a

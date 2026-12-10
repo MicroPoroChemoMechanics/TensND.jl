@@ -63,7 +63,7 @@ in the canonical frame is [`mandel`](@ref), and the two are related by the ortho
 congruence of [Kelvin–Mandel representation](@ref th-kelvin-mandel),
 
 ```math
-\mathrm{Mat}(\mathbb{C})=Q\;\mathrm{Mat}_{\text{mat}}(\mathbb{C})\;{}^{t}Q ,
+\mathrm{Mat}(\mathbb{C})=Q\;\mathrm{Mat}_{\text{mat}}(\mathbb{C})\;Q^{\!T} ,
 ```
 
 with ``Q`` built from the frame vectors directly (`_km_congruence`), without
@@ -75,11 +75,11 @@ of two dense 81-component expansions.
 ## Major symmetry and storage
 
 ```math
-\mathbb{C}={}^{t}\mathbb{C}
+\mathbb{C}=\mathbb{C}^{\!T}
 \quad\Longleftrightarrow\quad
 C_{mn}=C_{nm}
 \quad\Longleftrightarrow\quad
-C={}^{t}C ,
+C=C^{\!T} ,
 ```
 
 with ``C`` the normal ``3\times3`` block, ``C_{mn}`` its entry in row ``m``
@@ -94,7 +94,7 @@ therefore needs **nine** constants, a general one **twelve**:
 
 The widening is not cosmetic: the product of two *major-symmetric*
 orthotropic tensors is generally **not** major-symmetric, because
-``C\,D\neq{}^{t}(C\,D)`` unless the two blocks commute, so
+``C\,D\neq(C\,D)^{\!T}`` unless the two blocks commute, so
 `TensOrtho{4,3,T,9} ⊡ TensOrtho{4,3,T,9}` returns an `N=12` container, as
 `TensTI{4,T,5} ⊡ TensTI{4,T,5}` returns `N=6` ([The Walpole basis](@ref th-walpole)).
 The cause is the same in both classes: the **major-symmetric tensors of a class
@@ -200,7 +200,7 @@ contraction is the normal block acting on the coefficients,
 
 the shear terms vanishing on a diagonal tensor, and the tensor product
 ``\boldsymbol{a}\otimes\boldsymbol{b}`` has the normal block
-``a\,{}^{t}b`` and no shear: twelve constants, nine for
+``a\,b^{\!T}`` and no shear: twelve constants, nine for
 ``\boldsymbol{a}\otimes\boldsymbol{a}``. Every symmetric order-2 tensor is
 orthotropic in its own eigenframe, which is why order-2 orthotropy is never an
 interesting *hypothesis*, only a useful *representation*; the projection at fixed

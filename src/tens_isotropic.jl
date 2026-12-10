@@ -286,7 +286,10 @@ end
 ) where {order, dim, T, p} = TensISO{dim}(coefficients(A) .^ (p))
 
 @inline Base.transpose(A::TensISO) = A
-@inline Base.adjoint(A::TensISO) = A
+# The coefficients of an isotropic tensor are those of its transpose: the adjoint
+# conjugates them, and a real tensor is its own adjoint.
+@inline Base.adjoint(A::TensISO) = conj(A)
+@inline Base.adjoint(A::TensISO{<:Any, <:Any, <:Real}) = A
 
 # ── Display ───────────────────────────────────────────────────────────────────
 

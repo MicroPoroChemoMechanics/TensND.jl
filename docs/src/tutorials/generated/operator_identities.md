@@ -81,7 +81,7 @@ end
 \qquad
 \nabla^{2}f=\mathrm{tr}\,\mathrm{Hess}\,f,
 \qquad
-\mathrm{Hess}\,f={}^{t}\mathrm{Hess}\,f
+\mathrm{Hess}\,f=(\mathrm{Hess}\,f)^{\!T}
 ```
 
 A generic function of the coordinates is used, so nothing can accidentally
@@ -174,7 +174,7 @@ transposes out of the way:
 \mathrm{div}(\boldsymbol{\sigma}\cdot\underline{v})
 =\mathrm{div}\,\boldsymbol{\sigma}\cdot\underline{v}
 +\boldsymbol{\sigma}:\mathrm{grad}\,\underline{v}
-\qquad(\boldsymbol{\sigma}={}^{t}\boldsymbol{\sigma})
+\qquad(\boldsymbol{\sigma}=\boldsymbol{\sigma}^{\!T})
 ```
 
 and the metric being covariantly constant, `∂𝟏 = 0` — the statement that the
@@ -264,7 +264,7 @@ and the double curl, which brings in the vector Laplacian:
 &=\underline{u}\,\mathrm{div}\,\underline{v}-\underline{v}\,\mathrm{div}\,\underline{u}
 +\mathrm{grad}\,\underline{u}\cdot\underline{v}-\mathrm{grad}\,\underline{v}\cdot\underline{u},\\
 \underline{\mathrm{grad}}(\underline{u}\cdot\underline{v})
-&={}^{t}\mathrm{grad}\,\underline{u}\cdot\underline{v}+{}^{t}\mathrm{grad}\,\underline{v}\cdot\underline{u},\\
+&=(\mathrm{grad}\,\underline{u})^{\!T}\cdot\underline{v}+(\mathrm{grad}\,\underline{v})^{\!T}\cdot\underline{u},\\
 \underline{\mathrm{curl}}\,\underline{\mathrm{curl}}\,\underline{v}
 &=\underline{\mathrm{grad}}\,\mathrm{div}\,\underline{v}-\nabla^{2}\underline{v} .
 \end{aligned}

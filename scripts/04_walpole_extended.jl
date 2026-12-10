@@ -51,7 +51,7 @@ show_KM("𝕎7 =", W7)
 show_KM("𝕎8 =", W8)
 
 # Antisymmetric in Kelvin–Mandel means **major-antisymmetric** as tensors,
-# ``{}^{t}\mathbb{W}_7=-\mathbb{W}_7``:
+# ``\mathbb{W}_7^{\!T}=-\mathbb{W}_7``:
 
 (
     norm(arr(W7) + permutedims(arr(W7), (3, 4, 1, 2))),

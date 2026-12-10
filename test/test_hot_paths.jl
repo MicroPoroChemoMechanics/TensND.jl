@@ -112,4 +112,23 @@
     for (f, args) in ((+, (ISO, GR)), (-, (GR, ISO)), (⊡, (ISO, GR)), (⊡, (GR, ISO)))
         @inferred GRs f(args...)
     end
+    # A tensor rebuilt from an array of components (a conjugate, a transpose, a
+    # sum, a quotient, a symmetric part) is stored at the dimension of its basis:
+    # its type is inferred up to the storage, symmetric or full, which depends on
+    # the values; beyond Tensors.jl (order 3, dimension 5) it is inferred exactly.
+    m2, m4 = Tens(randn(ComplexF64, 3, 3)), Tens(randn(3, 3, 3, 3))
+    rB = Tens(randn(3, 3), Basis(randn(3, 3) + 3I), (:cont, :cov))
+    for (f, args) in ((conj, (m2,)), (transpose, (m2,)), (+, (m2, m2)), (/, (m2, 2)), (symmetric, (m2,)))
+        @inferred AbstractTens{2, 3, ComplexF64} f(args...)
+    end
+    for (f, args) in ((transpose, (m4,)), (majorsymmetric, (m4,)), (majorskew, (m4,)), (conj, (m4,)))
+        @inferred AbstractTens{4, 3, Float64} f(args...)
+    end
+    for (f, args) in ((+, (rB, rB)), (transpose, (rB,)))
+        @inferred Tens{2, 3, Float64} f(args...)
+    end
+    t3, t5 = Tens(randn(3, 3, 3)), Tens(randn(5, 5))
+    for (f, args) in ((conj, (t3,)), (/, (t3, 2)), (+, (t5, t5)), (conj, (Tens(randn(ComplexF64, 3)),)))
+        @inferred f(args...)
+    end
 end

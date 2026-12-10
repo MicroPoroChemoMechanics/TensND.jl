@@ -99,7 +99,7 @@ chart directions:
 | :------- | :--------- | :---- |
 | [`grad`](@ref) | ``\displaystyle\sum_i\partial_i t\otimes\underline{a}^i`` | ``+1`` |
 | [`symgrad`](@ref) | ``\displaystyle\sum_i\partial_i t\stackrel{s}{\otimes}\underline{a}^i`` | ``+1`` |
-| [`skewgrad`](@ref) | ``\tfrac12\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr)`` | ``+1`` |
+| [`skewgrad`](@ref) | ``\tfrac12\bigl(\mathrm{grad}\,\underline{v}-(\mathrm{grad}\,\underline{v})^{\!T}\bigr)`` | ``+1`` |
 | [`divergence`](@ref) | ``\displaystyle\sum_i\partial_i t\cdot\underline{a}^i`` | ``-1`` |
 | [`curl`](@ref) | ``-\boldsymbol{\varepsilon}:\mathrm{grad}\,\underline{v}`` | ``0`` (``-1`` in the plane) |
 | [`laplacian`](@ref) | ``\mathrm{div}\circ\mathrm{grad}`` | ``0`` |
@@ -139,7 +139,7 @@ The curl is defined from the skew part of the gradient of a vector field
 ``\underline{v}``,
 
 ```math
-\boldsymbol{w}=\tfrac12\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr) .
+\boldsymbol{w}=\tfrac12\bigl(\mathrm{grad}\,\underline{v}-(\mathrm{grad}\,\underline{v})^{\!T}\bigr) .
 ```
 
 ```@raw html
@@ -172,7 +172,7 @@ may be kept:
 =2\,\underline{\omega}
 =-\boldsymbol{\varepsilon}:\mathrm{grad}\,\underline{v},
 \qquad
-\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr)\cdot\underline{a}
+\bigl(\mathrm{grad}\,\underline{v}-(\mathrm{grad}\,\underline{v})^{\!T}\bigr)\cdot\underline{a}
 =\underline{\mathrm{curl}}\,\underline{v}\times\underline{a} .
 ```
 
@@ -209,7 +209,7 @@ For scalar fields ``\varphi``, ``\psi`` and vector fields ``\underline{u}``,
 &\qquad+\mathrm{grad}\,\underline{u}\cdot\underline{v}-\mathrm{grad}\,\underline{v}\cdot\underline{u},
 &&\\[2pt]
 &\underline{\mathrm{grad}}(\underline{u}\cdot\underline{v})
-={}^{t}\mathrm{grad}\,\underline{u}\cdot\underline{v}+{}^{t}\mathrm{grad}\,\underline{v}\cdot\underline{u}
+=(\mathrm{grad}\,\underline{u})^{\!T}\cdot\underline{v}+(\mathrm{grad}\,\underline{v})^{\!T}\cdot\underline{u}
 &&\text{(c6)}\\
 &\qquad=\underline{u}\times\underline{\mathrm{curl}}\,\underline{v}+\underline{v}\times\underline{\mathrm{curl}}\,\underline{u}
 +\mathrm{grad}\,\underline{u}\cdot\underline{v}+\mathrm{grad}\,\underline{v}\cdot\underline{u},
@@ -280,7 +280,7 @@ form. For the second,
 \end{aligned}
 ```
 
-that is ``{}^{t}\mathrm{grad}\,\underline{u}\cdot\underline{v}=\underline{v}\times\underline{\mathrm{curl}}\,\underline{u}+\mathrm{grad}\,\underline{u}\cdot\underline{v}``,
+that is ``(\mathrm{grad}\,\underline{u})^{\!T}\cdot\underline{v}=\underline{v}\times\underline{\mathrm{curl}}\,\underline{u}+\mathrm{grad}\,\underline{u}\cdot\underline{v}``,
 and likewise with ``\underline{u}`` and ``\underline{v}`` exchanged.
 
 ```@raw html

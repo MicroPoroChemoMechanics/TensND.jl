@@ -41,13 +41,13 @@ constants, no more and no fewer:
 ```
 
 In Kelvin–Mandel form and in the cube frame, with
-``\underline v = (1,1,1,0,0,0)^{\mathsf T}``,
+``\underline v = (1,1,1,0,0,0)^{\!T}``,
 
 ```math
-\mathbb{J} = \tfrac13\,\underline v\,\underline v^{\mathsf T},
+\mathbb{J} = \tfrac13\,\underline v\,\underline v^{\!T},
 \qquad
 \mathbb{E} = \begin{pmatrix}
-\boldsymbol{1}_3 - \tfrac13\underline 1\,\underline 1^{\mathsf T} & 0\\ 0 & 0
+\boldsymbol{1}_3 - \tfrac13\underline 1\,\underline 1^{\!T} & 0\\ 0 & 0
 \end{pmatrix},
 \qquad
 \mathbb{T} = \begin{pmatrix} 0 & 0\\ 0 & \boldsymbol{1}_3\end{pmatrix},
@@ -134,7 +134,7 @@ two frames related by a signed permutation of the axes describe the same tensor
 with the *same* coefficients. Permuting the axes of an orthotropic tensor
 permutes ``C_{11},C_{22},C_{33}``; permuting those of a cubic one changes
 nothing. Binary operations therefore accept any two frames describing the same
-cube, tested as "``{}^{t}F_A F_B`` is a signed permutation matrix" — nine
+cube, tested as "``F_A^{\!T} F_B`` is a signed permutation matrix" — nine
 comparisons, rather than enumerating 24 rotations.
 
 ## At order two, cubic *is* isotropic

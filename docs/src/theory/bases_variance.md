@@ -20,7 +20,8 @@ space itself, then tensors and their components. Everything below matches
 
 ## Linear forms and the dual space
 
-Let ``E`` be a vector space of dimension ``d`` (``\mathbb{R}^d`` in `TensND`)
+Let ``E`` be a vector space of dimension ``d`` (``\mathbb{R}^d`` in `TensND`,
+complexified as in the last section when the components are complex)
 and ``(\underline{e}_i)_{i=1..d}`` a basis of it, not necessarily orthogonal or
 normalized. A **linear form** on ``E`` is a linear map from ``E`` to the
 scalars. The linear forms make up a vector space of dimension ``d``, the
@@ -220,7 +221,7 @@ a'^{i}{}_{j}=(P^{-1})^i{}_k\,P^l{}_j\;a^{k}{}_{l} .
 ```
 
 The distinction vanishes for an orthonormal basis, where
-``P^{-1}={}^{t}P`` and ``g_{ij}=g^{ij}=\delta_{ij}``.
+``P^{-1}=P^{\!T}`` and ``g_{ij}=g^{ij}=\delta_{ij}``.
 
 ## The four matrices of a `Basis`
 
@@ -283,6 +284,75 @@ the source of every Lamé coefficient in
 For a general (non-orthogonal) basis, normalizing removes the scaling but not
 the obliquity: the metric becomes a correlation matrix with unit diagonal, and
 variance still matters.
+
+## [Complex scalars](@id th-complex-scalars)
+
+The construction above uses the real numbers in one place only: the positivity
+of the scalar product, which makes ``\gamma`` one-to-one. Components and basis
+vectors may be complex. `TensND` then works in the complexified space
+``E_{\mathbb{C}}=\mathbb{C}\otimes E``, whose vectors are
+``\underline{u}=\underline{a}+\mathrm{i}\,\underline{b}`` with
+``\underline{a},\underline{b}\in E``, and extends the scalar product
+**bilinearly**:
+
+```math
+\underline{u}\cdot\underline{v}=u^i\,g_{ij}\,v^j,
+\qquad
+(\lambda\underline{u})\cdot\underline{v}=\underline{u}\cdot(\lambda\underline{v})
+=\lambda\,(\underline{u}\cdot\underline{v}),
+\quad\lambda\in\mathbb{C}.
+```
+
+This form is symmetric and nondegenerate: ``[g_{ij}]`` is invertible, so
+``\gamma`` is still an isomorphism from ``E_{\mathbb{C}}`` onto its dual, and
+the dual basis, the variance and every formula of this page hold as written.
+For a basis of complex vectors with components ``\mathsf{V}`` (one vector per
+column), ``g_{ij}=\underline{e}_i\cdot\underline{e}_j`` is computed without
+conjugation, ``[g_{ij}]=\mathsf{V}^{\!T}\mathsf{V}``. What is lost is
+positivity. There are nonzero **isotropic** vectors,
+
+```math
+\underline{w}=\underline{e}_1+\mathrm{i}\,\underline{e}_2,
+\qquad
+\underline{w}\cdot\underline{w}=1-1=0,
+```
+
+the form defines no length, and a basis of complex vectors cannot always be
+normalized, since ``\underline{e}_i\cdot\underline{e}_i`` may vanish.
+
+The bilinear extension is the one that mechanics with complex scalars needs. A
+complex modulus, from a Laplace–Carson transform or in the harmonic regime,
+keeps the major symmetry ``C_{ijkl}=C_{klij}``, a symmetry of the bilinear form
+``\boldsymbol{\varepsilon}:\mathbb{C}:\boldsymbol{\varepsilon}'``, not of a
+Hermitian one; the complex wave vectors and polarizations of evanescent or
+damped waves enter the propagation condition bilinearly. Accordingly,
+`transpose` does not conjugate, and `adjoint` is the conjugate of the transpose.
+
+The Hermitian form is available beside it. On two tensors of the same order it
+is the full contraction of the conjugate of the first with the second,
+
+```math
+\langle\underline{u},\underline{v}\rangle=\overline{u^i}\,h_{ij}\,v^j,
+\qquad
+h_{ij}=\overline{\underline{e}_i}\cdot\underline{e}_j,
+```
+
+with ``h_{ij}=g_{ij}`` in a real basis; the norm is
+``\lVert\boldsymbol{t}\rVert=\sqrt{\langle\boldsymbol{t},\boldsymbol{t}\rangle}``,
+and the Hermitian and skew-Hermitian parts of a tensor of order 2 are
+``\tfrac12(\boldsymbol{t}\pm\bar{\boldsymbol{t}}^{\!T})`` (the major
+transpose at order 4). A complex modulus ``\mathbb{C}'+\mathrm{i}\,\mathbb{C}''``
+with ``\mathbb{C}'`` and ``\mathbb{C}''`` real and major-symmetric has the
+Hermitian part ``\mathbb{C}'`` and the skew-Hermitian part
+``\mathrm{i}\,\mathbb{C}''``.
+
+Taking the Hermitian form as *the* scalar product of the space would change the
+second section: ``\gamma`` would become antilinear,
+``\gamma(\lambda\underline{a})=\bar\lambda\,\gamma(\underline{a})``, raising or
+lowering an index would conjugate, and a consistent bookkeeping would need four
+kinds of indices (those of ``E``, of ``E^*`` and of their complex conjugates)
+instead of two. `TensND` keeps the bilinear structure; the syntax is in
+[Tensors](@ref man-tensors).
 
 The tensor product of tensors of any order, the contraction and the products
 built from them follow on [Tensor algebra](@ref th-tensor-algebra).

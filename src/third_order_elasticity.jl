@@ -178,12 +178,12 @@ canonical components), in the reference coordinates:
 
 ```math
 \\mathbb{A} = \\boldsymbol{1}\\boxtimes\\boldsymbol{S}
- + (\\boldsymbol{F}\\boxtimes\\boldsymbol{1}) : \\mathbb{C}(\\boldsymbol{E}) : (\\boldsymbol{F}^{\\mathsf T}\\boxtimes\\boldsymbol{1}),
+ + (\\boldsymbol{F}\\boxtimes\\boldsymbol{1}) : \\mathbb{C}(\\boldsymbol{E}) : (\\boldsymbol{F}^{\\!T}\\boxtimes\\boldsymbol{1}),
 \\qquad
 A_{ijkl} = \\delta_{ik}\\,S_{jl} + F_{ip}\\,F_{kq}\\,\\mathbb{C}_{pjql} ,
 ```
 
-with ``\\boldsymbol{E} = \\tfrac12(\\boldsymbol{F}^{\\mathsf T}\\cdot\\boldsymbol{F} - \\boldsymbol{1})``,
+with ``\\boldsymbol{E} = \\tfrac12(\\boldsymbol{F}^{\\!T}\\cdot\\boldsymbol{F} - \\boldsymbol{1})``,
 ``\\boldsymbol{S}`` the second Piola–Kirchhoff stress and ``\\mathbb{C}`` its
 tangent ([`tangent_stiffness`](@ref)). It has the major symmetry and, under
 stress, not the minor ones. For ``\\boldsymbol{F} = \\boldsymbol{1}`` it is the
@@ -194,7 +194,7 @@ acoustoelastic_tensor(s::ThirdOrderIsotropic, F::AbstractMatrix) = Tens(_acousto
 """
     cauchy_stress(s::ThirdOrderIsotropic, F) → SMatrix{3,3}
 
-The Cauchy stress ``\\boldsymbol{\\sigma} = \\boldsymbol{F}\\cdot\\boldsymbol{S}\\cdot\\boldsymbol{F}^{\\mathsf T}/\\det\\boldsymbol{F}``
+The Cauchy stress ``\\boldsymbol{\\sigma} = \\boldsymbol{F}\\cdot\\boldsymbol{S}\\cdot\\boldsymbol{F}^{\\!T}/\\det\\boldsymbol{F}``
 of `s` under the deformation gradient `F`.
 """
 function cauchy_stress(s::ThirdOrderIsotropic, F::AbstractMatrix)

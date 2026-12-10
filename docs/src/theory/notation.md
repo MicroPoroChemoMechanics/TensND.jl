@@ -40,6 +40,7 @@ is a covariant component, a superscript a contravariant one. See
 | ``g_{ij}`` / ``g^{ij}`` | covariant / contravariant metric components |
 | ``\bar{\varepsilon}_{ijk}`` | permutation symbol: ``1``, ``-1`` or ``0``, the same in every basis |
 | ``\boldsymbol{\varepsilon}``, ``\varepsilon_{ijk}`` | Levi-Civita tensor and its components, ``V\bar{\varepsilon}_{ijk}`` in a basis of volume ``V`` ([Cross product and orientation](@ref th-cross-product)) |
+| ``\boldsymbol{a}^{\!T}``, ``\mathbb{T}^{\!T}`` | transpose, written after the tensor: ``(\boldsymbol{a}^{\!T})_{ij}=a_{ji}`` at order 2, the major transpose ``(\mathbb{T}^{\!T})_{ijkl}=T_{klij}`` at order 4, `transpose` ([Tensor algebra](@ref th-tensor-algebra)); ``\boldsymbol{E}^{-T}`` is the transpose of the inverse |
 
 ## Products
 

@@ -223,11 +223,11 @@ representation is [`iso_to_ti`](@ref).
 ## Major symmetry and storage
 
 ```math
-\mathbb{L}={}^{t}\mathbb{L}
+\mathbb{L}=\mathbb{L}^{\!T}
 \quad\Longleftrightarrow\quad
 \ell_3=\ell_4
 \quad\Longleftrightarrow\quad
-L={}^{t}L .
+L=L^{\!T} .
 ```
 
 A major-symmetric transversely isotropic tensor — an elastic stiffness, for
@@ -240,7 +240,7 @@ instance — therefore needs **five** coefficients, a general one **six**:
 | `TensTI{4,T,8}` | ``(\ell_1,\ldots,\ell_8)`` | full axially-invariant space, see [The extended Walpole algebra](@ref th-walpole-extended) |
 
 The widening is not cosmetic: the product of two *major-symmetric* Walpole
-tensors is generally **not** major-symmetric, because ``L\,M\neq{}^{t}(L\,M)``
+tensors is generally **not** major-symmetric, because ``L\,M\neq(L\,M)^{\!T}``
 unless ``L`` and ``M`` commute. `TensTI{4,T,5} ⊡ TensTI{4,T,5}` therefore
 returns an `N=6` container.
 

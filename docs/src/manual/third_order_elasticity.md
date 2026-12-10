@@ -23,7 +23,7 @@ W = \tfrac12\lambda\,(\operatorname{tr}\boldsymbol{E})^2 + \mu\operatorname{tr}\
 ```
 
 in the Green–Lagrange strain
-``\boldsymbol{E} = \tfrac12(\boldsymbol{F}^{\mathsf T}\boldsymbol{F} - \boldsymbol{1})``,
+``\boldsymbol{E} = \tfrac12(\boldsymbol{F}^{\!T}\boldsymbol{F} - \boldsymbol{1})``,
 with Lamé's constants ``(\lambda, \mu)`` and Murnaghan's ``(l, m, n)``. Under a
 static deformation of gradient ``\boldsymbol{F}`` its small waves depend on the
 stress: the solid becomes anisotropic. This page gives the syntax; the
@@ -63,7 +63,7 @@ third_order_constants(s)
 The strain is a symmetric ``3\times3`` matrix of canonical components; the
 deformation gradient a ``3\times3`` matrix. [`strain_energy`](@ref) returns
 ``W``, [`cauchy_stress`](@ref) the Cauchy stress
-``\boldsymbol{\sigma} = \boldsymbol{F}\cdot\boldsymbol{S}\cdot\boldsymbol{F}^{\mathsf T}/\det\boldsymbol{F}``,
+``\boldsymbol{\sigma} = \boldsymbol{F}\cdot\boldsymbol{S}\cdot\boldsymbol{F}^{\!T}/\det\boldsymbol{F}``,
 with ``\boldsymbol{S} = \partial W/\partial\boldsymbol{E}`` the second
 Piola–Kirchhoff stress:
 
