@@ -45,6 +45,9 @@
 - The transpose is written after the tensor, `a^{\!T}`, `𝕋^{\!T}`, as in
   MeanFieldHomogenization, on every page and in every docstring; the
   nomenclature test refuses the other spellings.
+- The operators of orthogonal coordinate systems (gradient, divergence,
+  Laplacian, curl) are proved on the curvilinear theory page, in folded proofs:
+  the divergence through the Voss–Weyl formula, itself from Jacobi's formula.
 
 ## v0.23.0 — oblique charts in the pointwise geometry, symbolic components in a non-orthogonal basis
 

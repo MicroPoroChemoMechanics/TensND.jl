@@ -112,7 +112,7 @@ included — which is where the Christoffel symbols enter.
     ``\underline{a}^i`` is appended **on the right**, so for a vector field
 
     ```math
-    (\nabla\underline{v})_{ij}=\partial_j v_i ,
+    (\mathrm{grad}\,\underline{v})_{ij}=\partial_j v_i ,
     ```
 
     and `divergence` contracts the **last** index,
@@ -122,7 +122,7 @@ included — which is where the Christoffel symbols enter.
     ```
 
     A library using the opposite convention differs by a transpose. The choice
-    here is what makes ``\nabla^{2}=\mathrm{div}\circ\mathrm{grad}``
+    here is what makes ``\Delta=\mathrm{div}\circ\mathrm{grad}``
     correct as written. For a symmetric field the distinction is immaterial; for
     a general order-2 field it is not, and it is pinned by a test
     ([Testing and conventions](@ref dev-testing)).
@@ -351,29 +351,82 @@ dimension.
 ## [Orthogonal systems](@id th-orthogonal-operators)
 
 When the natural vectors are mutually orthogonal, as in every predefined
-system, ``\underline{a}^i=\underline{e}_i/\chi_i`` and the operators only
-involve the Lamé coefficients. For a scalar field ``f`` and a vector field
-``\underline{v}=\sum_iv_i\,\underline{e}_i`` of physical components ``v_i``,
+system, the operators only involve the Lamé coefficients. For a scalar field
+``f`` and a vector field ``\underline{v}=\sum_iv_{\langle i\rangle}\,\underline{e}_i``
+of physical components ``v_{\langle i\rangle}``,
 
 ```math
-\underline{\nabla}f=\sum_i\frac{1}{\chi_i}\,\frac{\partial f}{\partial q^i}\,\underline{e}_i,
+\underline{\mathrm{grad}}\,f=\sum_i\frac{1}{\chi_i}\,\frac{\partial f}{\partial q^i}\,\underline{e}_i,
 \qquad
-\mathrm{div}\,\underline{v}=\frac{1}{J}\sum_i\frac{\partial}{\partial q^i}\Bigl(\frac{J}{\chi_i}\,v_i\Bigr),
+\mathrm{div}\,\underline{v}=\frac{1}{J}\sum_i\frac{\partial}{\partial q^i}\Bigl(\frac{J}{\chi_i}\,v_{\langle i\rangle}\Bigr),
 \qquad
 \Delta f=\frac{1}{J}\sum_i\frac{\partial}{\partial q^i}\Bigl(\frac{J}{\chi_i^2}\,\frac{\partial f}{\partial q^i}\Bigr),
 ```
 
 where ``J=\prod_i\chi_i`` is the Jacobian of the chart, so that the volume
-element is ``\mathrm{d}\Omega=J\,\mathrm{d}q^1\cdots\mathrm{d}q^d``. The
-divergence formula states that the flux of ``\underline{v}`` through the faces
-of the cell ``\mathrm{d}q^1\cdots\mathrm{d}q^d`` is its divergence times the
-volume of the cell: the face normal to ``\underline{e}_i`` has the area
-``(J/\chi_i)\prod_{j\ne i}\mathrm{d}q^j``. The pages on the predefined systems
-write these three formulas out.
+element is ``\mathrm{d}\Omega=J\,\mathrm{d}q^1\cdots\mathrm{d}q^d``.
 
-In dimension 3, with ``v_k=\chi_kv_{\langle k\rangle}`` and ``J=s\,\chi_1\chi_2\chi_3``
-(``s=\pm1`` the orientation of the frame), the curl of
-[The curl](@ref th-curl) has the physical components
+```@raw html
+<details class="proof"><summary>Proof</summary>
+```
+
+*Gradient.* The metric is ``g_{ij}=\mathrm{diag}(\chi_i^2)``, so
+``\underline{a}^i=\underline{a}_i/\chi_i^2=\underline{e}_i/\chi_i``, and the
+definition ``\underline{\mathrm{grad}}\,f=\partial_if\;\underline{a}^i`` in the
+table of the operators above is the first formula.
+
+*Divergence, on any chart.* Write the field with its contravariant
+components, ``\underline{v}=v^k\,\underline{a}_k``. By the definition of the
+Christoffel symbols,
+
+```math
+\partial_i\underline{v}=\partial_iv^k\,\underline{a}_k+v^j\,\partial_i\underline{a}_j
+=\bigl(\partial_iv^k+\Gamma^k_{ij}\,v^j\bigr)\,\underline{a}_k ,
+\qquad
+\mathrm{div}\,\underline{v}=\partial_i\underline{v}\cdot\underline{a}^i
+=\partial_kv^k+\Gamma^k_{kj}\,v^j .
+```
+
+The contracted symbol is a derivative of ``g=\det[g_{ij}]``. Differentiating
+``g_{kl}=\underline{a}_k\cdot\underline{a}_l``,
+
+```math
+\partial_jg_{kl}=\partial_j\underline{a}_k\cdot\underline{a}_l+\underline{a}_k\cdot\partial_j\underline{a}_l
+=\Gamma^m_{jk}\,g_{ml}+\Gamma^m_{jl}\,g_{km} ,
+```
+
+and the derivative of a determinant, ``\partial_j\ln g=g^{kl}\,\partial_jg_{kl}``
+(Jacobi's formula), gives
+``\partial_j\ln g=\Gamma^m_{jk}\,\delta_m^k+\Gamma^m_{jl}\,\delta_m^l=2\,\Gamma^k_{jk}``.
+With the symmetry ``\Gamma^k_{kj}=\Gamma^k_{jk}``,
+``\Gamma^k_{kj}=\partial_j\ln\sqrt{g}``, hence
+
+```math
+\mathrm{div}\,\underline{v}=\partial_kv^k+v^j\,\partial_j\ln\sqrt{g}
+=\frac{1}{\sqrt{g}}\,\partial_k\bigl(\sqrt{g}\,v^k\bigr) .
+```
+
+*Divergence, orthogonal chart.* There ``\sqrt{g}=\prod_i\chi_i=J`` and
+``v^k\,\underline{a}_k=v^k\chi_k\,\underline{e}_k``, so that
+``v^k=v_{\langle k\rangle}/\chi_k``: this is the second formula.
+
+*Laplacian.* ``\Delta f=\mathrm{div}(\underline{\mathrm{grad}}\,f)``, and the
+physical components of ``\underline{\mathrm{grad}}\,f`` are
+``\chi_i^{-1}\,\partial_if``: the divergence formula with
+``v_{\langle i\rangle}=\chi_i^{-1}\,\partial_if`` is the third.
+
+```@raw html
+</details>
+```
+
+The divergence formula also reads as a balance on the cell
+``\mathrm{d}q^1\cdots\mathrm{d}q^d``: the face normal to ``\underline{e}_i`` has
+the area ``(J/\chi_i)\prod_{j\ne i}\mathrm{d}q^j``, the flux of
+``\underline{v}`` through the faces is its divergence times the volume of the
+cell. The pages on the predefined systems write these three formulas out.
+
+In dimension 3, with ``J=s\,\chi_1\chi_2\chi_3`` (``s=\pm1`` the orientation of
+the frame), the curl of [The curl](@ref th-curl) has the physical components
 
 ```math
 (\underline{\mathrm{curl}}\,\underline{v})_{\langle 1\rangle}
@@ -382,6 +435,33 @@ In dimension 3, with ``v_k=\chi_kv_{\langle k\rangle}`` and ``J=s\,\chi_1\chi_2\
 ```
 
 and the two others by circular permutation of ``(1,2,3)``.
+
+```@raw html
+<details class="proof"><summary>Proof</summary>
+```
+
+[On a chart, without the Christoffel symbols](@ref th-curl-on-a-chart) gives,
+on any chart, ``(\underline{\mathrm{curl}}\,\underline{v})^p
+=J^{-1}\,\bar{\varepsilon}_{pik}\,\partial_iv_k`` with the covariant components
+``v_k=\underline{v}\cdot\underline{a}_k`` and
+``J=\det[\underline{a}_1\ \underline{a}_2\ \underline{a}_3]``. On an orthogonal
+chart ``\underline{a}_k=\chi_k\,\underline{e}_k``, so
+``J=\det[\underline{e}_1\ \underline{e}_2\ \underline{e}_3]\,\chi_1\chi_2\chi_3=s\,\chi_1\chi_2\chi_3``
+and ``v_k=\chi_k\,v_{\langle k\rangle}``; a physical component is
+``\chi_p`` times the contravariant one. For ``p=1``,
+
+```math
+(\underline{\mathrm{curl}}\,\underline{v})_{\langle 1\rangle}
+=\chi_1\,(\underline{\mathrm{curl}}\,\underline{v})^1
+=\frac{\chi_1}{s\,\chi_1\chi_2\chi_3}\,\bigl(\partial_2v_3-\partial_3v_2\bigr) ,
+```
+
+which is the formula, since ``1/s=s``. The divergence and the Laplacian do not
+see ``s``: ``J`` enters them as a ratio.
+
+```@raw html
+</details>
+```
 
 ## [Oblique coordinates](@id th-oblique-coordinates)
 
