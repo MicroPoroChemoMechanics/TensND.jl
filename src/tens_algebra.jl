@@ -609,7 +609,7 @@ end
 
 Define a special tensor product between two tensors of at least second order
 
-`(𝐚 ⊠ 𝐛) ⊡ 𝐩 = 𝐚⋅𝐩⋅𝐛 = aⁱᵏbʲˡpₖₗ eᵢ⊗eⱼ`
+`(𝐚 ⊠ 𝐛) ⊡ 𝐩 = 𝐚⋅𝐩⋅ᵗ𝐛 = aⁱᵏbʲˡpₖₗ eᵢ⊗eⱼ`
 """
 function Tensors.otimesu(
         t1::AbstractTens{order1, dim},
@@ -617,14 +617,14 @@ function Tensors.otimesu(
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
     data = otimesu(components(nt1), components(nt2))
-    var = (
-        variance(nt1)[begin:(end - 1)]...,
-        variance(nt2)[begin],
-        variance(nt1)[end],
-        variance(nt2)[(begin + 1):end]...,
-    )
-    return Tens(data, basis(nt1), var)
+    return Tens(data, basis(nt1), _otimesu_variance(variance(nt1), variance(nt2)))
 end
+
+# Levels of the indices of the box products, in the order in which the array
+# kernels of `array_utils.jl` place the indices of the operands: `otimesu` puts
+# the last index of `t1` after the first of `t2`, `otimesl` after the first two.
+_otimesu_variance(v1, v2) = (v1[begin:(end - 1)]..., v2[begin], v1[end], v2[(begin + 1):end]...)
+_otimesl_variance(v1, v2) = (v1[begin:(end - 1)]..., v2[begin], v2[begin + 1], v1[end], v2[(begin + 2):end]...)
 
 function Tensors.otimesu(
         t1::TensOrthonormal{order1, dim},
@@ -641,14 +641,7 @@ function Tensors.otimesl(
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
     data = otimesl(components(nt1), components(nt2))
-    var = (
-        variance(nt1)[begin:(end - 1)]...,
-        variance(nt2)[begin + 1],
-        variance(nt1)[end],
-        variance(nt2)[begin],
-        variance(nt2)[(begin + 2):end]...,
-    )
-    return Tens(data, basis(nt1), var)
+    return Tens(data, basis(nt1), _otimesl_variance(variance(nt1), variance(nt2)))
 end
 
 function Tensors.otimesl(
@@ -659,9 +652,6 @@ function Tensors.otimesl(
     data = otimesl(components(nt1), components(nt2))
     return Tens(data, basis(nt1))
 end
-
-otimesul(S1::SecondOrderTensor{dim}, S2::SecondOrderTensor{dim}) where {dim} =
-    symmetric(otimesu(S1, S2))
 
 """
     otimesul(t1::AbstractTens{order1,dim}, t2::AbstractTens{order2,dim})
@@ -675,11 +665,13 @@ function otimesul(
         t2::AbstractTens{order2, dim},
     ) where {order1, order2, dim}
     nt1, nt2 = same_basis(t1, t2)
+    # The half-sum adds the arrays of `otimesu` and `otimesl`, which carry the
+    # same levels once the second index of `t2` is at the level of the last of
+    # `t1`: then both are those of `otimesu`.
     var = (variance(nt1)[end - 1], variance(nt1)[end], variance(nt2)[(begin + 2):end]...)
     nt2 = express(nt2, basis(nt2), var)
     data = otimesul(components(nt1), components(nt2))
-    var = (variance(nt1)..., variance(nt2)...)
-    return Tens(data, basis(nt1), var)
+    return Tens(data, basis(nt1), _otimesu_variance(variance(nt1), variance(nt2)))
 end
 
 function otimesul(

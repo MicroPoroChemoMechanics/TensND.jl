@@ -379,6 +379,19 @@ end
                 Array(canonical_components(t1)), Array(canonical_components(t2)),
                 _ec_otimesu(o1, o2)...
             )
+
+            # `otimesl` places the last index of `t1` after the first two of
+            # `t2`, and ⊠ˢ is the half-sum of the two arrays: the levels must
+            # follow, which a basis that is not orthonormal is the one to see.
+            c1, c2 = Array(canonical_components(t1)), Array(canonical_components(t2))
+            @test Array(canonical_components(t1 ⊗ˢ t2)) ≈
+                (_ref_placed(c1, c2, _ec_otimes(o1, o2)...) + _ref_placed(c1, c2, _ec_otimesu(o1, o2)...)) / 2
+            o2 ≥ 2 || continue
+            pl = otimesl(t1, t2)
+            @test variance(pl) == (v1[1:(end - 1)]..., v2[1], v2[2], v1[end], v2[3:end]...)
+            @test Array(canonical_components(pl)) ≈ _ref_placed(c1, c2, _ec_otimesl(o1, o2)...)
+            @test Array(canonical_components(t1 ⊠ˢ t2)) ≈
+                (_ref_placed(c1, c2, _ec_otimesu(o1, o2)...) + _ref_placed(c1, c2, _ec_otimesl(o1, o2)...)) / 2
         end
     end
 end
@@ -602,4 +615,37 @@ end
     ℬs = RotatedBasis([cos(θ) -sin(θ) 0; sin(θ) cos(θ) 0; 0 0 1])
     cs = Tens(Vec{3}((1, 0, 0)), ℬs) × Tens(Vec{3}((0, 1, 0)), ℬs)
     @test all(isequal.(TensND.Symbolics.simplify.(components(cs)), [0, 0, 1]))
+end
+
+@testsection "Box products, by their action on an order-2 tensor" begin
+    # (a ⊠ b) ⊡ p = a⋅p⋅bᵀ and (a ⊠ˢ b) ⊡ p = a⋅(p + pᵀ)/2⋅bᵀ, whatever the
+    # storage: a canonical `Tens` (stored as a `Tensors` tensor), raw `Tensors`
+    # tensors, plain arrays, and a basis drawn at random. `a ≠ b`, both not
+    # symmetric: the part of `a ⊠ b` symmetric in both pairs, which `Tensors`
+    # operands gave, differs from the half-sum.
+    rng = Xoshiro(20261210)
+    A, B, P = randn(rng, 3, 3), randn(rng, 3, 3), randn(rng, 3, 3)
+    sym(x) = (x + transpose(x)) / 2
+    half = [(A[i, k] * B[j, l] + A[i, l] * B[j, k]) / 2 for i in 1:3, j in 1:3, k in 1:3, l in 1:3]
+    @test Array(otimesul(Tensor{2, 3}(A), Tensor{2, 3}(B))) ≈ half
+    @test otimesul(A, B) ≈ half
+    for ℬ in (CanonicalBasis{3, Float64}(), TensND.random_basis(rng))
+        a, b, p = (express(Tens(M), ℬ) for M in (A, B, P))
+        @test Array(canonical_components(a ⊠ˢ b)) ≈ half
+        @test Array(canonical_components((a ⊠ b) ⊡ p)) ≈ A * P * transpose(B)
+        @test Array(canonical_components((a ⊠ˢ b) ⊡ p)) ≈ A * sym(P) * transpose(B)
+    end
+    # exchanging the first two indices of a ⊠ˢ b gives b ⊠ˢ a
+    @test permutedims(otimesul(A, B), (2, 1, 3, 4)) ≈ otimesul(B, A)
+    # derivatives go through: d/dt of (a ⊠ˢ (b + t p)) at t = 0 is a ⊠ˢ p
+    d = ForwardDiff.derivative(t -> Array(canonical_components(Tens(A) ⊠ˢ Tens(B + t * P))), 0.0)
+    @test d ≈ [(A[i, k] * P[j, l] + A[i, l] * P[j, k]) / 2 for i in 1:3, j in 1:3, k in 1:3, l in 1:3]
+    # and symbols, stored as `Tensors` tensors as a canonical `Tens` of them is
+    x = TensND.Symbolics.@variables(x)[1]
+    As, Bs = SymmetricTensor{2, 3}((x, 1, 0, 2, 0, 3)), SymmetricTensor{2, 3}((0, x, 1, 0, 0, 1))
+    hs = otimesul(As, Bs)
+    @test hs isa Tensor{4, 3, TensND.Symbolics.Num}
+    vs = [Float64(TensND.Symbolics.value(TensND.Symbolics.substitute(e, Dict(x => 0.7); fold = Val(true)))) for e in Array(hs)]
+    An, Bn = Array(SymmetricTensor{2, 3}((0.7, 1, 0, 2, 0, 3))), Array(SymmetricTensor{2, 3}((0, 0.7, 1, 0, 0, 1)))
+    @test vs ≈ [(An[i, k] * Bn[j, l] + An[i, l] * Bn[j, k]) / 2 for i in 1:3, j in 1:3, k in 1:3, l in 1:3]
 end

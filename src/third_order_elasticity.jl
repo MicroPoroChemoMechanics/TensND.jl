@@ -95,13 +95,15 @@ _strain(F::Tensor{2, 3}) = (tdot(F) - one(tdot(F))) / 2
 
 # ℂ = ∂S/∂E: the isotropic stiffness of λ, μ and the term linear in E, the
 # sixth-order tensor ∂³W/∂E³ contracted with E (`strain_stiffening`).
+# `𝕀 = 𝟏 ⊠ˢ 𝟏` and `𝟏 ⊠ˢ E + E ⊠ˢ 𝟏` have both minor symmetries: they are stored
+# as such.
 _tangent(s::ThirdOrderIsotropic, E::SymmetricTensor{2, 3}) =
-    s.λ * (one(E) ⊗ one(E)) + 2 * s.μ * otimesul(one(E), one(E)) + _stiffening(s, E)
+    s.λ * (one(E) ⊗ one(E)) + 2 * s.μ * one(SymmetricTensor{4, 3, eltype(E)}) + _stiffening(s, E)
 
 function _stiffening(s::ThirdOrderIsotropic, E::SymmetricTensor{2, 3})
     𝟏, I₁ = one(E), tr(E)
     a = 2 * s.m - s.n
-    return (2 * (s.l - s.m) + s.n) * I₁ * (𝟏 ⊗ 𝟏) + a * (𝟏 ⊗ E + E ⊗ 𝟏) + a * I₁ * otimesul(𝟏, 𝟏) + s.n * (otimesul(𝟏, E) + otimesul(E, 𝟏))
+    return (2 * (s.l - s.m) + s.n) * I₁ * (𝟏 ⊗ 𝟏) + a * (𝟏 ⊗ E + E ⊗ 𝟏) + a * I₁ * one(SymmetricTensor{4, 3, eltype(E)}) + s.n * symmetric(otimesul(𝟏, E) + otimesul(E, 𝟏))
 end
 
 # 𝔸 = 𝟏 ⊠ S + (F ⊠ 𝟏) : ℂ : (Fᵀ ⊠ 𝟏).

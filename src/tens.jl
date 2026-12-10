@@ -27,8 +27,8 @@ The concrete subtypes fall in two families:
 | structured | [`TensISO`](@ref), [`TensTI`](@ref), [`TensOrtho`](@ref) | a few scalars plus an orientation |
 
 The type follows the basis: only the non-orthonormal cases carry a variance
-tuple. Its order is `ndims(t)`; the accessors common to all of them are
-[`dimension`](@ref), [`basis`](@ref), [`variance`](@ref), [`coefficients`](@ref)
+tuple. The accessors common to all of them are [`order`](@ref) (`ndims(t)`,
+as for any array), [`dimension`](@ref), [`basis`](@ref), [`variance`](@ref), [`coefficients`](@ref)
 and [`components`](@ref).
 """
 abstract type AbstractTens{order, dim, T <: Number} <: AbstractArray{T, order} end

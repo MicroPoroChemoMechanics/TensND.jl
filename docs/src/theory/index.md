@@ -51,15 +51,16 @@ derived on the page, or read off the implementation with the source file named.
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}}}%%
 flowchart TB
-    N["Notation<br/>and products"]
+    N["Notation"]
     B["Bases, variance,<br/>metric"]
+    A["Tensor algebra<br/>products"]
     KM["Kelvin–Mandel<br/>+ rotations"]
     S["Symmetry classes<br/>ISO → TI → ORTHO"]
     P["Projection<br/>best symmetry"]
     C["Curvilinear<br/>differential calculus"]
     M["Submanifolds"]
-    N --> B
-    B --> KM
+    N --> B --> A
+    A --> KM
     B --> C
     KM --> S --> P
     C --> M
@@ -80,8 +81,8 @@ describes an embedded surface rather than the whole space.
 | Page | What it adds |
 | :--- | :----------- |
 | [Notation and conventions](notation.md) | typefaces, index conventions, the dictionary from symbol to Julia operator, and the pair-wise double-contraction convention |
-| [Tensor algebra](tensor_algebra.md) | ``\otimes``, ``\stackrel{s}{\otimes}``, ``\boxtimes``, ``\stackrel{s}{\boxtimes}``, the contractions, symmetric and skew parts, the permutation symbol and the Levi-Civita tensor, cross products and the products of two Levi-Civita tensors, and the identities that make closed-form products possible |
 | [Bases and variance](bases_variance.md) | dual basis, metric, covariant/contravariant components, and the basis-type hierarchy that fixes the cost of everything else |
+| [Tensor algebra](tensor_algebra.md) | ``\otimes``, ``\stackrel{s}{\otimes}``, ``\boxtimes``, ``\stackrel{s}{\boxtimes}`` and the contractions, each defined intrinsically and then in components of any variance, symmetric and skew parts, the permutation symbol and the Levi-Civita tensor, cross products and the products of two Levi-Civita tensors, and the identities that make closed-form products possible |
 | [Kelvin–Mandel representation](kelvin_mandel.md) | the isometry onto ``6\times6`` matrices, and why its rotation matrix being orthogonal is what matters |
 | [Rotations and Euler angles](rotations.md) | the Z–Y–Z convention as implemented, ``R\stackrel{s}{\boxtimes}R``, and the degeneracies of any three-angle parametrization |
 | [Tensors of the plane, of space and of any dimension](dimensions.md) | what depends on the dimension ``d``: the Kelvin–Mandel notation, the isotropic moduli, the classes of the plane, the restriction of a tensor of space to a plane, and the projections in the plane in closed form |

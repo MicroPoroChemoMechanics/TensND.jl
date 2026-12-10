@@ -139,10 +139,20 @@ The curl is defined from the skew part of the gradient of a vector field
 ``\underline{v}``,
 
 ```math
-\boldsymbol{w}=\tfrac12\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr),
-\qquad
+\boldsymbol{w}=\tfrac12\bigl(\mathrm{grad}\,\underline{v}-{}^{t}\mathrm{grad}\,\underline{v}\bigr) .
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
 w_{ij}=\tfrac12\bigl(\partial_jv_i-\partial_iv_j\bigr)
 \quad\text{(orthonormal basis)} .
+```
+
+```@raw html
+</div>
 ```
 
 In dimension 3, a skew tensor has three independent components and acts as a
