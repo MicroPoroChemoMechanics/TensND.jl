@@ -7,9 +7,16 @@ The geometry of a chart as three functions of the point `x` (an `AbstractVector`
 of coordinates), for differential operators by automatic differentiation:
 
 - `χ_func(x)` : the Lamé coefficients at `x`;
-- `R_func(x)` : the rotation matrix whose columns are the unit vectors of the
-  normalized basis at `x`, in Cartesian components;
+- `R_func(x)` : the matrix whose columns are the unit vectors of the
+  normalized basis at `x`, in Cartesian components, a rotation when the chart
+  is orthogonal;
 - `Γ_func(x)` : the Christoffel symbols at `x`, `Γ[i,j,k] = Γᵏᵢⱼ`.
+
+A fourth field says whether the unit vectors are orthogonal: the predefined
+charts and the pointwise [`Submanifold`](@ref) are, `CoordinateSystem(OM_func,
+dim)` accepts any chart. The operators are the same; on an oblique chart the
+gradient raises its last index with the metric of the normalized basis and
+`curl` lowers the field with it.
 
 A [`CoordinateSystem`](@ref) of this geometry takes fields as functions of the
 point and returns functions of the point: `grad(f, CS)` is `x₀ -> ∇f(x₀)`. The
@@ -25,13 +32,29 @@ each with an optional element type (`Float64` by default);
 `coorsys_toroidal(PointwiseGeometry, a)`; any chart from its
 position vector with `CoordinateSystem(OM_func, dim, T)`.
 """
-struct PointwiseGeometry{X, R, G} <: AbstractGeometry
+struct PointwiseGeometry{X, R, G, F} <: AbstractGeometry
     # The three functions are type parameters rather than `::Function` fields,
     # so that what they return is inferred.
     χ_func::X   # x -> Vector of Lamé coefficients
     R_func::R   # x -> Matrix  (columns = unit vectors eᵢ in Cartesian frame)
     Γ_func::G   # x -> Array{T,3}  Γ[i,j,k] = Γᵏᵢⱼ
+    frames::F   # _RotatedFrames(), _CanonicalFrames() or _ObliqueFrames(jacobian_func)
 end
+
+# What the unit vectors of a pointwise chart are at every point, as a type, so
+# that the normalized basis has a type that does not depend on the point and
+# the orthogonal charts skip the metric of that basis at compile time: rotated
+# (a `RotatedBasis`, even where it happens to be the identity), canonical (the
+# Cartesian system), or oblique (a general `Basis`). An oblique chart carries
+# the Jacobian of its position vector, `x -> [𝐚₁ … 𝐚ₙ]`: the Lamé coefficients,
+# the metric and the volume factor are all read from one evaluation of it.
+abstract type _OrthogonalFrames end
+struct _RotatedFrames <: _OrthogonalFrames end
+struct _CanonicalFrames <: _OrthogonalFrames end
+struct _ObliqueFrames{J}
+    jacobian_func::J
+end
+PointwiseGeometry(χ_func, R_func, Γ_func) = PointwiseGeometry(χ_func, R_func, Γ_func, _RotatedFrames())
 
 # The pointwise systems, and how a dimension and an element type make one. A
 # pointwise submanifold shares the geometry and the operators; it differentiates
@@ -46,6 +69,49 @@ _pointwise_system(::Val{dim}, ::Type{T}, χ_func, R_func, Γ_func) where {dim, T
 _χ_func(CS::_PointwiseSystem) = getfield(CS, :geometry).χ_func
 _R_func(CS::_PointwiseSystem) = getfield(CS, :geometry).R_func
 _Γ_func(CS::_PointwiseSystem) = getfield(CS, :geometry).Γ_func
+_frames(CS::_PointwiseSystem) = getfield(CS, :geometry).frames
+
+# The point as a static vector of the coordinates along which the system
+# differentiates (all of them for a coordinate system, the surface ones for a
+# submanifold): the chunk of ForwardDiff is then known to the compiler, and the
+# derivatives of a field are inferred.
+_static_point(::CoordinateSystem{dim}, x) where {dim} = SVector{dim}(x)
+_static_point(::Submanifold{dim}, x) where {dim} = SVector{dim - 1}(x)
+
+# The Lamé coefficients χᵢ = |𝐚ᵢ|, the norms of the columns of the Jacobian.
+_column_norms(J) = [sqrt(sum(abs2, view(J, :, i))) for i in axes(J, 2)]
+
+# The Lamé coefficients at `x₀` and the inverse metric ĝ⁻¹ of the normalized
+# basis, which enters only on an oblique chart: the gradient, computed as
+# covariant components ∇ᵢ/χᵢ in the normalized basis, is returned with
+# contravariant ones, so that every operator reads and returns the same
+# components. With g = JᵀJ the metric of the natural basis and D = diag(χ),
+# ĝ = D⁻¹gD⁻¹, so ĝ⁻¹ = D g⁻¹ D.
+_lame_and_inverse_metric(::_OrthogonalFrames, CS, x₀) = (_χ_func(CS)(x₀), nothing)
+function _lame_and_inverse_metric(fr::_ObliqueFrames, CS, x₀)
+    J = fr.jacobian_func(x₀)
+    χ = _column_norms(J)
+    return χ, χ .* inv(transpose(J) * J) .* transpose(χ)
+end
+_raise_last(::Nothing, G) = G
+_raise_last(ĝinv::AbstractMatrix, G) = reshape(reshape(G, :, size(ĝinv, 1)) * ĝinv, size(G))
+
+# The covariant components vₖ = 𝐚ₖ ⋅ 𝐯 of a field of physical components f on
+# the unit vectors, as a function of the point, for `curl`: χₖfₖ on an
+# orthogonal chart, g (f/χ) on an oblique one.
+_covariant_field(::_OrthogonalFrames, χ, f_arr, ::Val{dim}) where {dim} = x -> SVector{dim}(χ(x) .* f_arr(x))
+_covariant_field(fr::_ObliqueFrames, χ, f_arr, ::Val{dim}) where {dim} =
+    x -> (J = fr.jacobian_func(x); SVector{dim}(transpose(J) * (J * (f_arr(x) ./ _column_norms(J)))))
+
+# The Lamé coefficients and the volume factor det[𝐚₁ … 𝐚ₙ] at `x₀`, for `curl`.
+function _lame_and_volume(::_OrthogonalFrames, CS::_PointwiseSystem{dim}, x₀) where {dim}
+    χ₀ = _χ_func(CS)(x₀)
+    return χ₀, det(SMatrix{dim, dim}(_R_func(CS)(x₀))) * prod(χ₀)
+end
+function _lame_and_volume(fr::_ObliqueFrames, CS::_PointwiseSystem{dim}, x₀) where {dim}
+    J = fr.jacobian_func(x₀)
+    return _column_norms(J), det(SMatrix{dim, dim}(J))
+end
 
 # ─────────────────────────────────────────────────────────────────
 # Christoffel symbol helpers
@@ -146,13 +212,13 @@ _apply_christoffel(t_arr::Number, ::AbstractMatrix) = zero(t_arr)
 
 """
 Return an array of shape (dim, dim, ...) (`order` times) where entry [i₁,…,iₙ] = χᵢ₁ ⋯ χᵢₙ.
+The order is a type, so that the dimension of the array is inferred.
 """
-function _χ_outer(χ::AbstractVector, order::Integer)
+function _χ_outer(χ::AbstractVector, ::Val{order}) where {order}
     dim = length(χ)
-    result = ones(eltype(χ), ntuple(_ -> dim, order)...)
+    result = ones(eltype(χ), ntuple(_ -> dim, Val(order)))
     for o in 1:order
-        sz = ntuple(k -> k == o ? dim : 1, order)
-        result = result .* reshape(χ, sz)
+        result = result .* reshape(χ, ntuple(k -> k == o ? dim : 1, Val(order)))
     end
     return result
 end
@@ -186,7 +252,7 @@ function ∂(f::Function, i::Integer, CS::_PointwiseSystem{dim, T}, x₀::Abstra
 end
 
 # A scalar field: the plain partial derivative, no Christoffel correction.
-_∂(::Number, f_arr::F, i, CS, x₀) where {F} = ForwardDiff.gradient(f_arr, collect(x₀))[i]
+_∂(::Number, f_arr::F, i, CS, x₀) where {F} = ForwardDiff.gradient(f_arr, _static_point(CS, x₀))[i]
 
 _∂(val::AbstractArray, f_arr, i, CS, x₀) = _covariant_derivative(_covariant_data(val, f_arr, CS, x₀), i, size(val))
 
@@ -195,11 +261,10 @@ _∂(val::AbstractArray, f_arr, i, CS, x₀) = _covariant_derivative(_covariant_
 # t_nat = t_phys / (χᵢ₁ ⋯ χᵢₙ), one column per direction, these components, the
 # Christoffel symbols and the products χᵢ₁ ⋯ χᵢₙ. `grad` and `divergence` take
 # every direction from one of these.
-function _covariant_data(val::AbstractArray, f_arr::F, CS, x₀) where {F}
+function _covariant_data(val::AbstractArray{<:Any, order}, f_arr::F, CS, x₀) where {order, F}
     χ = _χ_func(CS)
-    order = ndims(val)
-    scale = _χ_outer(χ(x₀), order)
-    Jac = ForwardDiff.jacobian(x -> vec(f_arr(x) ./ _χ_outer(χ(x), order)), collect(x₀))
+    scale = _χ_outer(χ(x₀), Val(order))
+    Jac = ForwardDiff.jacobian(x -> vec(f_arr(x) ./ _χ_outer(χ(x), Val(order))), _static_point(CS, x₀))
     return (; Jac, val_nat = Array(val ./ scale), Γ = _Γ_func(CS)(x₀), scale)
 end
 
@@ -214,20 +279,25 @@ _covariant_derivative(d, i, sz) = (reshape(d.Jac[:, i], sz) .+ _apply_christoffe
 """
     normalized_basis(CS::_PointwiseSystem, x₀) → AbstractBasis
 
-Return the normalized (orthonormal) basis at point `x₀` as a `RotatedBasis` or
-`CanonicalBasis` (when the system is Cartesian at that point).
+Return the normalized basis at point `x₀`, of unit vectors, of a type that does
+not depend on the point: a `RotatedBasis` on an orthogonal chart (even where it
+is the identity), the `CanonicalBasis` on the Cartesian system, a general
+`Basis` on an oblique chart.
 """
 function normalized_basis(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where {dim, T}
     R = _R_func(CS)(x₀)
     # The dimension is that of the system: no dispatch on the size of `R`.
-    return RotatedBasis(Matrix{eltype(R)}(R), Val(dim))
+    return _normalized_basis(_frames(CS), Matrix{eltype(R)}(R), Val(dim))
 end
+_normalized_basis(::_RotatedFrames, R, ::Val{dim}) where {dim} = RotatedBasis(R, Val(dim), Val(:typed))
+_normalized_basis(::_CanonicalFrames, R, ::Val{dim}) where {dim} = CanonicalBasis{dim, eltype(R)}()
+_normalized_basis(::_ObliqueFrames, E, ::Val{dim}) where {dim} = Basis(E, Val(:full), Val(dim))
 
 """
     natural_basis(CS::_PointwiseSystem, x₀) → AbstractBasis
 
-Return the natural (non-normalized) basis at point `x₀` as an `OrthogonalBasis`
-(i.e. a `RotatedBasis` scaled by the Lamé coefficients).
+Return the natural (non-normalized) basis at point `x₀`: the normalized basis
+scaled by the Lamé coefficients.
 """
 function natural_basis(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector) where {dim, T}
     ℬnorm = normalized_basis(CS, x₀)
@@ -239,8 +309,10 @@ end
 """
     natural_vectors(CS::_PointwiseSystem, x₀, i, var=:cov) → AbstractTens
 
-Return the `i`-th natural basis vector at point `x₀`, either covariant (`var=:cov`,
-proportional to `χᵢ`) or contravariant (`var=:cont`, proportional to `1/χᵢ`).
+Return the `i`-th natural basis vector at point `x₀`, either `𝐚ᵢ = χᵢ 𝐞ᵢ`
+(`var=:cov`) or the dual vector `𝐚ⁱ` (`var=:cont`), in the normalized basis:
+`𝐚ᵢ` has the contravariant components `χᵢ δᵢⱼ` there, `𝐚ⁱ` the covariant ones
+`δⁱⱼ / χᵢ`.
 """
 natural_vectors(CS::_PointwiseSystem, x₀::AbstractVector, i::Integer, var::Symbol = :cov) = _by_variance(natural_vectors, var, CS, x₀, i)
 
@@ -248,14 +320,14 @@ function natural_vectors(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Int
     χ = _χ_func(CS)(x₀)
     ET = eltype(χ)
     data = Vec{dim}(j -> j == i ? χ[i] : zero(ET))
-    return Tens(data, normalized_basis(CS, x₀), (:cov,))
+    return Tens(data, normalized_basis(CS, x₀), (:cont,))
 end
 
 function natural_vectors(CS::_PointwiseSystem{dim}, x₀::AbstractVector, i::Integer, ::Val{:cont}) where {dim}
     χ = _χ_func(CS)(x₀)
     ET = eltype(χ)
     data = Vec{dim}(j -> j == i ? one(ET) / χ[i] : zero(ET))
-    return Tens(data, normalized_basis(CS, x₀), (:cont,))
+    return Tens(data, normalized_basis(CS, x₀), (:cov,))
 end
 
 """
@@ -267,7 +339,7 @@ function unit_vectors(CS::_PointwiseSystem{dim, T}, x₀::AbstractVector, i::Int
     ℬnorm = normalized_basis(CS, x₀)
     ET = eltype(_χ_func(CS)(x₀))
     data = Vec{dim}(j -> j == i ? one(ET) : zero(ET))
-    return Tens(data, ℬnorm, (:cov,))
+    return Tens(data, ℬnorm, (:cont,))
 end
 
 # ─────────────────────────────────────────────────────────────────
@@ -286,21 +358,22 @@ function _grad_raw(f::Function, CS::_PointwiseSystem{dim}) where {dim}
     return function (x₀::AbstractVector)
         f_arr = _plain_field(f)
         val = f_arr(x₀)
-        χ = _χ_func(CS)(x₀)
+        χ, ĝinv = _lame_and_inverse_metric(_frames(CS), CS, x₀)
         # The buffer must hold both the geometry (χ, from the coordinate system)
         # and the field value. Taking `eltype(χ)` alone makes the operators
         # undifferentiable with respect to a parameter carried by the *field*:
         # the system is built at a `Float64` point, so a `Dual`-valued field had
         # nowhere to go and the call failed converting a `Dual` to a `Float64`.
         # Promoting costs nothing when both are `Float64`.
-        return _grad_at(val, f_arr, CS, χ, promote_type(eltype(χ), eltype(val)), x₀)
+        G = _grad_at(val, f_arr, CS, χ, promote_type(eltype(χ), eltype(val)), x₀)
+        return _raise_last(ĝinv, G)
     end
 end
 
-# The components along the directions of differentiation; on a submanifold the
-# normal one vanishes.
+# The covariant components ∇ᵢ/χᵢ in the normalized basis, along the directions
+# of differentiation; on a submanifold the normal one vanishes.
 function _grad_at(::Number, f_arr::F, CS::_PointwiseSystem{dim}, χ, ET, x₀) where {F, dim}
-    ∇f = ForwardDiff.gradient(f_arr, collect(x₀))
+    ∇f = ForwardDiff.gradient(f_arr, _static_point(CS, x₀))
     return [i ≤ nderiv(CS) ? ∇f[i] / χ[i] : zero(ET) for i in 1:dim]
 end
 
@@ -320,7 +393,7 @@ function _div_raw(f::Function, CS::_PointwiseSystem{dim}) where {dim}
         val = f_arr(x₀)
         χ = _χ_func(CS)(x₀)
         order = ndims(val)
-        result_size = size(val)[1:(end - 1)]
+        result_size = Base.front(size(val))
         # Same promotion as in `_grad_raw`: the buffer holds geometry *and*
         # field, so a field carrying `Dual` numbers stays differentiable.
         result = zeros(promote_type(eltype(χ), eltype(val)), result_size...)
@@ -356,7 +429,17 @@ end
 
 # The gradient of a scalar field is a vector; of an order-n field, order n + 1.
 _grad_tens(::Number, G, ℬ::AbstractBasis{dim}) where {dim} = Tens(_vector_storage(i -> G[i], Val(dim), eltype(G)), ℬ, (:cont,))
-_grad_tens(val::AbstractArray, G, ℬ) = Tens(G, ℬ, ntuple(_ -> :cont, ndims(val) + 1))
+_grad_tens(::AbstractArray, G, ℬ) = _frame_tens(G, ℬ)
+
+# A tensor of contravariant components `A` in the normalized basis `ℬ`, stored as
+# `Tens(A, ℬ, …)` would store it but decided at the dimension and order the types
+# carry, so that the result is inferred.
+_frame_tens(A::AbstractArray{<:Any, order}, ℬ::AbstractBasis{dim}) where {order, dim} =
+    Tens(_static_tensor(A, Val(dim), Val(order)), ℬ, ntuple(_ -> :cont, Val(order)))
+# In the canonical basis (the Cartesian system) the dimension is passed to the
+# tensor, which an array of order 3 does not carry in its type.
+_frame_tens(A::AbstractArray{<:Any, order}, ::CanonicalBasis{dim}) where {order, dim} =
+    TensCanonical(_static_tensor(A, Val(dim), Val(order)), Val(dim))
 
 """
     symgrad(f::Function, CS::_PointwiseSystem) -> Function
@@ -364,13 +447,15 @@ _grad_tens(val::AbstractArray, G, ℬ) = Tens(G, ℬ, ntuple(_ -> :cont, ndims(v
 Return a function `x₀ -> symmetric gradient` as an `AbstractTens{2}` in the normalized
 basis at `x₀`. Applies to vector-valued functions `f`.
 """
-function symgrad(f::Function, CS::_PointwiseSystem{dim}) where {dim}
+symgrad(f::Function, CS::_PointwiseSystem) = _gradient_part(f, CS, +)
+
+# The symmetric (`+`) or skew (`-`) part (G ± Gᵀ)/2 of the gradient of a vector
+# field, from its plain matrix of components.
+function _gradient_part(f::Function, CS::_PointwiseSystem, op::Op) where {Op}
+    f_arr = _plain_field(f)
     return function (x₀::AbstractVector)
-        f_arr = _plain_field(f)
-        G = _grad_raw(f_arr, CS)(x₀)   # dim×dim plain matrix
-        S = (G + permutedims(G, (2, 1))) / 2
-        ℬnorm = normalized_basis(CS, x₀)
-        return Tens(S, ℬnorm, (:cont, :cont))
+        G = _grad_raw(f_arr, CS)(x₀)
+        return _frame_tens(op(G, permutedims(G, (2, 1))) / 2, normalized_basis(CS, x₀))
     end
 end
 
@@ -390,7 +475,7 @@ end
 
 # The divergence of a vector field is a number; of an order-n field, order n − 1.
 _div_tens(d::Number, CS, x₀) = d
-_div_tens(d::AbstractArray, CS, x₀) = Tens(d, normalized_basis(CS, x₀), ntuple(_ -> :cont, ndims(d)))
+_div_tens(d::AbstractArray, CS, x₀) = _frame_tens(d, normalized_basis(CS, x₀))
 
 """
     laplacian(f::Function, CS::_PointwiseSystem) -> Function
@@ -413,8 +498,7 @@ function hess(f::Function, CS::_PointwiseSystem{dim}) where {dim}
     f_arr = _plain_field(f)
     return function (x₀::AbstractVector)
         H = _grad_raw(_grad_raw(f_arr, CS), CS)(x₀)
-        ℬnorm = normalized_basis(CS, x₀)
-        return Tens(H, ℬnorm, (:cont, :cont))
+        return _frame_tens(H, normalized_basis(CS, x₀))
     end
 end
 
@@ -425,7 +509,7 @@ Return a function `x₀ -> skew part of the gradient` as an `AbstractTens{2}` in
 the normalized basis at `x₀`, for a vector field `f`: the tensor of
 infinitesimal rotation when `f` is a displacement.
 """
-skewgrad(f::Function, CS::_PointwiseSystem) = x₀ -> Tensors.skew(grad(f, CS)(x₀))
+skewgrad(f::Function, CS::_PointwiseSystem) = _gradient_part(f, CS, -)
 
 # The element type bounded, so that these are more specific than the refusal that follows.
 """
@@ -437,7 +521,8 @@ components in the normalized basis: an `AbstractTens{1,3}` in that basis at
 `x₀` in dimension 3, the number normal to the plane in dimension 2. The same
 formula as on an exact chart, from the covariant components `vₖ = χₖ fₖ` of the
 field and the signed volume `J = det(R) Πχᵢ` of the natural basis, by automatic
-differentiation; a parameter carried by the field as a `Dual` goes through.
+differentiation; a parameter carried by the field as a `Dual` goes through. On an
+oblique chart `vₖ = χₖ ĝₖⱼ fʲ`, with `ĝ` the metric of the normalized basis.
 """
 curl(f::Function, CS::CoordinateSystem{3, <:Real, <:PointwiseGeometry}) = x₀ -> _curl_at(f, CS, x₀)
 curl(f::Function, CS::CoordinateSystem{2, <:Real, <:PointwiseGeometry}) = x₀ -> _curl_at(f, CS, x₀)
@@ -451,13 +536,12 @@ curl(::Function, CS::_PointwiseSystem) = throw(
 
 function _curl_at(f, CS::_PointwiseSystem{dim}, x₀::AbstractVector) where {dim}
     f_arr = _plain_field(f)
-    χ = _χ_func(CS)
-    # M[k, i] = ∂ᵢvₖ, the covariant components vₖ = χₖ fₖ. At a static point,
+    fr = _frames(CS)
+    # M[k, i] = ∂ᵢvₖ, the covariant components vₖ = 𝐚ₖ ⋅ 𝐯. At a static point,
     # so that the chunk is the dimension and the Jacobian a static matrix of
     # an inferred type.
-    M = ForwardDiff.jacobian(x -> SVector{dim}(χ(x) .* f_arr(x)), SVector{dim}(x₀))
-    χ₀ = χ(x₀)
-    J = det(SMatrix{dim, dim}(_R_func(CS)(x₀))) * prod(χ₀)
+    M = ForwardDiff.jacobian(_covariant_field(fr, _χ_func(CS), f_arr, Val(dim)), SVector{dim}(x₀))
+    χ₀, J = _lame_and_volume(fr, CS, x₀)
     return _curl_tens(_epsilon_contraction((i, k) -> M[k, i] / J, Val(dim)), χ₀, CS, x₀)
 end
 
@@ -481,7 +565,7 @@ function coorsys_cartesian(::Type{PointwiseGeometry}, ::Val{dim}, ::Type{T} = Fl
     χ_func = x -> fill(one(x[1]), dim)
     R_func = x -> [i == j ? one(x[1]) : zero(x[1]) for i in 1:dim, j in 1:dim]
     Γ_func = x -> zeros(typeof(x[1]), dim, dim, dim)
-    return _pointwise_system(Val(dim), T, χ_func, R_func, Γ_func)
+    return CoordinateSystem{dim, T}(PointwiseGeometry(χ_func, R_func, Γ_func, _CanonicalFrames()))
 end
 
 """
@@ -516,7 +600,7 @@ function _pointwise_system(chart::AbstractChart{dim}, ::Type{T}) where {dim, T <
     R_func = (x::AbstractVector{<:Number}) -> Matrix(_frame(chart, x))
     Γ_func = (x::AbstractVector{<:Number}) -> begin
         χ = χ_func(x)
-        ∂χ = ForwardDiff.jacobian(χ_func, collect(x))
+        ∂χ = ForwardDiff.jacobian(χ_func, SVector{dim}(x))
         _christoffel_orthogonal(χ, ∂χ)
     end
     return _pointwise_system(Val(dim), T, χ_func, R_func, Γ_func)
@@ -568,23 +652,34 @@ coorsys_toroidal(::Type{PointwiseGeometry}, a::T) where {T <: Real} =
     CoordinateSystem(OM_func::Function, dim::Integer, T::Type = Float64)
 
 A pointwise system from its position vector: `OM_func(x)` returns the Cartesian
-components of the point of coordinates `x` (a vector of length `dim`). The Lamé
+components of the point of coordinates `x`, which it receives as a static
+vector of length `dim` (`SVector`), so that the derivatives are inferred. The Lamé
 coefficients and the normalized basis come from the Jacobian of `OM_func`, the
 Christoffel symbols from the derivatives of the metric `g = JᵀJ`, all by
-automatic differentiation.
+automatic differentiation. The chart need not be orthogonal: the normalized
+basis is a general `Basis`, whose metric the gradient and `curl` use.
+
+```jldoctest
+julia> A = [1.0 0.5 0.0; 0.0 1.0 0.3; 0.0 0.0 2.0] ;   # oblique Cartesian axes
+
+julia> Oblique = CoordinateSystem(x -> A * x, 3) ;
+
+julia> F(x) = x[1]^2 + x[2] * x[3] ;  x₀ = [0.3, -0.7, 1.1] ;
+
+julia> laplacian(F, Oblique)(x₀) ≈ sum(inv(A' * A) .* [2 0 0; 0 0 1; 0 1 0])
+true
+```
 """
-function CoordinateSystem(OM_func::Function, dim::Integer, ::Type{T} = Float64) where {T <: Real}
-    χ_func = x -> begin
-        J = ForwardDiff.jacobian(OM_func, collect(x))
-        g = J' * J
-        [sqrt(g[i, i]) for i in 1:dim]
-    end
-    R_func = x -> begin
-        J = ForwardDiff.jacobian(OM_func, collect(x))
-        g = J' * J
-        # Normalized columns: eᵢ = aᵢ/χᵢ  where aᵢ = J[:,i]
-        hcat([J[:, i] / sqrt(g[i, i]) for i in 1:dim]...)
-    end
-    Γ_func = x -> _christoffel_from_OM(OM_func, collect(x))
-    return CoordinateSystem{dim, T}(PointwiseGeometry(χ_func, R_func, Γ_func))
+CoordinateSystem(OM_func::Function, dim::Integer, ::Type{T} = Float64) where {T <: Real} =
+    _position_system(OM_func, Val(dim), T)
+
+# The point enters the derivatives as a static vector, so that the chunk of
+# ForwardDiff is the dimension and every function of the geometry is inferred.
+function _position_system(OM_func::F, ::Val{dim}, ::Type{T}) where {F, dim, T}
+    # The natural vectors 𝐚ᵢ are the columns of the Jacobian; eᵢ = 𝐚ᵢ/χᵢ.
+    jacobian_func = x -> ForwardDiff.jacobian(OM_func, SVector{dim}(x))
+    χ_func = x -> _column_norms(jacobian_func(x))
+    R_func = x -> (J = jacobian_func(x); J ./ transpose(_column_norms(J)))
+    Γ_func = x -> _christoffel_from_OM(OM_func, SVector{dim}(x))
+    return CoordinateSystem{dim, T}(PointwiseGeometry(χ_func, R_func, Γ_func, _ObliqueFrames(jacobian_func)))
 end

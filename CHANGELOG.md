@@ -1,5 +1,83 @@
 # Changelog
 
+## v0.23.0 — oblique charts in the pointwise geometry, symbolic components in a non-orthogonal basis
+
+### Breaking changes
+
+- A pointwise system built from its position vector,
+  `CoordinateSystem(OM_func, dim)`, now accepts any chart, orthogonal or not,
+  and its normalized basis is a general `Basis` at every point, where it was a
+  `RotatedBasis`. On an orthogonal chart the operators give the same values up
+  to rounding; code that relied on the type of `normalized_basis(CS, x)` for
+  such a system must accept a `Basis`. The predefined pointwise systems and the
+  pointwise `Submanifold` keep their `RotatedBasis` and their results.
+- The pointwise operators (`grad`, `divergence`, `laplacian`, `hess`,
+  `symgrad`, `skewgrad`, `curl`, `∂`), and `OM_func` for a system or a
+  pointwise `Submanifold` built from its position vector, receive the
+  coordinates as a static vector (`SVector`) rather than a `Vector`: a field
+  that indexes its argument or computes with it is unaffected, one that
+  requires a `Vector` must accept any `AbstractVector`.
+- The normalized basis of a predefined orthogonal pointwise system is a
+  `RotatedBasis` at every point, including the points where it is the
+  identity, where it was a `CanonicalBasis`; the Cartesian pointwise system
+  keeps its `CanonicalBasis`. The values are unchanged.
+- `PointwiseGeometry` has a fourth type parameter, which says whether the unit
+  vectors are orthogonal; the three-argument constructor still builds an
+  orthogonal geometry.
+
+### Performance
+
+- The pointwise operators are inferred: the point enters ForwardDiff as a
+  static vector, so that the chunk is the number of coordinates, and every
+  result is built at the dimension and order its type carries. Against 0.22.1,
+  on the predefined systems, the pointwise submanifold and a system built from
+  its position vector, `laplacian` takes 73 % to 83 % less time, `divergence`
+  64 % to 82 %, `hess` 65 %, `grad` 34 % to 64 % and a derivative of the
+  Laplacian with respect to the point 78 %; `curl` and `normalized_basis` are
+  unchanged on the predefined systems.
+- A system built from its position vector evaluates the Jacobian of `OM_func`
+  once per point and reads the Lamé coefficients, the metric and the volume
+  factor from it: its `curl` takes 72 % less time.
+
+### Fixed
+
+- The operators of `CoordinateSystem(OM_func, dim)` on a chart whose natural
+  vectors are not orthogonal were wrong without warning: the gradient returned
+  covariant components on the unit vectors as if they were contravariant ones,
+  so that the gradient, the Laplacian, the Hessian and `symgrad` were wrong, and
+  `curl` lowered the field without the metric. The gradient now raises its last
+  index with the metric of the normalized basis and `curl` lowers the field with
+  it; the divergence and the covariant derivative `∂` were already right. On an
+  orthogonal chart the metric is the identity.
+- `natural_vectors` and `unit_vectors` of a pointwise system declared the
+  variance of their components the wrong way round (`𝐚ᵢ` and `𝐞ᵢ` covariant,
+  `𝐚ⁱ` contravariant); this was invisible on an orthonormal frame and is
+  corrected for an oblique one.
+- The components of a `Symbolics.Num` tensor in a basis that is not
+  orthogonal, and those of a tensor of order other than 1, 2 or 4 between two
+  orthonormal bases of symbolic entries, failed: the change of basis compared
+  its matrix with the identity, which a symbolic matrix cannot answer. The
+  comparison is now exact (`isone`), which also requires the derivatives of a
+  ForwardDiff matrix to vanish before the change is skipped. Values are
+  unchanged for numbers.
+
+### Documentation
+
+- *Bases and variance* starts from linear forms and the dual space, then uses
+  the scalar product to identify the dual with the space: the metric is the
+  matrix of that identification and the dual basis its image. The tensor
+  product of vectors and the representations of a tensor are defined before
+  they are used. *Tensor algebra* defines the contraction of a tensor and the
+  contracted products before the box products that use them, and states the
+  two conventions of the double contraction and the precautions they call for.
+  The order follows Salençon (2001), Appendix I.
+- *Curvilinear differential calculus* has a section on oblique coordinates:
+  oblique Cartesian axes, then curved oblique charts, with the divergence and
+  the Laplacian in Voss–Weyl form, and how the pointwise geometry handles them.
+  A new tutorial, *Oblique coordinates*, checks the formulas symbolically for
+  any angle and numerically on a curved oblique chart.
+- The docstring of `contract` says what it computes.
+
 ## v0.22.1 — the frame of the spheroidal charts under a derivative of the azimuth, box products on a general basis
 
 ### Fixed

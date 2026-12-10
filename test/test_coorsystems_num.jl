@@ -241,3 +241,37 @@ end
     @test dΓ[1, 3, 1] ≈ 1 / ρ rtol = 1.0e-12
     @test dΓ[2, 2, 1] ≈ 0 atol = 1.0e-12       # Γ^θ_ϕϕ = −sin θ cos θ, independent of p
 end
+
+@testset "Pointwise operators are inferred" begin
+    # The type of a result is inferred: a concrete type, or the two storages a
+    # second-order tensor may take (`SymmetricTensor` when its values are
+    # symmetric, `Tensor` otherwise), which only the values decide.
+    function inferred_type(F, x)
+        R = Core.Compiler.return_type(F, Tuple{typeof(x)})
+        return typeof(F(x)) <: R && all(isconcretetype, Base.uniontypes(R)) && length(Base.uniontypes(R)) ≤ 2
+    end
+    f(q) = q[1]^2 * q[end]
+    v(q) = [q[1], q[2] * q[3], q[1]^2]
+    σ(q) = [q[1] q[2] 0; q[2] q[3] 0; 0 0 q[1]]
+    x = [1.2, 0.4, 0.3]
+    oblique = CoordinateSystem(q -> [q[1] * cos(q[2]), q[1] * sin(q[2]) + 0.3q[3], q[3] + 0.4q[1] * q[2]], 3)
+    for CS in (coorsys_spherical(PointwiseGeometry), coorsys_cartesian(PointwiseGeometry), oblique)
+        for F in (
+                grad(f, CS), laplacian(f, CS), hess(f, CS), grad(v, CS), divergence(v, CS), curl(v, CS),
+                symgrad(v, CS), skewgrad(v, CS), grad(σ, CS), divergence(σ, CS), x₀ -> normalized_basis(CS, x₀),
+            )
+            @test inferred_type(F, x)
+        end
+    end
+    @test normalized_basis(coorsys_cartesian(PointwiseGeometry), x) isa CanonicalBasis{3, Float64}
+    # A point carrying derivatives keeps an inferred type.
+    xd = ForwardDiff.Dual.(x, (1.0, 0.0, 0.0))
+    @test inferred_type(laplacian(f, coorsys_spherical(PointwiseGeometry)), xd)
+    @test inferred_type(laplacian(f, oblique), xd)
+    # The surface operators along the surface coordinates.
+    Sphere = Submanifold(u -> 2.0 * [sin(u[1])cos(u[2]), sin(u[1])sin(u[2]), cos(u[1])], 3)
+    u = [0.7, 0.3]
+    for F in (grad(f, Sphere), laplacian(f, Sphere), hess(f, Sphere), u₀ -> normal(Sphere, u₀))
+        @test inferred_type(F, u)
+    end
+end

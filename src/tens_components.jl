@@ -153,7 +153,7 @@ function components(
             # `Dict{…, AbstractMatrix}`, whose abstract values every use read
             # at run time.
             c = transpose(basis_vectors(basis(t), invvar(variance(t, i)))) * basis_vectors(ℬ, var[i])
-            if c ≠ 1I
+            if !isone(c)
                 m = _narrow_eltype(Tc, _contract_index(m, c, i))
             end
         end
@@ -208,7 +208,7 @@ function _components_in_orthonormal(
     bb = transpose(basis_vectors(basis(t))) * basis_vectors(ℬ)
     Tc = _components_eltype(T, basis(t), ℬ)
     m = _narrow_eltype(Tc, Array(x))
-    if bb ≠ 1I
+    if !isone(bb)
         for i in 1:order
             m = _narrow_eltype(Tc, _contract_index(m, bb, i))
         end

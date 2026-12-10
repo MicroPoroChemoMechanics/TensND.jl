@@ -1,11 +1,11 @@
 # [Curvilinear differential calculus](@id th-curvilinear)
 
 !!! tip "See also"
-    **Theory**: [Classical coordinate systems](@ref th-predefined-systems) · [Spheroidal coordinates](@ref th-spheroidal) · [Ellipsoidal coordinates](@ref th-ellipsoidal) · [Toroidal coordinates](@ref th-toroidal) · [Toroidal functions](@ref th-toroidal-harmonics)
+    **Theory**: [Classical coordinate systems](@ref th-predefined-systems) · [Bases and variance](@ref th-bases-variance) · [Spheroidal coordinates](@ref th-spheroidal) · [Ellipsoidal coordinates](@ref th-ellipsoidal) · [Toroidal coordinates](@ref th-toroidal) · [Toroidal functions](@ref th-toroidal-harmonics)
 
     **Manual**: [Charts, coordinate systems and surfaces](@ref man-coordinates-overview) · [Coordinate systems (symbolic)](@ref man-coorsystems) · [Coordinate systems (numerical)](@ref man-coorsystems-num) · [Charts and coordinate conversions](@ref man-charts) · [Toroidal functions](@ref man-toroidal-harmonics)
 
-    **Tutorials**: [Differential operators, symbolically](@ref tut-symbolic-operators) · [Christoffel symbols](@ref tut-christoffel) · [Differential operators, numerically](@ref tut-numerical-operators) · [Classical identities of the differential operators](@ref tut-operator-identities) · [The operators in the classical systems](@ref tut-operators-catalog) · [The spheroid in spheroidal coordinates](@ref tut-spheroidal-appendix) · [Ellipsoidal coordinates](@ref tut-ellipsoidal) · [An insulating torus in a uniform flux](@ref tut-insulating-torus)
+    **Tutorials**: [Differential operators, symbolically](@ref tut-symbolic-operators) · [Christoffel symbols](@ref tut-christoffel) · [Differential operators, numerically](@ref tut-numerical-operators) · [Classical identities of the differential operators](@ref tut-operator-identities) · [The operators in the classical systems](@ref tut-operators-catalog) · [Oblique coordinates](@ref tut-oblique-coordinates) · [Bases, variance and the metric](@ref tut-bases-variance) · [The spheroid in spheroidal coordinates](@ref tut-spheroidal-appendix) · [Ellipsoidal coordinates](@ref tut-ellipsoidal) · [An insulating torus in a uniform flux](@ref tut-insulating-torus)
 
 A coordinate system is built in four steps: a position vector as a function of
 the coordinates, its derivatives (the natural basis), their norms and
@@ -287,7 +287,7 @@ and likewise with ``\underline{u}`` and ``\underline{v}`` exchanged.
 </details>
 ```
 
-### On a chart, without the Christoffel symbols
+### [On a chart, without the Christoffel symbols](@id th-curl-on-a-chart)
 
 The dual vectors are the gradients of the coordinates,
 ``\underline{a}^k=\underline{\mathrm{grad}}\,q^k``, since
@@ -383,6 +383,106 @@ In dimension 3, with ``v_k=\chi_kv_{\langle k\rangle}`` and ``J=s\,\chi_1\chi_2\
 
 and the two others by circular permutation of ``(1,2,3)``.
 
+## [Oblique coordinates](@id th-oblique-coordinates)
+
+When the natural vectors are not orthogonal, the dual vectors are no longer
+proportional to them, and the operators involve the full metric. The
+definitions of the table above do not change; what changes is how they are
+written in components.
+
+### Oblique Cartesian coordinates
+
+Take ``d`` constant vectors ``\underline{a}_i``, independent but not orthogonal,
+and the coordinates ``x^i`` of a point along them,
+
+```math
+\underline{OM}=x^i\,\underline{a}_i ,
+\qquad
+g_{ij}=\underline{a}_i\cdot\underline{a}_j ,
+\qquad
+\underline{a}^i=g^{ij}\,\underline{a}_j .
+```
+
+The natural basis is ``(\underline{a}_i)`` at every point: the Christoffel
+symbols vanish, the chart is Cartesian in the sense above, and only the metric
+distinguishes it from an orthonormal frame. With a field written in the natural
+basis, ``\underline{v}=v^i\,\underline{a}_i`` and
+``\boldsymbol{\sigma}=\sigma^{ij}\,\underline{a}_i\otimes\underline{a}_j``, the
+table gives
+
+```math
+\underline{\mathrm{grad}}\,f=\partial_if\;\underline{a}^i ,
+\qquad
+\mathrm{grad}\,\underline{v}=\partial_jv^i\;\underline{a}_i\otimes\underline{a}^j ,
+\qquad
+\mathrm{div}\,\underline{v}=\partial_iv^i ,
+\qquad
+\underline{\mathrm{div}}\,\boldsymbol{\sigma}=\partial_j\sigma^{ij}\;\underline{a}_i ,
+```
+
+and, since ``\underline{a}^j\cdot\underline{a}^i=g^{ij}``,
+
+```math
+\Delta f=\mathrm{div}\bigl(\partial_jf\;\underline{a}^j\bigr)
+=\partial_i\partial_jf\;\underline{a}^j\cdot\underline{a}^i
+=g^{ij}\,\partial_i\partial_jf .
+```
+
+The covariant components of the gradient are the plain derivatives
+``\partial_if``, its contravariant ones ``g^{ij}\partial_jf``: the two differ as
+soon as the axes are oblique. In dimension 3 the curl is that of
+[On a chart, without the Christoffel symbols](@ref th-curl-on-a-chart),
+``(\underline{\mathrm{curl}}\,\underline{v})^p=\bar{\varepsilon}_{pik}\,\partial_iv_k/J``,
+with the covariant components ``v_k=g_{kj}v^j`` and the constant
+``J=\det[\underline{a}_1\ \underline{a}_2\ \underline{a}_3]``. The gradients,
+the divergences and the Laplacian above are those that
+[Salencon2001](@citet) lists for general Cartesian coordinates (Appendix II,
+§2, pp. 744–745). `CoordinateSystem(OM, coords)` builds the system from
+``\underline{OM}`` alone, as for any chart; the tutorial
+[Oblique coordinates](@ref tut-oblique-coordinates) checks each formula.
+
+### Curved oblique charts
+
+On a chart whose natural vectors are neither constant nor orthogonal, the
+Christoffel symbols are those of the metric,
+
+```math
+\Gamma^k_{ij}=\tfrac12\,g^{kl}\bigl(\partial_ig_{jl}+\partial_jg_{il}-\partial_lg_{ij}\bigr) ,
+```
+
+as follows from ``\partial_ig_{jl}=\partial_i\underline{a}_j\cdot\underline{a}_l
++\underline{a}_j\cdot\partial_i\underline{a}_l`` and the symmetry
+``\partial_i\underline{a}_j=\partial_j\underline{a}_i``. Contracting ``k`` with
+``i`` leaves ``\Gamma^i_{ik}=\tfrac12\,g^{il}\partial_kg_{il}``, which is
+``\tfrac12\,\partial_k\ln\det[g_{ij}]`` by the derivative of a determinant,
+``\partial\ln\det g=g^{il}\,\partial g_{il}``. Since ``\det[g_{ij}]=J^2``, with
+``J=\det[\underline{a}_1\cdots\underline{a}_d]``,
+
+```math
+\mathrm{div}\,\underline{v}=\partial_iv^i+\Gamma^i_{ik}\,v^k
+=\frac{1}{J}\,\partial_i\bigl(J\,v^i\bigr),
+\qquad
+\Delta f=\frac{1}{J}\,\partial_i\bigl(J\,g^{ij}\,\partial_jf\bigr),
+```
+
+the second being the first applied to ``v^i=g^{ij}\partial_jf``. These reduce
+to the formulas of [Orthogonal systems](@ref th-orthogonal-operators) when
+``g^{ij}=\delta^{ij}/\chi_i^2`` and ``v^i=v_{\langle i\rangle}/\chi_i``.
+
+Both geometries of `TensND` handle such a chart. The exact one works in the
+natural basis with the metric it computes. The pointwise one reads and returns
+the components of a field on the unit vectors ``\underline{e}_i``, contravariant,
+``v^{\langle i\rangle}=\chi_i\,v^i``. The derivative ``\nabla_jv^i`` gives the
+components ``\chi_i\nabla_jv^i/\chi_j`` of the gradient on
+``\underline{e}_i\otimes\underline{e}^j``, covariant in their last index, since
+the dual vectors of the normalized basis are
+``\underline{e}^j=\chi_j\,\underline{a}^j``; the last index is then raised with
+the metric ``\hat{g}^{jk}=\underline{e}^j\cdot\underline{e}^k`` of that basis,
+so that every operator returns contravariant components again. On an orthogonal
+chart ``\hat{g}^{jk}=\delta^{jk}`` and the step is skipped: the predefined
+systems keep their orthonormal frame, a system built by
+`CoordinateSystem(OM_func, dim)` takes the general one.
+
 ## Building a coordinate system
 
 `TensND` builds a system from what is known about it, by one of four routes.
@@ -392,7 +492,7 @@ and the two others by circular permutation of ``(1,2,3)``.
 | nothing: a predefined system | [`coorsys_spherical`](@ref)`()`, [`coorsys_spheroidal`](@ref)`()`, [`coorsys_ellipsoidal`](@ref)`()`, … | — |
 | ``\underline{OM}``, the normalized basis and the ``\chi_i`` in closed form | `CoordinateSystem(OM, coords, ℬ, χ)` | ``\Gamma`` |
 | ``\underline{OM}`` alone, as an expression | `CoordinateSystem(OM, coords)` | ``\underline{a}_i``, ``\chi_i``, ``\underline{e}_i``, ``\Gamma`` |
-| ``\underline{OM}`` alone, as a function | `CoordinateSystem(OM_func, dim)` | the same, at each point, by automatic differentiation |
+| ``\underline{OM}`` alone, as a function | `CoordinateSystem(OM_func, dim)` | the same, at each point, by automatic differentiation, for an orthogonal chart or not |
 
 The first three return an exact system, whose operators return expressions;
 the last one a pointwise system, whose operators return functions of the
@@ -416,7 +516,7 @@ symbolically or by automatic differentiation.
 | best for | deriving and simplifying closed forms | evaluating fields, sweeps, gradients |
 
 A [`PointwiseGeometry`](@ref) stores the geometry as three closures — `χ_func` (Lamé),
-`R_func` (the rotation to the normalized frame) and `Γ_func` (Christoffel, with
+`R_func` (the unit vectors of the normalized frame, a rotation on an orthogonal chart) and `Γ_func` (Christoffel, with
 the ``\Gamma[i,j,k]=\Gamma^k_{ij}`` convention) — so a custom system needs only a
 differentiable position map, with no symbolic setup at all.
 

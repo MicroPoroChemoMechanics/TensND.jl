@@ -152,6 +152,67 @@
         @test !(Matrix(Qc) ≈ Matrix(1.0I, 6, 6))    # the frame really is rotated
     end
 
+    # ── Dual basis, tensor product, contraction, contracted products ────────
+    # docs/src/theory/bases_variance.md and docs/src/theory/tensor_algebra.md,
+    # checked in an oblique basis so that every level conversion is exercised
+
+    rng = Xoshiro(20261210)
+    ℬo = Basis(randn(rng, 3, 3) + 3I)
+    canon(x) = canonical_components(x)
+    u, v, w = (express(Tens(randn(rng, 3)), ℬo) for _ in 1:3)
+    𝐚, 𝐛 = (express(Tens(randn(rng, 3, 3)), ℬo, (:cont, :cov)) for _ in 1:2)
+
+    @testset "dual basis and metric: eⁱ·eⱼ = δ, u·v = gᵢⱼuⁱvʲ = uⁱvᵢ" begin
+        E, Ed = basis_vectors(ℬo, :cov), basis_vectors(ℬo, :cont)
+        @test transpose(Ed) * E ≈ I
+        @test metric(ℬo, :cont) * metric(ℬo, :cov) ≈ I
+        uc, vc = components(u, (:cont,)), components(v, (:cont,))
+        @test u ⋅ v ≈ transpose(uc) * metric(ℬo, :cov) * vc
+        @test u ⋅ v ≈ transpose(uc) * components(v, (:cov,))
+    end
+
+    @testset "(u⊗v)(x, y) = (u·x)(v·y), four representations of one tensor" begin
+        @test w ⋅ (u ⊗ v) ⋅ u ≈ (u ⋅ w) * (v ⋅ u)
+        t = u ⊗ v
+        reps = (express(t, ℬo, var) for var in ((:cont, :cont), (:cov, :cov), (:cont, :cov), (:cov, :cont)))
+        @test all(canon(r) ≈ canon(u) * transpose(canon(v)) for r in reps)
+    end
+
+    @testset "contraction: independent of the basis and of the variances" begin
+        T = Tens(randn(rng, 3, 3, 3))
+        ref = [sum(canon(T)[k, j, k] for k in 1:3) for j in 1:3]
+        for var in ((:cov, :cont, :cov), (:cont, :cont, :cont), (:cov, :cov, :cont))
+            @test canon(contract(express(T, ℬo, var), 1, 3)) ≈ ref
+        end
+        @test contract(express(u ⊗ v, ℬo, (:cov, :cov)), 1, 2) ≈ u ⋅ v
+        @test tr(𝐚) ≈ tr(canon(𝐚))
+        # a derivative passes through the level conversion
+        f(x) = contract(express(Tens(x * canon(𝐚) + canon(𝐛)), ℬo, (:cov, :cov)), 1, 2)
+        @test ForwardDiff.derivative(f, 0.3) ≈ tr(canon(𝐚))
+    end
+
+    @testset "simple contraction: linear map, composition, transpose" begin
+        @test (u ⊗ v) ⋅ w ≈ (v ⋅ w) * u
+        @test u ⋅ 𝐚 ≈ transpose(𝐚) ⋅ u
+        @test (𝐚 ⋅ 𝐛) ⋅ u ≈ 𝐚 ⋅ (𝐛 ⋅ u)
+        @test transpose(𝐚 ⋅ 𝐛) ≈ transpose(𝐛) ⋅ transpose(𝐚)
+        @test canon(𝐚 ⋅ 𝐛) ≈ canon(𝐚) * canon(𝐛)
+    end
+
+    @testset "double contraction pair with pair, not nested" begin
+        @test 𝐚 ⊡ 𝐛 ≈ tr(𝐚 ⋅ transpose(𝐛))
+        @test 𝐚 ⊡ 𝐛 ≈ sum(canon(𝐚) .* canon(𝐛))
+        @test (u ⊗ v) ⊡ (w ⊗ u) ≈ (u ⋅ w) * (v ⋅ u)
+        @test !(𝐚 ⊡ 𝐛 ≈ tr(𝐚 ⋅ 𝐛))                    # the nested convention differs
+        𝐬 = (𝐛 + transpose(𝐛)) / 2
+        @test 𝐚 ⊡ 𝐬 ≈ tr(𝐚 ⋅ 𝐬)                       # and agrees on a symmetric pair
+        # symbolically, the gap is the contraction with the skew part of b only
+        as = [symbols("a$i$j", real = true) for i in 1:3, j in 1:3]
+        bs = [symbols("b$i$j", real = true) for i in 1:3, j in 1:3]
+        gap = Tens(as) ⊡ Tens(bs) - tr(Tens(as) ⋅ Tens(bs))
+        @test SymPyPythonCall.simplify(gap - sum(as .* (bs - transpose(bs)))) == 0
+    end
+
     # ── Order-4 identities ───────────────────────────────────────────────────
     # docs/src/theory/tensor_algebra.md
 

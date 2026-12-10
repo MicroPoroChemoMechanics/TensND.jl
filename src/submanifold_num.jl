@@ -8,7 +8,8 @@
 #  `Submanifold` of `PointwiseGeometry`, so that the operators of the pointwise
 #  coordinate systems (`coorsystems_num.jl`) apply to it unchanged, along its
 #  `dim-1` surface coordinates. The parametrization must be orthogonal
-#  (`∂_α OM ⋅ ∂_β OM = 0` for `α ≠ β`), as for `CoordinateSystem(OM_func, dim)`.
+#  (`∂_α OM ⋅ ∂_β OM = 0` for `α ≠ β`): the Gauss–Weingarten coefficients below
+#  are those of a diagonal first fundamental form.
 # =============================================================================
 
 # The tangent vectors `𝐚_α = ∂_α OM` (columns) and the second derivatives
@@ -105,9 +106,16 @@ true
 """
 function Submanifold(OM_func::F, dim::Integer, ::Type{T} = Float64) where {F <: Function, T <: Real}
     dim ≥ 2 || throw(ArgumentError("Submanifold: a hypersurface lives in a space of dimension 2 at least, got $dim"))
-    χ_func = u -> _surface_lame(OM_func, collect(u))
-    R_func = u -> _surface_frame(OM_func, collect(u))
-    Γ_func = u -> _gauss_weingarten(OM_func, collect(u))
+    return _pointwise_submanifold(OM_func, Val(dim), T)
+end
+
+# The surface coordinates enter the derivatives as a static vector, so that the
+# chunk of ForwardDiff is the dimension of the surface and the geometry is
+# inferred.
+function _pointwise_submanifold(OM_func::F, ::Val{dim}, ::Type{T}) where {F, dim, T}
+    χ_func = u -> _surface_lame(OM_func, SVector{dim - 1}(u))
+    R_func = u -> _surface_frame(OM_func, SVector{dim - 1}(u))
+    Γ_func = u -> _gauss_weingarten(OM_func, SVector{dim - 1}(u))
     return Submanifold{dim, T}(PointwiseGeometry(χ_func, R_func, Γ_func))
 end
 

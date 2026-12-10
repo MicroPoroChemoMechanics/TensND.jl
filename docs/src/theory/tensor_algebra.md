@@ -7,23 +7,28 @@
 
     **Tutorials**: [Tensor products, contractions and their identities](@ref tut-tensor-algebra)
 
-Definitions and identities of the products `TensND` implements. Index formulas
-are those of the contractions in `src/contraction_kernels.jl` and
-`src/array_utils.jl`; the
-algebraic identities follow the
+Definitions and identities of the products `TensND` implements. They rest on
+the objects of [Bases and variance](@ref th-bases-variance): a tensor of order
+``p`` is a ``p``-linear form on vectors, the scalar product identifies the dual
+space with the space itself, and a tensor has as many representations as
+choices of variance. The order follows [Salencon2001](@citet), Appendix I: the
+tensor product, then the contraction, then the products that combine the two.
+Index formulas are those of the contractions in `src/contraction_kernels.jl`
+and `src/array_utils.jl`; the algebraic identities follow the
 [Echoes manual](https://jfbarthelemy.github.io/echoes/) appendix on tensor
-algebra.
+algebra. The syntax is on the manual page [Tensors](@ref man-tensors), and the
+tutorial [Tensor products, contractions and their identities](@ref tut-tensor-algebra)
+checks the identities numerically and symbolically.
 
 Each product is defined first intrinsically, by what it does to vectors and
 order-2 tensors, without reference to a basis, then by its components in an
 arbitrary basis ``(\underline{e}_i)`` of dual basis ``(\underline{e}^i)``: an
-upper index is contravariant, a lower one covariant, as on
-[Bases and variance](@ref th-bases-variance). In an orthonormal frame the dual
-basis is the basis itself and ``g_{ij}=\delta_{ij}``, so that upper and lower
-positions coincide; this all-subscript form is the one most formulas of the
-other pages use. A relation that only permutes indices, such as a transpose,
-holds as written in any basis provided each index stays at the same level on
-both sides.
+upper index is contravariant, a lower one covariant. In an orthonormal frame the
+dual basis is the basis itself and ``g_{ij}=\delta_{ij}``, so that upper and
+lower positions coincide; this all-subscript form is the one most formulas of
+the other pages use. A relation that only permutes indices, such as a
+transpose, holds as written in any basis provided each index stays at the same
+level on both sides.
 
 `TensND` computes a product of two tensors by first writing both in one basis
 chosen from the two (`choose_best_basis` and `same_basis` in
@@ -35,12 +40,13 @@ Between tensors of orthonormal bases the levels are not converted.
 
 ## Tensor products
 
-An order-``p`` tensor ``\mathcal{T}`` is also the ``p``-linear form obtained by
-contracting it with ``p`` vectors,
-``\mathcal{T}(\underline{x}_1,\ldots,\underline{x}_p)=\mathcal{T}_{i_1\ldots i_p}\,x_1^{i_1}\cdots x_p^{i_p}``.
-For ``\mathcal{T}'`` of order ``q``, the tensor product
-``\mathcal{T}\otimes\mathcal{T}'`` is the order-``(p+q)`` tensor whose form is
-the product of the two forms,
+The tensor product of two vectors is defined on
+[Bases and variance](@ref th-bases-variance). It extends to tensors of any
+orders: for ``\mathcal{T}`` of order ``p`` and ``\mathcal{T}'`` of order
+``q``, with ``\mathcal{T}(\underline{x}_1,\ldots,\underline{x}_p)`` the value
+of ``\mathcal{T}`` on ``p`` vectors, the tensor product
+``\mathcal{T}\otimes\mathcal{T}'`` is the order-``(p+q)`` tensor whose value is
+the product of the two values,
 
 ```math
 (\mathcal{T}\otimes\mathcal{T}')(\underline{x}_1,\ldots,\underline{x}_{p+q})
@@ -48,14 +54,13 @@ the product of the two forms,
 \mathcal{T}'(\underline{x}_{p+1},\ldots,\underline{x}_{p+q}) .
 ```
 
-For vectors and order-2 tensors, contracted on the right,
+It is linear in each factor and associative, but not commutative:
+``\underline{u}\otimes\underline{v}\ne\underline{v}\otimes\underline{u}``
+unless the two vectors are parallel. In `TensND` it is the operator `⊗`
+(`otimes`), on operands of any orders.
 
-```math
-(\underline{u}\otimes\underline{v})\cdot\underline{w}=(\underline{v}\cdot\underline{w})\,\underline{u},
-\qquad
-(\boldsymbol{a}\otimes\boldsymbol{b}):\boldsymbol{x}=(\boldsymbol{b}:\boldsymbol{x})\,\boldsymbol{a} .
-```
-
+In components, the value of ``\mathcal{T}`` on ``p`` vectors is
+``\mathcal{T}(\underline{x}_1,\ldots,\underline{x}_p)=\mathcal{T}_{i_1\ldots i_p}\,x_1^{i_1}\cdots x_p^{i_p}``.
 The covariant components of ``\mathcal{T}\otimes\mathcal{T}'`` are its values on
 the basis vectors, ``\mathcal{T}_{i_1\ldots i_p}\,\mathcal{T}'_{i_{p+1}\ldots i_{p+q}}``,
 and raising an index with the metric acts on the one factor that carries it, so
@@ -70,10 +75,9 @@ that
 and likewise for any other levels: each index of the product keeps the level it
 has in its factor, and the variance of ``\mathcal{T}\otimes\mathcal{T}'`` is that
 of ``\mathcal{T}`` followed by that of ``\mathcal{T}'`` (`otimes` in
-`src/tens_algebra.jl`). The two contractions above read
-``u^i\,v_k\,w^k`` and ``a^{ij}\,b_{kl}\,x^{kl}``.
+`src/tens_algebra.jl`).
 
-The **symmetrized** tensor product ``\stackrel{s}{\otimes}`` symmetrizes
+The **symmetrized** tensor product ``\stackrel{s}{\otimes}`` ([`sotimes`](@ref), `⊗ˢ`) symmetrizes
 ``\mathcal{T}\otimes\mathcal{T}'`` over its indices ``p`` and ``p+1``, the last
 index of ``\mathcal{T}`` and the first of ``\mathcal{T}'``:
 
@@ -103,6 +107,194 @@ The indices ``i_p`` and ``i_{p+1}`` change factor between the two terms, so in
 components of mixed variance they must be at the same level: `sotimes` writes
 the first index of ``\mathcal{T}'`` at the level of the last index of
 ``\mathcal{T}`` before forming the half-sum (`src/tens_algebra.jl`).
+
+## [Contraction](@id th-contraction)
+
+The tensor product raises the order; the contraction lowers it by two. Take a
+tensor ``\mathcal{T}`` of order ``p\ge 2`` and two of its slots, ``m<n``. In a
+basis, feed slot ``m`` with ``\underline{e}_k`` and slot ``n`` with the dual
+vector ``\underline{e}^k``, and sum over ``k``:
+
+```math
+(\mathrm{c}_{mn}\mathcal{T})(\ldots)
+=\mathcal{T}(\ldots,\underbrace{\underline{e}_k}_{m},\ldots,\underbrace{\underline{e}^k}_{n},\ldots) ,
+```
+
+the ``p-2`` other slots keeping their arguments in order. The result does not
+depend on the basis: in the basis ``\underline{e}'_j=P^i{}_j\,\underline{e}_i``
+the dual vectors are ``\underline{e}'^j=(P^{-1})^j{}_l\,\underline{e}^l``
+([Bases and variance](@ref th-bases-variance)), and by multilinearity
+
+```math
+\mathcal{T}(\ldots,\underline{e}'_j,\ldots,\underline{e}'^j,\ldots)
+=P^i{}_j\,(P^{-1})^j{}_l\;\mathcal{T}(\ldots,\underline{e}_i,\ldots,\underline{e}^l,\ldots)
+=\mathcal{T}(\ldots,\underline{e}_i,\ldots,\underline{e}^i,\ldots) .
+```
+
+The contraction is therefore a tensor of order ``p-2``, defined without a basis.
+In components it sums one upper index against one lower index,
+
+```math
+(\mathrm{c}_{mn}\mathcal{T})^{\ldots}{}_{\ldots}
+=\mathcal{T}^{\ldots}{}_{\ldots}{}^{\ldots k\ldots}{}_{\ldots k\ldots} ,
+```
+
+with the metric in between when both are at the same level,
+``\mathcal{T}^{\ldots k\ldots l\ldots}\,g_{kl}``. Without a scalar product a
+slot takes either a vector or a form and only a vector slot can be contracted
+with a form slot; the identification of the dual with the space removes that
+restriction, and any two slots of a tensor can be contracted.
+
+The contraction of an order-2 tensor is its **trace**,
+``\mathrm{tr}\,\boldsymbol{a}=a^{i}{}_{i}=a_{i}{}^{i}=g_{ij}\,a^{ij}``, and the
+contraction of ``\underline{u}\otimes\underline{v}`` is
+``\underline{u}\cdot\underline{v}``. In `TensND`,
+[`contract`](@ref)`(t, i, j)` contracts slots `i` and `j` of a tensor in any
+basis: it writes slot `j` at the level opposite to that of slot `i`
+([`express`](@ref)), then sums the array over the two indices
+(`src/tens_algebra.jl`); `tr` is `contract(t, 1, 2)`.
+
+## [Contracted products](@id th-contracted-products)
+
+A **contracted product** is a tensor product followed by a contraction that
+pairs slots of the two factors. The products of `TensND` contract the *last*
+slots of the left factor with the *first* slots of the right one, one, two or
+four of them; for ``\mathcal{T}`` of order ``p`` and ``\mathcal{T}'`` of order
+``q``:
+
+| Operation | Julia | Definition | Resulting order |
+| :-------- | :---- | :--------- | :-------------- |
+| ``\mathcal{T}\cdot\mathcal{T}'`` | `⋅` (`dot`) | ``\mathcal{T}^{i_1\ldots i_{p-1}k}\,{\mathcal{T}'}_{k}{}^{j_2\ldots j_q}`` | ``p+q-2`` |
+| ``\mathcal{T}:\mathcal{T}'`` | `⊡` (`dcontract`) | ``\mathcal{T}^{i_1\ldots i_{p-2}kl}\,{\mathcal{T}'}_{kl}{}^{j_3\ldots j_q}`` | ``p+q-4`` |
+| ``\mathcal{T}::\mathcal{T}'`` | `⊙` ([`qcontract`](@ref)) | ``\mathcal{T}^{i_1\ldots i_{p-4}klmn}\,{\mathcal{T}'}_{klmn}{}^{j_5\ldots j_q}`` | ``p+q-8`` |
+
+A contracted index is upper in one factor and lower in the other; with both
+upper, the metric pairs them,
+``\mathcal{T}^{i_1\ldots i_{p-1}k}\,{\mathcal{T}'}^{m\,j_2\ldots j_q}\,g_{km}``
+for the simple contraction, and in an orthonormal frame the definition reads
+``\mathcal{T}_{i_1\ldots i_{p-1}k}\,\mathcal{T}'_{k\,j_2\ldots j_q}``.
+
+**Simple contraction.** Between two vectors it is the scalar product,
+``\underline{u}\cdot\underline{v}=u^i v_i``. An order-2 tensor contracted with
+a vector on its right is the vector
+
+```math
+\boldsymbol{a}\cdot\underline{u}=a^{i}{}_{k}\,u^k\,\underline{e}_i ,
+\qquad
+(\underline{u}\otimes\underline{v})\cdot\underline{w}=(\underline{v}\cdot\underline{w})\,\underline{u} ,
+```
+
+so that ``\boldsymbol{a}`` acts as a linear map of the vectors, of matrix
+``[a^{i}{}_{j}]`` in the basis; this is how an order-2 tensor is read as an
+operator, a stress as the map from a normal to a traction for instance. The
+value of ``\boldsymbol{a}`` as a bilinear form is
+``\boldsymbol{a}(\underline{x},\underline{y})=\underline{x}\cdot\boldsymbol{a}\cdot\underline{y}``.
+On the left, ``\underline{u}\cdot\boldsymbol{a}={}^{t}\boldsymbol{a}\cdot\underline{u}``,
+with ``{}^{t}\boldsymbol{a}`` the **transpose**, the tensor that exchanges the
+two slots, ``{}^{t}\boldsymbol{a}(\underline{x},\underline{y})=\boldsymbol{a}(\underline{y},\underline{x})``
+and ``({}^{t}\boldsymbol{a})^{ij}=a^{ji}``. Between two order-2 tensors the
+simple contraction composes the two maps,
+
+```math
+(\boldsymbol{a}\cdot\boldsymbol{b})\cdot\underline{u}=\boldsymbol{a}\cdot(\boldsymbol{b}\cdot\underline{u}),
+\qquad
+(\boldsymbol{a}\cdot\boldsymbol{b})^{i}{}_{j}=a^{i}{}_{k}\,b^{k}{}_{j},
+\qquad
+{}^{t}(\boldsymbol{a}\cdot\boldsymbol{b})={}^{t}\boldsymbol{b}\cdot{}^{t}\boldsymbol{a} ,
+```
+
+and the inverse of ``\boldsymbol{a}`` is that of the map,
+``\boldsymbol{a}\cdot\boldsymbol{a}^{-1}=\boldsymbol{a}^{-1}\cdot\boldsymbol{a}=\boldsymbol{1}``,
+the identity ``\boldsymbol{1}`` being the metric itself,
+``\boldsymbol{1}=\delta^{i}{}_{j}\,\underline{e}_i\otimes\underline{e}^j=g_{ij}\,\underline{e}^i\otimes\underline{e}^j``.
+
+**Double contraction.** ``\mathcal{T}:\mathcal{T}'`` contracts the last *pair*
+of slots of ``\mathcal{T}`` with the first *pair* of ``\mathcal{T}'``, slot by
+slot in order. Between two order-2 tensors and on an order-2 tensor,
+
+```math
+\boldsymbol{a}:\boldsymbol{b}=a^{ij}\,b_{ij}=\mathrm{tr}\bigl(\boldsymbol{a}\cdot{}^{t}\boldsymbol{b}\bigr),
+\qquad
+(\boldsymbol{a}\otimes\boldsymbol{b}):\boldsymbol{x}=(\boldsymbol{b}:\boldsymbol{x})\,\boldsymbol{a},
+\qquad
+\mathbb{T}:\boldsymbol{x}=T^{ij}{}_{kl}\,x^{kl}\;\underline{e}_i\otimes\underline{e}_j ,
+```
+
+so that an order-4 tensor acts as a linear map of the order-2 tensors, as an
+order-2 tensor acts on vectors. For two dyads,
+``(\underline{u}\otimes\underline{v}):(\underline{w}\otimes\underline{z})=(\underline{u}\cdot\underline{w})\,(\underline{v}\cdot\underline{z})``.
+``\boldsymbol{a}:\boldsymbol{b}`` is a scalar product on the order-2 tensors,
+symmetric and positive definite, and ``\boldsymbol{a}:\boldsymbol{a}`` is the
+square of the norm ``\|\boldsymbol{a}\|`` that `norm` returns.
+
+!!! warning "Two conventions for the double contraction"
+    `TensND` contracts **pair with pair**: the last two slots of the left factor
+    with the first two of the right one, in the same order, as written above.
+    The other convention in use, that of [Salencon2001](@citet) among others,
+    contracts **nested pairs, outwards from the middle**: the last slot of the
+    left factor with the first of the right one, then the one before last with
+    the second. The two differ by a transpose of one pair:
+
+    ```math
+    \boldsymbol{a}:\boldsymbol{b}=\mathrm{tr}\bigl(\boldsymbol{a}\cdot{}^{t}\boldsymbol{b}\bigr)
+    \quad\text{(pair with pair)},
+    \qquad
+    \mathrm{tr}\bigl(\boldsymbol{a}\cdot\boldsymbol{b}\bigr)=a^{ij}\,b_{ji}
+    \quad\text{(nested)} ,
+    ```
+
+    and ``(\underline{u}\otimes\underline{v}):(\underline{w}\otimes\underline{z})``
+    is ``(\underline{u}\cdot\underline{w})(\underline{v}\cdot\underline{z})`` for
+    the first and ``(\underline{v}\cdot\underline{w})(\underline{u}\cdot\underline{z})``
+    for the second. The precautions that follow:
+
+    - the two agree when one of the two pairs is symmetric, as for a stress and a
+      strain, so that the difference stays hidden in most of mechanics and
+      appears with a skew tensor, a gradient that is not symmetrized, or an
+      order-4 tensor without the minor symmetries;
+    - a formula taken from a text that uses nested pairs is transposed on one
+      pair before it is written with `⊡`;
+    - the transpose of an order-4 tensor, the products ``\boxtimes`` and
+      ``\stackrel{s}{\boxtimes}`` and the order-4 identities below are defined
+      consistently with the pair-with-pair convention: with the other one, their
+      index formulas would exchange ``k`` and ``l``.
+
+    The [Notation](@ref th-notation) page states the same convention, and
+    `dcontract` in `src/array_utils.jl` implements it.
+
+**Quadruple contraction.** ``::`` contracts four slots in the same way. Between
+two order-4 tensors it is the **Frobenius scalar product**
+
+```math
+\langle\mathbb{T},\mathbb{T}'\rangle=\mathbb{T}::\mathbb{T}' ,
+\qquad
+\|\mathbb{T}\|^2=\mathbb{T}::\mathbb{T} ,
+```
+
+```@raw html
+<div class="index-form">
+```
+
+```math
+\begin{aligned}
+&\langle\mathbb{T},\mathbb{T}'\rangle=T^{ijkl}\,T'_{ijkl} ,
+&&\|\mathbb{T}\|^2=T^{ijkl}\,T_{ijkl} ;\\
+&\langle\mathbb{T},\mathbb{T}'\rangle=T_{ijkl}\,T'_{ijkl} ,
+&&\|\mathbb{T}\|^2=T_{ijkl}\,T_{ijkl}
+\quad\text{(orthonormal frame)} ,
+\end{aligned}
+```
+
+```@raw html
+</div>
+```
+
+and it is this scalar product that every projection in
+[Projection onto a symmetry class](@ref th-projection) minimizes against.
+
+The same products act on tensors of any orders, and `TensND` dispatches them on
+the structured types ([Structured tensors](@ref man-structured)) to closed forms
+whenever the result stays in the class.
 
 ## Box products
 
@@ -219,54 +411,6 @@ Their actions, ``\mathbb{1}:\boldsymbol{x}=\boldsymbol{x}`` and
 ``\mathbb{I}`` that of the **symmetric** ones — which is the one
 [`tens_Id4`](@ref) returns, since every symmetry class in this library lives in
 the minor-symmetric subspace.
-
-## Contractions
-
-For ``\mathcal{T}`` of order ``p`` and ``\mathcal{T}'`` of order ``q``:
-
-| Operation | Definition | Resulting order |
-| :-------- | :--------- | :-------------- |
-| ``\mathcal{T}\cdot\mathcal{T}'`` | ``\mathcal{T}^{i_1\ldots i_{p-1}k}\,{\mathcal{T}'}_{k}{}^{j_2\ldots j_q}`` | ``p+q-2`` |
-| ``\mathcal{T}:\mathcal{T}'`` | ``\mathcal{T}^{i_1\ldots i_{p-2}kl}\,{\mathcal{T}'}_{kl}{}^{j_3\ldots j_q}`` | ``p+q-4`` |
-| ``\mathcal{T}::\mathcal{T}'`` | ``\mathcal{T}^{i_1\ldots i_{p-4}klmn}\,{\mathcal{T}'}_{klmn}{}^{j_5\ldots j_q}`` | ``p+q-8`` |
-
-Each consumes the *last* indices of the left operand against the *first* of the
-right one — see the warning on [Notation](@ref th-notation) about the competing
-double-contraction convention. A contracted index is upper in one factor and
-lower in the other; with both upper, the metric pairs them,
-``\mathcal{T}^{i_1\ldots i_{p-1}k}\,{\mathcal{T}'}^{m\,j_2\ldots j_q}\,g_{km}``
-for the simple contraction, and in an orthonormal frame the definition reads
-``\mathcal{T}_{i_1\ldots i_{p-1}k}\,\mathcal{T}'_{k\,j_2\ldots j_q}``.
-
-Between two order-4 tensors, ``::`` is the **Frobenius scalar product**
-
-```math
-\langle\mathbb{T},\mathbb{T}'\rangle=\mathbb{T}::\mathbb{T}' ,
-\qquad
-\|\mathbb{T}\|^2=\mathbb{T}::\mathbb{T} ,
-```
-
-```@raw html
-<div class="index-form">
-```
-
-```math
-\langle\mathbb{T},\mathbb{T}'\rangle=T^{ijkl}\,T'_{ijkl} ,
-\qquad
-\|\mathbb{T}\|^2=T^{ijkl}\,T_{ijkl} ;
-\qquad
-\langle\mathbb{T},\mathbb{T}'\rangle=T_{ijkl}\,T'_{ijkl} ,
-\quad
-\|\mathbb{T}\|^2=T_{ijkl}\,T_{ijkl}
-\quad\text{(orthonormal frame)} ,
-```
-
-```@raw html
-</div>
-```
-
-and it is this scalar product that every projection in
-[Projection onto a symmetry class](@ref th-projection) minimizes against.
 
 ## Transpose of an order-4 tensor
 
